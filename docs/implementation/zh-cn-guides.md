@@ -1,6 +1,6 @@
 # 中文 Guides 工程实施计划与任务拆解
 
-**状态**：9/9 工程工作包与生产切流热修已全部合入 `zdoc` `master`；**Phase A–C（仓库门禁、3+1 试点建仓与 UAT 发布）已闭环**，**Phase D（95 页全量推广）进行中**（2026-12-06：已建仓 16/95、已切流激活 4/95） · **方案依据**：[中文 Guides 翻译方案（对齐稿）](../prd/zh-cn-guides.md) · **技术契约**：[11 中文 Guides 翻译与发布](../design/11-zh-cn-translation-pipeline.md)
+**状态**：9/9 工程工作包与切流/组件修复已全部合入 `zdoc` `master`；**Phase A–C 已闭环，Phase D 已完成 95/95 建仓并有 94/95 在 `dev` 正式切流上线**（2026-12-07，仅余 `trie-index-type` 1 篇待定时首译切流） · **方案依据**：[中文 Guides 翻译方案（对齐稿）](../prd/zh-cn-guides.md) · **技术契约**：[11 中文 Guides 翻译与发布](../design/11-zh-cn-translation-pipeline.md)
 
 本文定义中文 Guides 翻译与发布流水线在 [zdoc](https://github.com/zilliztech/zdoc) 中的工程拆包、依赖顺序、去阻塞策略以及 **Controller（决策与审阅）+ Claude Opus（工程实施）** 协作规约。
 
@@ -51,32 +51,35 @@
 
 ---
 
-## 3. 切流热修与分阶段上线进展（截至 2026-12-06）
+## 3. 切流热修与分阶段上线进展（截至 2026-12-07）
 
-### 3.1 生产切流热修
+### 3.1 生产切流热修与组件修复
 
 - **[`zilliztech/zdoc#1793`](https://github.com/zilliztech/zdoc/pull/1793)**（`acb2837a5`，2026-12-06，已合并）：
   - 将 `zh-CN` 本地化路由贯通至 Fetch / Render / Sidebar / Assemble / Contract / Cache 全链路；
   - 为缺少显式 `Page URL` 列的真实中文 Guides 飞书多维表格补充层级 `page_url` 推导；
   - 新增 `localizedPageBundle.js`，补齐路径穿越与悬空符号链接防护；
   - 修复 `inputs_sha256` 零漂移增量规划，并处理激活前基线 `output_paths` 为空时的回退逻辑。
+- **[`zilliztech/zdoc#1814`](https://github.com/zilliztech/zdoc/pull/1814)**（`1e487af1e`，已合并）：注册 `Grid: '@site/src/components/Grid'` 组件映射，支持 `use-array-of-structs` 页面的正常渲染。
 
 ### 3.2 Phase A–D 上线进展
 
 | 阶段 | 范围 | 状态 | 关键证据与说明 |
 |---|---|---|---|
-| **Phase A（仓库门禁）** | `master` 分支保护与 `CODEOWNERS` | **已完成**（2026-12-06） | `zilliztech/zdoc` `master` 分支保护必过检查已新增 `localized-docs-validate`（与 `shared-docs-validate` 并列，均为 GitHub Actions）；`.github/CODEOWNERS` 在 Phase D 早期推广期间暂保留 `@liyun95`，待全团队审校全面启动后恢复为 `@zilliztech/techcomms` |
+| **Phase A（仓库门禁）** | `master` 分支保护、`CODEOWNERS` 与通知开关 | **已完成**（2026-12-06） | `zilliztech/zdoc` `master` 分支保护必过检查已新增 `localized-docs-validate`（`app_id: 15368`，与 `shared-docs-validate` 并列，均为 GitHub Actions）；`.github/CODEOWNERS` 开发期间暂保留 `@liyun95`；已全仓验证 `FEISHU_NOTIFICATIONS_DISABLED=true` 生效（避免触发非预期飞书群日报消息） |
 | **Phase B（3+1 试点建仓与首译）** | 3 篇存量页 + 1 篇新增 `NEXT` 页 | **已完成**（2026-12-06） | 3 篇存量页（`multi-tenancy`、`delete-entities`、`slt-sort-index-type`）与 1 篇新增 `NEXT` 通道首译页（`scalar-index-overview`，[#1630](https://github.com/zilliztech/zdoc/pull/1630)，`7bc6b54b6`）已合入 `master` 并同步至 `dev` |
 | **Phase C（3+1 飞书切流与 UAT 发布）** | 飞书表格切换、只读预检与正式发布 | **已完成**（2026-12-06） | 详见下文发布核验记录；4 篇试点页已发布至 `origin/dev`（`c569c4f91`）并由负责人完成 UAT 验收 |
-| **Phase D（95 页全量推广）** | Batch 1–7 存量建仓与分批切流 | **进行中**（2026-12-06） | Batch 1（12 篇：11 篇 `ready` + `trie-index-type` 为 `pending-initial-translation`）已通过 [#1795](https://github.com/zilliztech/zdoc/pull/1795)（`e797e4784`）合入 `master` |
+| **Phase D（95 页全量推广）** | Batch 1–6 全量 95 页建仓与切流 | **95/95 建仓完成，94/95 已在 `dev` 上线**（2026-12-07） | Batch 1–6 全部 91 篇已审校合入 `master`（叠加 3+1 试点达成 **95/95**）；94 篇 `ready` 页面已切流并发布至 `origin/dev`（`9b1cdcc5a`），仅余 `trie-index-type` 1 篇待定时首译切流 |
 
-- **Phase C 切流与发布核验**：
+- **Phase C 试点切流与发布核验**：
   - 飞书 Base 已完成全部 3+1 试点页切流（`multi-tenancy`、`delete-entities`、`slt-sort-index-type`，以及新增 `NEXT` 记录 `scalar-index-overview`）。
   - 只读 Fetch（[#47613916908](https://github.com/zilliztech/zdoc/actions/runs/47613916908)，23/23 jobs `success`）与正式零翻译 Fetch（[#47616757941](https://github.com/zilliztech/zdoc/actions/runs/47616757941)，`publish=true, run_translations=false`，27/27 jobs `success`）均全部通过，将全部 4 页（SaaS `| Cloud` + BYOC `| BYOC`）以及 `generated/zh-CN/manifests/localized-pages/guides/{active,_publication,<page>}.json`（`cache_eligible: true`）发布至 `origin/dev`（`c569c4f91`）；UAT 已由负责人验收通过。
-- **Phase D 滚动进度（2026-12-06）**：
-  - 已登记于 `master:localized-docs/zh-CN/guides/pages/`：**16 / 95** 篇；
-  - 已在 `dev` 切流激活：**4 / 95** 篇；
-  - 剩余待迁移（Batch 2–7）：**79 / 95** 篇。
+- **Phase D 全量建仓与切流上线记录（2026-12-07）**：
+  - **Batch 1–6 全量建仓（95 / 95 已合入 `master`）**：
+    - Batch 1：[#1795](https://github.com/zilliztech/zdoc/pull/1795)（`e797e4784`，12 篇：11 篇 `ready` + `trie-index-type` 为 `pending-initial-translation`）；
+    - Batch 2–6：[#1798](https://github.com/zilliztech/zdoc/pull/1798)（`e4cb95df6`，18 篇）、[#1799](https://github.com/zilliztech/zdoc/pull/1799)（`068d16030`，14 篇）、[#1800](https://github.com/zilliztech/zdoc/pull/1800)（`4deb0a14a`，22 篇）、[#1801](https://github.com/zilliztech/zdoc/pull/1801)（`c4b74c9de`，21 篇）、[#1802](https://github.com/zilliztech/zdoc/pull/1802)（`aa5e406ab`，4 篇）——全部审校合入 `master`。
+  - **正式切流与发布（94 / 95 已在 `origin/dev` 上线）**：全部 94 篇 `ready` 中文 Guides 已在飞书 Base（`I6YUb1M0JajHrqsJGcLcZNh7neP` / `tblYpqCgevikMomb`）完成切流，经只读 Fetch（[#47648851759](https://github.com/zilliztech/zdoc/actions/runs/47648851759)，21/21 `success`）与正式零翻译发布 Fetch（[#47654467139](https://github.com/zilliztech/zdoc/actions/runs/47654467139)，25/25 `success`），`origin/dev`（`9b1cdcc5a`）现由 Git 提供 **94 / 95** 篇中文 Guides（`_publication.json`：`cache_eligible: true`、`pages: 94`、`fallbacks: 0`；`active.json`：`94`）。
+  - **唯一剩余页面（1 / 95）**：`trie-index-type`（`status: pending-initial-translation`），等待定时自动首译工作流（`translate-zh-guides.yml`，周一至周五 08:00 CST）生成首译 PR、审校合并并切流飞书 Base 后即达成 **95 / 95**。
 
 ---
 
