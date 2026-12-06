@@ -2,7 +2,7 @@
 
 本文面向实施者与评审人，回答 Phase 1 做什么、按什么顺序做、怎样算完成。为什么改见[方案总览](../prd/shared-guides-proposal.md)，要交付什么行为、作者怎么写见[产品需求](../prd/shared-guides.md)，工具怎样实现见[技术设计](../design/README.md)。
 
-> **当前状态（2026-12-06）**：Phase 1 已进入生产推广阶段——英文 Guides **95/95** 已在 `dev` 激活，WP12 上游更新已全面结项上线，WP13 提升工作流只读预览已交付（写入模式进行中）；中文 Guides 翻译管线已闭环 Phase A–C 并进入 Phase D（16/95 建仓、4/95 激活）。实时工程进展见[Phase 1 实现指南 §4.4 项目地图](./README.md#44-项目地图)与[中文 Guides 工程实施计划](./zh-cn-guides.md)；下文保留原始 Phase 1 计划正文作为范围与验收基线。
+> **当前状态（2026-12-07）**：Phase 1 全部工程工作包（WP0–WP15）已 **100% 结项**合入 `zilliztech/zdoc` `origin/master`（`7c6e216a0`，`spec/pending.json` = `{}`，**0 / 152** 待办）——英文 Guides **95/95** 已在 `dev` 激活；中文 Guides **95/95** 已建仓、**94/95** 已在 `dev`（`9b1cdcc5a`）切流上线（仅余 `trie-index-type` 1 篇待定时首译切流）。最终交付与验收记录见[Phase 1 实现指南 §4.4 项目地图](./README.md#44-项目地图)与[中文 Guides 工程实施计划](./zh-cn-guides.md)；下文保留原始 Phase 1 计划正文作为范围与验收基线。
 
 ## 1. 目标与完成定义
 
