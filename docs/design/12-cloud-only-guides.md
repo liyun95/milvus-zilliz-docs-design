@@ -125,7 +125,7 @@ mode: zh_only
 | `paused` | 必填：`shared_page` 或 `cloud_page` 二选一（须填 `pause_reason`） | 同上 | 必需 | 跳过调度直至解除暂停 |
 | `zh_only` | **禁止存在** | 无 | **禁止存在** | 自动跳过；人工 PR 维护 + `localized-docs-validate` 校验 |
 
-> **实现要点**：`packages/docs-tooling/src/localized-docs/core/en-reader.ts` 当前硬编码读取 `sharedReceiptPath`（`generated/en/manifests/shared-pages/guides/<page>.json`）；`CD-WP4` 须扩展该读取器，当 `en_source.cloud_page` 存在时改读 `generated/en/manifests/cloud-pages/guides/<cloud_page>.json`，保持上游消费接口完全同构。
+> **实现要点**：`packages/docs-tooling/src/localized-docs/adapters/en-reader.ts` 当前硬编码调用 `sharedReceiptPath`（`generated/en/manifests/shared-pages/guides/<page>.json`，`provenanceMode: 'shared-receipt'`）；`CD-WP4` 须扩展该适配器新增 `provenanceMode: 'cloud-receipt'`，当 `en_source.cloud_page` 存在时改读 `generated/en/manifests/cloud-pages/guides/<cloud_page>.json`，保持上游消费接口完全同构。
 
 ### 2.3 发布凭据（`dev:generated/en/manifests/cloud-pages/guides/<page-id>.json`）
 
@@ -176,7 +176,7 @@ Billing is managed through your cloud provider marketplace subscription.
 - 仅支持 `zdoc` 既有的独立行标签 `<include target="saas|paas">` 与 `<exclude target="saas|paas">`；代码块内行级差异同步复用既有 `codeVariantFilter.js`（`# include-next-line saas|paas`）。
 - 注意 `filter.ts` 按 `target.split('.').includes(token)` 匹配，BYOC 手册的目标标识是 **`paas`**（而非 `byoc`）。`cloud-docs` 将 `source.md` 全部行标记为 Cloud-authored（非上游 `source` 行），使 `filterContent` 直接生效，未闭合/错配标签继续复用错误码 `TRANSFORM_CONTENT_MARKUP`。
 - 与 [设计 13](./13-feature-based-release.md) 的特性标签组合时遵守固定外内序：**特性标签在外、`<include>/<exclude>` 在内**（先按特性投影出 `current`/`next`，再按手册过滤出 `zilliz.saas`/`zilliz.paas`；若反序嵌套，报 `FEATURE_TAG_ORDER_INVALID`）。
-- `cloud-docs` 的 `source.md` 中禁止手写 `<NextChannel>` 标签（`CLOUD_SOURCE_RAW_NEXT_CHANNEL_FORBIDDEN`）。
+- `cloud-docs` 的 `source.md` 复用 `localized-docs/core/assemble.ts` 的 `validateSourceShell` 最小壳子规则（仅允许可选作者 front matter `title` / `description` / `keywords`，禁止机器导航键与手写 `import`，组件导入复用 `shared-docs/core/site/components.ts` 自动注入），并禁止手写 `<NextChannel>` 标签及代码块原始通道注释指令（`# next-channel-*` / `# current-channel-*`，统一报 `CLOUD_SOURCE_RAW_NEXT_CHANNEL_FORBIDDEN`）。
 
 ### 3.2 编译顺序（与设计 13 特性投影衔接）
 
@@ -196,7 +196,7 @@ Billing is managed through your cloud provider marketplace subscription.
 1. **剥壳还原**：剥离发布态导航 front matter 与自动组件 `import`，输出纯净 `source.md` 与对齐 `shared-docs` 方言的 `page.yaml`（记录 `publish` 与原 `doc_token`）。
 2. **SaaS / BYOC 自动比对**：逐段比对双目标页面的现网 MDX；仅产品名/变量不同的自动归一化为 `{{var.*}}`，存在实质段落差异的自动包裹 `<include target="saas">` / `<include target="paas">` 候选并在导入报告标红交人工复核，禁止静默以 SaaS 覆盖 BYOC。
 3. **飞书互链自动改写**：依据快照 `doc_token → slug` 映射表，批量将正文残留的 `feishu.cn` 链接改写为规范站内链接；无法解析的链接显式阻塞（`IMPORT_UNRESOLVED_FEISHU_LINK`），不生成断链。
-4. **存量 `<NextChannel>` 转换**：自动转为 `<FeatureReplace id="legacy-next">`（支持 `--feature-map` 直接归入具名特性如 `service-account`）。
+4. **存量 `<NextChannel>` 转换**：自动转为 `<Feature id="legacy-next">`（含 `<Current>`/`<Next>` 子块，支持 `--feature-map` 直接归入具名特性如 `service-account`）。
 5. **存量图片零搬迁 + 中英文双图床条件上传**：
    - **历史存量图**：英文与中文现网稳定图床 URL 保持原样并记录校验清单，不做批量重搬。
    - **英文新增/换图**：放入 `cloud-docs/guides/assets/`，直接复用 `packages/docs-tooling/src/lark/sharedImageUploader.js`（`If-None-Match: *` + SHA-256 回读校验）上传至 AWS S3 既有 **`shared/<sha256>.<ext>`** 前缀，与 `shared-docs` 共享内容去重及既定公开读/防过期策略，无需新增 S3 前缀权限验证。
@@ -216,7 +216,7 @@ Billing is managed through your cloud provider marketplace subscription.
 
 | 错误码 | 触发环节 | 说明与处理方式 |
 |---|---|---|
-| `CLOUD_SOURCE_RAW_NEXT_CHANNEL_FORBIDDEN` | PR 校验 / 构建 | `cloud-docs` 源码中出现手写 `<NextChannel>`，须改用[设计 13](./13-feature-based-release.md) 特性标签 |
+| `CLOUD_SOURCE_RAW_NEXT_CHANNEL_FORBIDDEN` | PR 校验 / 构建 | `cloud-docs` 源码中出现手写 `<NextChannel>` 或代码块原始 `# next-channel-*` / `# current-channel-*` 通道指令，须改用[设计 13](./13-feature-based-release.md) 的 `<Feature>` 标签 |
 | `TRANSFORM_CONTENT_MARKUP` | PR 校验 / 构建 | 复用既有错误码：`<include>` / `<exclude>` 标签未闭合、错配或目标写法不合法 |
 | `FEATURE_TAG_ORDER_INVALID` | PR 校验 / 构建 | `<include>` / `<exclude>` 包裹了特性标签，违反“特性标签在外、产品过滤在内”顺序 |
 | `ZH_ONLY_PAGE_HAS_BASELINE` | 中文 PR 校验 | `mode: zh_only` 的中文原生页非法存在 `.baseline.json` |

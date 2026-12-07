@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1160" height="470" viewBox="0 0 1160 470" role="img" aria-labelledby="title desc">
 <title id="title">并行特性、线上急修与按特性发版流程</title>
-<desc id="desc">展示同一篇文档在 5 个时间点的演进：T0 起始基线 O；T1 并行合入特性 A 与特性 B（均处于 next），Prod 保持 O 而 UAT 预览 A 和 B；T2 插队线上急修 H 修改基准段为 O 撇，CI 自动提醒核对未发特性，Prod 立即上线 O 撇且不泄露 A 和 B；T3 文档负责人仅修改 features.yaml 一行将特性 A 升为 current，Prod 跨多页原子上线 A 而 B 留在 UAT；T4 Prod 稳定后由 cleanup-feature 自动折叠旧文并证明输出字节等价。</desc>
+<desc id="desc">展示同一篇文档在 5 个时间点的演进：T0 起始基线 O；T1 并行合入特性 A 与特性 B（均处于 next），Prod 保持 O 而 UAT 预览 A 和 B；T2 插队线上急修 H 修改线上文案为 O 撇，CI 对比哈希防漏改未发特性且不阻断急修，作者按需顺手更新 A 撇，Prod 立即上线 O 撇且不泄露 A 和 B；T3 文档负责人仅修改 features/a.yaml 一行将特性 A 升为 current，Prod 跨多页原子上线 A 而 B 留在 UAT；T4 Prod 稳定后由 cleanup-feature 自动折叠旧文并删除 features/a.yaml，同时证明输出字节等价。</desc>
 <defs>
   <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker>
 </defs>
@@ -64,8 +64,8 @@
 <rect x="560" y="62" width="184" height="106" rx="10" fill="#fff7ed" stroke="#c2410c"/>
 <text x="652" y="88" class="step">T2 · 插队线上急修 H</text>
 <text x="652" y="114" class="note">改 &lt;Current&gt; 为 O'</text>
-<text x="652" y="138" class="tag" style="fill:#c2410c">CI 自动提醒复核 A/B</text>
-<text x="652" y="158" class="note">不阻断急修合入</text>
+<text x="652" y="138" class="tag" style="fill:#c2410c">CI 哈希检测防漏改 A</text>
+<text x="652" y="158" class="note">非阻断警告，不卡急修</text>
 
 <rect x="560" y="186" width="184" height="104" rx="10" fill="#dbeafe" stroke="#2563eb"/>
 <text x="652" y="232" class="head">O'（立即生效）</text>
@@ -73,7 +73,7 @@
 
 <rect x="560" y="308" width="184" height="104" rx="10" fill="#dcfce7" stroke="#15803d"/>
 <text x="652" y="352" class="head">O' + A' + B</text>
-<text x="652" y="378" class="note">A 同步带入急修结论</text>
+<text x="652" y="378" class="note">作者按需顺手同步 A'</text>
 
 <!-- Col T3: x=768..952 -->
 <rect x="768" y="62" width="184" height="106" rx="10" fill="#dcfce7" stroke="#15803d"/>
