@@ -110,7 +110,7 @@ shared_pages: []                            # 可选：随本特性一并 Promot
 
 因为特性投影运行在 Markdown 表格解析之前，作者只需直接按**整行**包裹，投影引擎会产出两张各自合法的完整 GFM 表格（`current.md` 与 `next.md`），再由既有两版合并器自动生成最终标准 `<NextChannel>` MDX：
 
-```markdown
+```mdx
 | Resource | Display category | Available privileges | Object-level grant | Org Owner |
 | --- | --- | --- | --- | --- |
 | `group` | Identity | view, create, modify, delete | No | `*` |
@@ -168,9 +168,9 @@ shared_pages: []                            # 可选：随本特性一并 Promot
 
 1. **迁入与编写**：`platform-privileges` 原 41 处 `<NextChannel>` 精简为 6 处 `<FeatureReplace id="service-account">`（含 1 处表格整行替换），并在 `releases/features/service-account.yaml` 登记 `stage: next`。
 2. **插队线上 Hotfix 时 PR 校验报告样例**：
-   ```markdown
+   ```text
    ## Feature & Cloud-docs Validation Summary
-   - **Changed pages**: `platform-privileges` (targets: `saas`, `byoc`)
+   - **Changed pages**: `platform-privileges` (publish: `guides`, `guides-byoc`)
    - **Active features referenced**: `service-account` (`stage: next`)
    - **Build & Checks**: SaaS PASS · BYOC PASS (0 broken links, 18 anchors verified)
    - **Hotfix Drift Alerts (1)**:

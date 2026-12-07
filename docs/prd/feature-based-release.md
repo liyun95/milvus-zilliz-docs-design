@@ -89,12 +89,12 @@ shared_pages: []                    # 可选：需随本特性一并 Promote 的
 以现网 `platform-privileges.md` 第 100–101 行为例：
 
 - **以前（手写 `<NextChannel>`，维护成本极高）**：
-  ```markdown
+  ```mdx
   | <NextChannel action="exclude">`custom_api_key`</NextChannel> | <NextChannel action="exclude">Credential</NextChannel> | ...（单行 11 列重复标记 11 次）
   | <NextChannel action="include">`service_account`<br/></NextChannel> | <NextChannel action="include">Credential<br/></NextChannel> | ...（单行 11 列重复标记 11 次）
   ```
 - **改造后（V1 Feature Flags 整行包裹）**：
-  ```markdown
+  ```mdx
   <FeatureReplace id="service-account">
   <Current>
   | `custom_api_key` | Credential | view, create, modify, delete | No | `*` |
