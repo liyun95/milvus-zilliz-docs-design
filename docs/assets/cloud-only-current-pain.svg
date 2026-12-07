@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1160" height="440" viewBox="0 0 1160 440" role="img" aria-labelledby="title desc">
 <title id="title">Cloud-only 文档现状与维护痛点</title>
-<desc id="desc">现状中，Cloud-only 英文与中文文档均在飞书编写，缺少版本对比与自动化校验，且被迫在正文与表格单元格中大量手写 NextChannel 标签。不同待发特性混在同一个 next 槽位，线上急修不会提醒待发版本，上线时只能跨多页手工逐处删标签，极易漏改或误发未上线特性。</desc>
+<desc id="desc">现状中，Cloud-only 英文与中文文档仍在飞书编写，缺少版本对比与自动化校验，且需在正文与表格单元格中手工维护 NextChannel 标签。现有机制仅有 current 和 next 两个通道，不同待发特性共享同一个 next 通道，缺少特性边界；线上急修不会提醒关联待发内容；发版时无法单独发布或撤回某一特性，同时正文未迁清导致飞书多维表格无法退役。</desc>
 <defs>
   <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker>
   <marker id="arr-red" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#dc2626"/></marker>
@@ -17,52 +17,52 @@
 </style>
 <rect width="1160" height="440" fill="white"/>
 
-<text x="580" y="38" class="title">现状：Cloud-only 正文留在飞书 + 手写 &lt;NextChannel&gt; 导致三类高频摩擦</text>
+<text x="580" y="38" class="title">现状：Cloud-only 正文留在飞书，且双通道机制缺乏特性级管理能力</text>
 
 <!-- Col 1: Authoring in Feishu -->
 <rect x="24" y="64" width="320" height="296" rx="12" fill="#f8fafc" stroke="#94a3b8"/>
-<text x="184" y="96" class="head">① 正文维护仍在飞书</text>
+<text x="184" y="96" class="head">① 正文仍在飞书维护</text>
 <rect x="44" y="114" width="280" height="72" rx="10" fill="#fef3c7" stroke="#b45309"/>
 <text x="184" y="144" class="head">飞书文档（Cloud-only）</text>
-<text x="184" y="170" class="note">英文 + 中文正文无 Git PR 与自动校验</text>
+<text x="184" y="170" class="note">缺少 Git PR 审校与自动校验</text>
 
 <rect x="44" y="206" width="280" height="134" rx="10" fill="#fef2f2" stroke="#dc2626"/>
-<text x="184" y="234" class="bad">手写标签爆炸（实测痛点）</text>
-<text x="184" y="262" class="note">platform-privileges 单页 41 处标签</text>
-<text x="184" y="286" class="note">表格 1 行 11 列需重复贴 11 次标签</text>
-<text x="184" y="314" class="cap">同类改动散落 4 篇英文 + 对应中文</text>
+<text x="184" y="234" class="bad">手工维护 &lt;NextChannel&gt; 成本高</text>
+<text x="184" y="262" class="note">platform-privileges 单页含 41 处标签</text>
+<text x="184" y="286" class="note">表格单行 11 列需重复标记 11 次</text>
+<text x="184" y="314" class="cap">同一特性改动散落多篇中英文页面</text>
 
-<!-- Col 2: Entangled Next Channel -->
+<!-- Col 2: Two Channels Only -->
 <rect x="410" y="64" width="340" height="296" rx="12" fill="#fffaf5" stroke="#c2410c" stroke-dasharray="7 5"/>
-<text x="580" y="96" class="head" style="fill:#9a3412">② 只有 current / next 两口锅</text>
+<text x="580" y="96" class="head" style="fill:#9a3412">② 仅有 current / next 两个通道</text>
 
-<rect x="434" y="114" width="292" height="76" rx="10" fill="#dbeafe" stroke="#2563eb"/>
-<text x="580" y="144" class="head">current（Prod 线上）</text>
-<text x="580" y="170" class="note">线上紧急修复 H 改这里</text>
+<rect x="434" y="114" width="292" height="72" rx="10" fill="#dbeafe" stroke="#2563eb"/>
+<text x="580" y="142" class="head">current（Prod 线上通道）</text>
+<text x="580" y="168" class="note">线上紧急修复 H 修改此处</text>
 
 <rect x="434" y="232" width="292" height="108" rx="10" fill="#fef2f2" stroke="#dc2626"/>
-<text x="580" y="260" class="head" style="fill:#991b1b">next（UAT 混成一锅）</text>
-<text x="580" y="286" class="note">特性 A（下周上线）+ 特性 B（下月上线）</text>
-<text x="580" y="312" class="bad">无特性归属，分不清哪段属于 A 或 B</text>
+<text x="580" y="260" class="head" style="fill:#991b1b">next（UAT 预发布通道）</text>
+<text x="580" y="286" class="note">特性 A（下周）· 特性 B（下月）· 特性 C（待撤）</text>
+<text x="580" y="312" class="bad">共用同一通道，无法区分特性归属</text>
 
-<!-- No alert arrow between current and next -->
-<path class="edge-red" d="M580 190 V225"/>
-<rect x="470" y="196" width="220" height="24" rx="5" fill="#fee2e2"/>
-<text x="580" y="213" class="bad" style="font-size:13px">急修 H 不会提醒待发 A/B 同步修正</text>
+<!-- Alert arrow between current and next -->
+<path class="edge-red" d="M580 186 V225"/>
+<rect x="458" y="194" width="244" height="24" rx="5" fill="#fee2e2"/>
+<text x="580" y="211" class="bad" style="font-size:13px">急修 H 无联动提醒，下次发版易被覆盖</text>
 
-<!-- Col 3: Release Pain -->
+<!-- Col 3: Release & Retirement Blockers -->
 <rect x="816" y="64" width="320" height="296" rx="12" fill="#f8fafc" stroke="#94a3b8"/>
-<text x="976" y="96" class="head">③ 发版与退役双受阻</text>
+<text x="976" y="96" class="head">③ 发版受限且阻碍退役</text>
 
 <rect x="836" y="114" width="280" height="104" rx="10" fill="#fef2f2" stroke="#dc2626"/>
-<text x="976" y="144" class="bad">只发特性 A、不发 B 极难操作</text>
-<text x="976" y="170" class="note">必须跨多页人肉翻找几十处标签</text>
-<text x="976" y="194" class="note">手删旧文与标签，极易漏删或误发 B</text>
+<text x="976" y="144" class="bad">无法按特性单独发布或撤回</text>
+<text x="976" y="170" class="note">发版面临提前泄露或整体延期两难</text>
+<text x="976" y="194" class="note">手工剥离多页标签极易遗漏或误删</text>
 
 <rect x="836" y="236" width="280" height="104" rx="10" fill="#fef3c7" stroke="#b45309"/>
 <text x="976" y="266" class="head">飞书多维表格无法退役</text>
-<text x="976" y="292" class="note">正文一天未迁清，Fetch 仍需</text>
-<text x="976" y="316" class="note">重度依赖飞书抓取与表分片（~70 min）</text>
+<text x="976" y="292" class="note">正文未完全迁出前，发布链仍需</text>
+<text x="976" y="316" class="note">依赖飞书抓取与表分片（约 70 min）</text>
 
 <!-- Arrows across columns -->
 <path class="edge" d="M344 212 H403"/>
@@ -74,9 +74,9 @@
   <rect x="96" y="392" width="22" height="18" rx="4" fill="#fef3c7" stroke="#b45309"/>
   <text x="126" y="407" style="text-anchor:start">飞书存量内容与依赖</text>
   <rect x="296" y="392" width="22" height="18" rx="4" fill="#dbeafe" stroke="#2563eb"/>
-  <text x="326" y="407" style="text-anchor:start">线上 Prod 视图</text>
+  <text x="326" y="407" style="text-anchor:start">线上 Prod 通道</text>
   <rect x="462" y="392" width="22" height="18" rx="4" fill="#fef2f2" stroke="#dc2626"/>
-  <text x="492" y="407" style="text-anchor:start">当前高频痛点 / 风险点</text>
+  <text x="492" y="407" style="text-anchor:start">现有机制局限 / 风险点</text>
   <path class="edge-red" d="M686 401 h32"/>
   <text x="728" y="407" style="text-anchor:start">缺少自动联动 / 易出错路径</text>
 </g>
