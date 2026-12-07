@@ -9,3 +9,5 @@
 | **共享文档（英文 Guides）** | [共享页写法速查](./authoring-spec.md) | PRD 附录：作者要写的文件、字段与错误定位速查（中文部分待试点后补全） | 草稿（待补中文速查） |
 | **SDK Reference** | [SDK Reference 产品需求](./sdk-reference.md) | 从 `web-content` 生成 Cloud SDK Reference（Rust 试点）的产品需求 | 草稿 |
 | **中文 Guides 翻译** | [中文 Guides 翻译方案（对齐稿）](./zh-cn-guides.md) | 中文 Guides 迁入 Git、日常增量审校、双通道发布与平滑切流方案 | 已对齐定稿（2026-11-26） |
+| **Cloud-only Guides（Phase 2）** | [Cloud-only Guides 上 Git 与 V1 Feature Flags](./cloud-only-guides.md) | Cloud-only 英文/中文迁入 Git、V1 Feature Flags 编写与发版、分波次切流 | 评审对齐稿（2026-12-07） |
+| **Git 目录与退役飞书（Phase 3）** | [Git 目录管理、飞书多维表格退役与纯 Git 自动发布](./git-catalog-and-feishu-retirement.md) | EN/ZH 独立目录树、Shadow Mode 零停机退役 Bitable、合入自动触发纯 Git 增量发布 | 评审对齐稿（2026-12-07） |

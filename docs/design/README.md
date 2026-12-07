@@ -95,7 +95,9 @@ packages/docs-tooling/src/lark/                                # 认得 Docs 指
 | 08 | [工作流与权限](./08-workflows-and-permissions.md) | 各工作流的触发、身份、权限与失败通知 | 场景 3、7、8、9、10 | Phase 1a 起 |
 | 09 | [错误目录](./09-error-catalog.md) | 统一的错误码、提示与应改的文件 | 各场景的“出错时” | Phase 1a 起 |
 | 10 | [SDK Reference：从 web-content 生成（Rust 试点）](./10-sdk-reference.md) | 手册配置、整本手册的生成与 lock、Cloud 差异、接入 Fetch 与上线；草稿，待与文档负责人确认 | [SDK Reference 产品需求](../prd/sdk-reference.md)（草稿） | 待定 |
-| 11 | [中文 Guides 翻译与发布](./11-zh-cn-translation-pipeline.md) | 人审门禁、英文基线、增量翻译、通道提升与逐页切流 | 中文 Guides 迁移与维护 | 试点设计 |
+| 11 | [中文 Guides 翻译与发布](./11-zh-cn-translation-pipeline.md) | 人审门禁、英文基线、增量翻译、通道提升、逐页切流与分支/源形态评审问答 | [中文 Guides 翻译方案](../prd/zh-cn-guides.md) | Phase 1 收口 |
+| 12 | [Cloud-only 文档源码、V1 Feature Flags 与全量迁移](./12-cloud-only-authoring-and-feature-flags.md) | `cloud-docs/`、`localized-docs` 扩展（`cloud-page`/`native`）、JSX 风格 Feature Flags（含表格整行替换、Hotfix 提醒与清理 CLI）、异常矩阵与 8 类试点验收 | [Phase 2 产品需求](../prd/cloud-only-guides.md) | Phase 2（评审对齐稿） |
+| 13 | [Git 目录、飞书退役与纯 Git 发布](./13-git-catalog-and-pure-git-fetch.md) | `catalog/{en,zh-CN}/guides/` Schema、Shadow Mode 比对、纯 Git 增量自动发布与 `master→dev` 融合、异常矩阵与 6 类验收 | [Phase 3 产品需求](../prd/git-catalog-and-feishu-retirement.md) | Phase 3（评审对齐稿） |
 
 ## 每篇的结构
 

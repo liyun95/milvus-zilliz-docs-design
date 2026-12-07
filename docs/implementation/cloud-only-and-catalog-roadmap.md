@@ -1,0 +1,65 @@
+# Phase 2 & Phase 3 工程实施计划与工作包拆解（评审对齐稿）
+
+**状态**：待评审对齐（2026-12-07） · **产品需求**：[Phase 2 PRD](../prd/cloud-only-guides.md) / [Phase 3 PRD](../prd/git-catalog-and-feishu-retirement.md) · **技术契约**：[技术设计 12](../design/12-cloud-only-authoring-and-feature-flags.md) / [技术设计 13](../design/13-git-catalog-and-pure-git-fetch.md)
+
+沿用 Phase 1 与中文 Guides 已验证的 **Controller（拆包、接口锁定与审阅）+ 并行 Worker + 一卡一 PR** 协作模式；每张 PR 须满足 `pnpm test:for-change` 零矩阵缺口、分支保护检查全绿与真实保留产物隔离回放验收。
+
+> **与 Phase 1 收尾的协作边界**：剩余可共源页面的核查与扩面迁移作为 Phase 1 收尾在独立工作流推进，不阻塞 Phase 2 工程研发与 Wave 0–2（优先切流确定性 Cloud-only 池）；仅 Wave 3 最终收尾等待 Phase 1 共源清单锁定即可。
+
+---
+
+## 1. Phase 2：Cloud-only 上 Git + V1 Feature Flags（9 个工程 WP）
+
+```text
+前置公共内核
+  FF-WP1 (features.yaml + JSX 特性标签解析/投影/表格整行替换) ──┐
+                                                                ▼
+基础核心                                                  CD-WP1 (cloud-docs Schema + Target 投影 + md2md 编译)
+                                                                │
+                                     ┌──────────────────────────┼──────────────────────────┐
+                                     ▼                          ▼                          ▼
+                         CD-WP2 (PR 校验门禁 +       FF-WP2 (Hotfix 提醒 +      CD-WP4 (localized-docs 扩展：
+                          分级 CODEOWNERS)             cleanup-feature CLI)       cloud-page & native 模式)
+                                     │                          │                          │
+                                     ▼                          └──────────────┬───────────┘
+                         CD-WP3 (Fetch 混源路由 +                              ▼
+                          active.json + WP14 守卫)                 FF-WP3 (中文翻译通道防噪音与联动)
+                                     │                                         │
+                                     └──────────────────┬──────────────────────┘
+                                                        ▼
+                                          CD-WP5 (飞书存量导出 + 零回归 Diff CLI)
+                                                        │
+                                                        ▼
+                                          CD-WP6 (真实保留产物隔离回放 + Wave 0 试点切流)
+                                                        │
+                                                        ▼
+                                     Wave 1 → Wave 2（确定性 Cloud-only 池）→ Wave 3（全量收尾）
+```
+
+| 编号 | 名称 | 核心交付范围 | 依赖 | 验收重点 |
+|---|---|---|---|---|
+| **FF-WP1** | V1 Feature Flags 纯内核 | `releases/features.yaml` Schema、DAG/依赖校验、JSX 标签解析（含表格整行替换）、投影输出并接入 `shared-docs/core/merge` | 无 | `platform-privileges` 表格整行替换、线性依赖、冲突/嵌套/倒序全拦 |
+| **CD-WP1** | `cloud-docs` 核心与编译 | `cloud-docs/guides/` Schema、`<Target include="saas\|byoc">` 投影、`@zilliz/mdtomd` 组装、站内链接/锚点/产品名检查与 `check`/`build` CLI | FF-WP1 | 单源双手册产物与 `cloud-pages/<id>.json` 凭据格式达标 |
+| **CD-WP2** | `cloud-docs` PR 门禁与权限 | `cloud-docs-validate.yml`（双手册/双通道报告、图片校验）、`master` 分支保护登记与分级 `CODEOWNERS`（`features.yaml` 独立审批） | CD-WP1 | 必过检查拦截全部错误码，审批归属隔离生效 |
+| **FF-WP2** | Hotfix 提醒与一键清理 CLI | `<Current>` 基线修改检测与 PR 过期特性提示；`cleanup-feature <id>` 源码折叠与清理前后 100% 字节等价门禁 | FF-WP1, CD-WP1 | Hotfix 不阻断急修且准确提示；清理 0 字节漂移 |
+| **CD-WP3** | Fetch 混源路由与 WP14 守卫 | 扩展 `sharedPageRouting.js` 识别 `git:cloud-docs`、`active.json` 旧飞书 token 桥接、WP14 防误改守卫覆盖 `cloud-page` | CD-WP1 | 混源渲染、历史互链解析与飞书误改拦截全通过 |
+| **CD-WP4** | `localized-docs` 双模式扩展 | `page.yaml` 支持 `source_kind: cloud-page`（接入 08:00 翻译调度）与 `native`（15 篇 ZH-only 原生中文，禁 `.baseline.json`） | CD-WP1 | 英译中自动起草与原生中文 PR 校验双通 |
+| **FF-WP3** | 中文翻译与 Feature Flags 联动 | 中文 `source.md` 接入 `features/` 与 `sites` 过滤；通道纯提升静默快进基线、`cleanup-feature` 零噪音验证 | FF-WP1, CD-WP4 | 通道提升与清理 0 误触重译 PR；未译完页面正常起草 |
+| **CD-WP5** | 飞书存量导出与等价 Diff CLI | `cloud-docs import-feishu`（快照剥壳、SaaS/BYOC 差异提取、飞书互链改写、`<NextChannel>` 转 `<FeatureReplace>`、迁前迁后零回归 Diff） | CD-WP1, FF-WP1 | 不可解析互链阻塞、大差异标红、0 漂移门禁生效 |
+| **CD-WP6** | 隔离回放与 Wave 0 试点 | 真实保留产物隔离 bare remote 回放；6–8 篇样本页（含 `platform-privileges` 与 1 篇 ZH-only）通过 8 类试点场景并完成切流 | 全部前置 WP | 8 类试点验收全绿，发布证据闭环 |
+
+- **工程周期预估（并行模式）**：9 个 WP 约 **7–10 天**完成代码合入与 Wave 0 验收（体量与已收口的中文 Guides 9 个 WP 相当）；随后进入 Wave 1–3 分波次迁移。
+
+---
+
+## 2. Phase 3：Git 目录、飞书退役与纯 Git 自动发布（5 个工程 WP）
+
+> **并行提速策略**：`CAT-WP1` 与 `CAT-WP2`（导出目录 + Shadow Mode）可在 Phase 2 Wave 2 期间**提前启动**，等全量正文迁完时 Shadow Diff 已连续多日归零，直接无等待进入切流。
+
+| 编号 | 名称 | 核心交付范围 | 依赖 | 退出门槛 |
+|---|---|---|---|---|
+| **CAT-WP1** | Catalog Schema、校验与导出 CLI | `catalog/{en,zh-CN}/guides/` Schema（4 类节点 + `feature`/`retired_by` + 收编 `sidebar-overrides` 与 `guides-layout.ts`）、`catalog-validate`（含 EN↔ZH 交叉巡检）、`catalog export-feishu` | FF-WP1 | EN/ZH 初始目录导出完成，静态校验全绿 |
+| **CAT-WP2** | Shadow Mode 影子比对 | 在 Fetch 组装阶段接入旁路 `catalog shadow-compare`，比对 5 项规范化产物（含 `ja-JP` 侧边栏标签校验） | CAT-WP1 | 连续 **3–5 天**真实生产 Fetch 的 **Shadow Diff = 0** |
+| **CAT-WP3** | 控制面权威切流与 Bitable 冻结 | 切换 `GUIDES_CATALOG_SOURCE=git` + 1–2 周只读回退开关；只读预检 + 正式发布验收；冻结 EN/ZH Guides Bitable 为只读归档 | CAT-WP2 + 全量正文上 Git | 生产站点 100% 由 Git Catalog 驱动，Bitable 只读归档 |
+| **CAT-WP4** | 纯 Git 增量自动发布与 `master→dev` 融合 | 基于 `git diff` 依赖图的精准增量编译；`master` 文档 PR 合入自动触发 + `docs-production-dev` 并发合批；融合 `sync-master-tooling-to-dev.yml` 路径分流 | CAT-WP3 | 典型文档 PR 合入到写入 `dev` **≤ 10 分钟**；并发合批、失败自愈与中/日文翻译回归全绿 |
+| **CAT-WP5** | 历史桥接与 Lark Guides 代码清理 | 全仓 0 残留 `feishu.cn` 互链验证；下线 `active.json` 飞书 token 桥接、Guides 飞书 API 凭证依赖、表分片工作流、历史侧边栏补丁及 `lark/` Guides 专用代码（保留 SDK Reference Drive 最小路径） | CAT-WP4 | Guides 在**零飞书 API 凭证**下完成全站构建、隔离回放与生产发布 |

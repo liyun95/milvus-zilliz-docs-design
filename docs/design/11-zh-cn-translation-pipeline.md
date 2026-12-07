@@ -362,3 +362,58 @@ follow_up: "@zilliztech/techcomms"    # 临时跟进团队或责任人（仅 pau
 | **5. 翻译模型与扫描时间微调** | 在只读试点中用真实样本对比事实漏改、非授权改写与审校耗时后再定型模型；`08:00` 扫描窗口可按实测耗时前移或微调。 | 试点实测后定型。 |
 
 实现阶段预计按“前置底座 PR（`<UI>` 组件与白名单 + `zh-CN-common.json` / `localeContract.js` 继承支持）→ `translate-zh-guides.yml`、中文 Guides CLI 与 PR 候选检查 → 扩展中文 Fetch（`md2md` 组装与 `page url` 路由解耦）”分步落地，复用现有的内容保护、`@zilliz/mdtomd` 和 MDX 校验能力。试点必须先证明路由、审校和发布证据连通，再开展生产切流。
+
+---
+
+## 8. 架构问答与设计取舍（评审速查）
+
+本节沉淀方案评审中关于分支归属、源码形态与翻译输入源的高频架构问答，便于后续评审及与 Phase 2（Cloud-only 上 Git）、Phase 3（退役飞书 Bitable）对照参考。
+
+### 全景对照：三类文档在 `master` 与 `dev` 中的形态
+
+```text
+                       master（人类维护的权威源）                  dev（自动编译的发布成品）
+┌─────────────────┬──────────────────────────────────────────┬───────────────────────────────────┐
+│ 1. shared-docs  │ 改造配方：page.yaml + lock + 局部片段     │ 完整英文成品（SaaS + BYOC 两份）    │
+│ （95+ 篇共源）   │ （整篇英文原文住在外部仓库 milvus-docs）   │ content/en/{guides,byoc}/...      │
+├─────────────────┼──────────────────────────────────────────┤                                   │
+│ 2. cloud-docs   │ 完整英文源码：page.yaml + source.md        │   ◄── 两路英文在此汇合成同构成品    │
+│ （Cloud-only）  │ （无外部上游，zdoc 自己就是源头）          │                                   │
+└─────────────────┴──────────────────────────────────────────┴────────────────┬──────────────────┘
+                                                                              │ 中文翻译管线
+                                                                              │ 统一消费 dev 英文
+                                                                              ▼
+┌─────────────────┬──────────────────────────────────────────┬───────────────────────────────────┐
+│ 3. localized    │ 完整中文源码：page.yaml + source.md        │ 完整中文成品（SaaS + BYOC 两份）    │
+│   （全部中文）   │ （独立术语、UI 文案与中文原生差异）        │ content/zh-CN/{guides,byoc}/...   │
+└─────────────────┴──────────────────────────────────────────┴───────────────────────────────────┘
+```
+
+### Q1：为什么 `shared-docs` 只有 `page.yaml`，而中文 `localized-docs`（及 Phase 2 的 `cloud-docs`）却维护完整的 `source.md`？
+
+核心差异在于**权威原文住在哪里**：
+- **`shared-docs`（英文共源）**：整篇原文由开源仓库 `milvus-docs` 维护，同源改造的目标就是不在 `zdoc` 复制整篇英文，因此 `zdoc` 只保存“把 Milvus 原文改造成 Cloud 文档的配方”（`page.yaml` + `lock.yaml` + 局部差异片段）。
+- **`localized-docs`（中文）**：`milvus-docs` 不是 Cloud 中文站的上游权威源——Cloud 中文有独立术语契约、控制台 `<UI>` 文案、中国站产品差异和人工润色，无法用外部中文叠加 `page.yaml` 补丁拼装，因此必须在 `zdoc` 持有完整、可读、可逐段审校的 `source.md`。
+- **`cloud-docs`（Cloud-only 英文）**：在 `milvus-docs` 不存在，权威源头就是 `zdoc` 自己，因此与 `localized-docs` 结构对称，同样维护 `page.yaml` + `source.md`；三类来源中只有 `shared-docs` 是“外部源 + 配方”。
+
+### Q2：中文翻译的英文源为什么从 `dev` 取编译后的英文，而不从 `master` 取 `md2md` 处理之前的原料？
+
+1. **对 `shared-docs` 而言，`master` 上不存在完整英文正文**：`master/shared-docs/` 只有配方和零散片段，完整 Cloud 英文要在“拉取 `milvus-docs` 双锁定版本 → `@zilliz/mdtomd` 展开 → 套用 Cloud transforms → 合并 `current`/`next` → 通过产品名与锚点校验”之后才在 `dev/content/en/` 首次诞生。若翻译工具读 `master`，就必须把整套英文编译链重跑一遍，既重复又可能偏离真实发布内容。
+2. **避免无效翻译噪音并提供完整语境**：`md2md` 之前满篇都是变量占位符、碎片引用与变换指令，译者和 LLM 缺乏连贯上下文；更关键的是，当上游 `milvus-docs` 修改了**被 Cloud 删除或替换的段落**时，`dev` 最终 Cloud 英文并无变化，中文侧 0 噪音、不会触发多余翻译 PR。
+3. **`dev` 是已通过发布门禁的不可变基准**：只有通过断链、锚点、产品名与站点校验的英文才会写入 `dev`；`.baseline.json` 锚定 `dev_commit` 与内容哈希，确保中文只跟进“已验证可发”的版本，不被 `master` 上的中间改动折腾。
+4. **天然统一 `shared-docs` 与 `cloud-docs` 两条英文上游**：Phase 2 引入 `cloud-docs` 后，共源英文与 Cloud-only 英文都会在 `dev/content/en/` 汇合为完全同构的 Cloud 英文成品，中文翻译管线无需区分上游来源即可通吃全部英文 Guides。
+
+### Q3：既然翻译源取自 `dev`（`md2md` 之后），为什么中文不直接产出最终 MDX，反而要在 `master` 存 `pre-md2md` 的 `source.md` 再跑一遍 `md2md`？
+
+1. **一源双手册（SaaS + BYOC）**：`dev` 英文产物是双份的（`guides` + `byoc`）。中文只需消费一份英文，译成带中文变量的**一份** `source.md`，再经 `@zilliz/mdtomd` 一次性产出中文 SaaS 与 BYOC 两份页面，省去一半审校与维护成本。
+2. **源码与易变发布壳子解耦**：`dev` 最终 MDX 混杂了 Docusaurus 导航 front matter（`slug`、`channel`、`sidebar_custom_props`）与自动顶部 `import`。`source.md` 保持 `pre-md2md` 纯净正文，调整目录、路由或组件导入都不会污染中文正文，也不会触发虚假翻译 diff。
+3. **保护本地化资产**：中文变量、复用片段、`<UI>` 标签与中国站专属段落都需要稳定的源码载体，才能支持人工审校与段落级基线追踪。
+
+### Q4：为什么 `source.md` 要放在 `master` 再同步/编译到 `dev`，而不是直接写在 `dev`？“同步一次 + Fetch 一次”的冗余如何演进？
+
+1. **为什么必须放 `master`（长期约束）**：
+   - `source.md`（源码）≠ `content/`（编译后的双手册发布产物），即使单分支也必须物理隔离；
+   - 按 `deploy/contracts/master-tooling-sync.json`，`dev` 是机器人独占的部署产物分支（Fetch、日文/Reference 翻译、恢复脚本通过 `docs-production-dev` 队列直接写入，外部 Jenkins 直接拉取打镜像），`master` 才是受完整 Branch Protection、`CODEOWNERS` 与候选门禁保护的人工协作主线。
+2. **为什么过渡期显得多同步了一次（以及 Phase 3 的消除方案）**：
+   - Phase 1/2 期间，由于飞书仍在生产链内，文档 PR 合入 `master` 后先触发 `sync-master-tooling-to-dev.yml` 同步源码到 `dev`（不重编 `content/`），随后还需等一次 `fetch-docs.yml` 才真正编译写入 `dev/content/`。
+   - **Phase 3 退役飞书 Bitable 后**（见 [13 Git 目录、飞书退役与纯 Git 发布](./13-git-catalog-and-pure-git-fetch.md)），Guides 转为纯 Git 驱动：文档 PR 合入 `master` 后直接触发带并发合批的增量编译流水线，一次原子输出最新 `content/` 与 `generated/` 到 `dev`，彻底消除“先同步源码、再等定时 Fetch”的两段等待。
