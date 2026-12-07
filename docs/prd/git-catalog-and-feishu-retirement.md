@@ -1,6 +1,6 @@
 # Phase 3 产品需求：Git 目录管理、飞书多维表格退役与纯 Git 自动发布（评审对齐稿）
 
-**状态**：待评审对齐（2026-12-07） · **技术契约与验收明细**：[13 Git 目录、飞书退役与纯 Git 发布](../design/13-git-catalog-and-pure-git-fetch.md) · **上游前置**：[Phase 2：Cloud-only Guides 上 Git 与 V1 Feature Flags](./cloud-only-guides.md)
+**状态**：待评审对齐（2026-12-07） · **技术契约与验收明细**：[14 Git 目录、飞书退役与纯 Git 发布](../design/14-git-catalog-and-pure-git-fetch.md) · **上游前置**：[Phase 2a：Cloud-only Guides 上 Git](./cloud-only-guides.md) / [Phase 2b：全局按特性发布](./feature-based-release.md)
 
 ---
 
@@ -23,7 +23,7 @@ Phase 1 与 Phase 2 完成后，全部英文与中文 Guides 正文均已迁入 
 
 | 类别 | 范围说明 |
 |---|---|
-| **本期必做** | ① **声明式目录树（`master:catalog/{en,zh-CN}/guides/`）**：完整承接飞书 Bitable 4 类节点语义（`canonical` / `section` / `ref` / `link`）、SaaS/BYOC 目标分发、通道控制，并一次性收编 `sidebar-overrides/{en,zh-CN}/guides*.json` 与 `guides-layout.ts` 补丁；<br/>② **与 Phase 2 `releases/features.yaml` 打通**：整页级新增（`NEXT`）与整页级下线（`RETIRE-IN-NEXT`）支持直接绑定特性 ID，实现跨页正文 + 目录入口原子发版；<br/>③ **Shadow Mode 影子比对与零停机切流**：旁路全量比对连续 0-diff 后再切权威源并冻结归档飞书 Bitable；<br/>④ **纯 Git 增量自动发布与 `master → dev` 融合**：合入 `master` 自动触发（带并发合批），剥离飞书拉取与表分片，将单次发布耗时从 ~70 分钟级降至 10 分钟内，并清理 Guides 侧 Lark 代码与凭证。 |
+| **本期必做** | ① **声明式目录树（`master:catalog/{en,zh-CN}/guides/`）**：完整承接飞书 Bitable 4 类节点语义（`canonical` / `section` / `ref` / `link`）、SaaS/BYOC 目标分发、通道控制，并一次性收编 `sidebar-overrides/{en,zh-CN}/guides*.json` 与 `guides-layout.ts` 补丁；<br/>② **与 Phase 2b `releases/features/` 打通**：整页级新增（`NEXT`）与整页级下线（`RETIRE-IN-NEXT`）支持直接绑定特性 ID，实现跨页正文 + 目录入口原子发版；<br/>③ **Shadow Mode 影子比对与零停机切流**：旁路全量比对连续 0-diff 后再切权威源并冻结归档飞书 Bitable；<br/>④ **纯 Git 增量自动发布与 `master → dev` 融合**：合入 `master` 自动触发（带并发合批），剥离飞书拉取与表分片，将单次发布耗时从 ~70 分钟级降至 10 分钟内，并清理 Guides 侧 Lark 代码与凭证。 |
 | **本期明确不做** | ① **不合并 EN/ZH 为单棵目录树**（两站客观存在 81 篇 EN-only 与 15 篇 ZH-only 且分组命名不同，各自维护 + CI 交叉巡检）；<br/>② **不等待或绑架 SDK Reference（`python`/`java`/`go`/`cpp`）迁离 Lark Drive**（Guides Bitable 独立彻底退役，保留 Drive 侧最小路径）；<br/>③ **不移除 `dev` 部署产物分支或改造外部 Jenkins**（继续复用 `docs-production-dev` 串行队列与既有同镜像部署契约）。 |
 
 ### 2.2 四条核心设计原则
@@ -40,7 +40,7 @@ Phase 1 与 Phase 2 完成后，全部英文与中文 Guides 正文均已迁入 
 | 高频工作场景 | 飞书多维表格时代（现状） | 纯 Git 目录时代（Phase 3 后） |
 |---|---|---|
 | **新增一页并挂目录** | 开文档 PR → 等合入 → 去飞书表格建行、填 GitHub URL、调 Order、选 Targets → 等下一次 Fetch | **同一个 PR** 内提交 `source.md` + `catalog/` YAML 条目，CI 自动校验无孤儿页/无重名 slug，合入数分钟即上 UAT |
-| **拆分旧页为两篇新页** | 飞书表格里先建新行（`NEXT`）+ 改旧行（`RETIRE-IN-NEXT`），发版时手做“翻新页 + 删旧行”两步，中间撞 Fetch 即出坏站 | 预演期单 PR 绑定 `feature` / `retired_by`；发版时改 `features.yaml` 一行**原子切换**；再按序提 Nginx 301 PR |
+| **拆分旧页为两篇新页** | 飞书表格里先建新行（`NEXT`）+ 改旧行（`RETIRE-IN-NEXT`），发版时手做“翻新页 + 删旧行”两步，中间撞 Fetch 即出坏站 | 预演期单 PR 绑定 `feature` / `retired_by`；发版时改 `releases/features/<id>.yaml` 一行**原子切换**；再按序提 Nginx 301 PR |
 | **调整侧边栏顺序或分组** | 改表格 + 查 `sidebar-overrides/` 或 `guides-layout.ts` 补丁，无评审记录 | 改对应分区 YAML 提 PR，PR 门禁自动生成双手册（SaaS/BYOC）侧边栏预览与 diff，随时可回滚 |
 | **文档合入到 UAT 可见** | `sync`（~15 min）+ 等定时（0–8 h）+ Fetch（~69 min） | **自动触发增量编译（~3–8 min）**，一次原子写入 `dev` |
 
@@ -80,8 +80,8 @@ Phase 1 与 Phase 2 完成后，全部英文与中文 Guides 正文均已迁入 
 ### Phase 3 完成定义（DoD）
 1. EN/ZH Guides 目录 100% 由 `master:catalog/` 驱动，飞书 Guides 多维表格已只读归档，历史 `sidebar-overrides` 与 `guides-layout.ts` 补丁已收编清除。
 2. 文档 PR 合入 `master` 后自动触发增量编译并原子更新 `dev`，典型耗时 ≤ 10 分钟（并发连合自动合批）。
-3. 零飞书 API 凭证环境下，Guides 全站校验、`release-channel` 屏蔽路由、日文输入清单与中文增量翻译全链路通过验收（详见[技术设计 §7](../design/13-git-catalog-and-pure-git-fetch.md#7-四步退役验收场景与待拍板细项)）。
+3. 零飞书 API 凭证环境下，Guides 全站校验、`release-channel` 屏蔽路由、日文输入清单与中文增量翻译全链路通过验收（详见[技术设计 §7](../design/14-git-catalog-and-pure-git-fetch.md#7-四步退役验收场景与待拍板细项)）。
 
 ---
 
-相关文档：[Phase 3 技术设计与验收契约](../design/13-git-catalog-and-pure-git-fetch.md) · [Phase 2：Cloud-only 与 V1 Feature Flags](./cloud-only-guides.md) · [Phase 2 & Phase 3 工程路线图](../implementation/cloud-only-and-catalog-roadmap.md)
+相关文档：[Phase 3 技术设计与验收契约](../design/14-git-catalog-and-pure-git-fetch.md) · [Phase 2a：Cloud-only 上 Git](./cloud-only-guides.md) · [Phase 2b：全局按特性发布](./feature-based-release.md) · [Phase 2 & Phase 3 工程路线图](../implementation/cloud-only-and-catalog-roadmap.md)

@@ -1,8 +1,8 @@
-# 13 Git 目录、飞书退役与纯 Git 发布
+# 14 Git 目录、飞书退役与纯 Git 发布
 
 本篇定义 Phase 3 的完整技术实现与验收契约：EN/ZH 独立声明式目录树（`catalog/{en,zh-CN}/guides/`）Schema 与历史补丁收编、Shadow Mode 影子比对协议、飞书 Guides 多维表格四步零停机退役流程，以及纯 Git 增量自动发布与 `master → dev` 融合架构。
 
-对应产品需求见 [Phase 3 产品需求（评审对齐稿）](../prd/git-catalog-and-feishu-retirement.md)；前置依赖见 [12 Cloud-only 文档源码、V1 Feature Flags 与全量迁移](./12-cloud-only-authoring-and-feature-flags.md)。
+对应产品需求见 [Phase 3 产品需求（评审对齐稿）](../prd/git-catalog-and-feishu-retirement.md)；前置依赖见 [12 Cloud-only 文档源码](./12-cloud-only-guides.md) 与 [13 全局按特性发布](./13-feature-based-release.md)。
 
 **参与方**：zdoc 目录编译与校验工具、zdoc Fetch / 发布工作流、`sync-master-tooling-to-dev.yml`、`packages/site-config`。
 
@@ -82,7 +82,7 @@ items:
     targets: [saas, byoc]                   # saas | byoc
     status: publish                         # publish | draft（draft 登记但不产出路由）
     channel: current                        # 可选显式通道：current | next | retire-in-next（与 feature/retired_by 互斥）
-    feature: null                           # 可选：绑定 releases/features.yaml，自动推导 next/current
+    feature: null                           # 可选：绑定 releases/features/<id>.yaml，自动推导 next/current
     retired_by: null                        # 可选：绑定特性 ID，特性为 next 时输出 retire-in-next，升 current 后移除
     beta: null                              # 可选：沿用既有 beta 标签枚举
 
@@ -121,7 +121,7 @@ items:
 ### 2.4 通道推导与 PR 门禁（`catalog-validate`）
 
 - **通道互斥**：同一节点禁止同时手写 `channel` 与 `feature`/`retired_by`（`CATALOG_CHANNEL_AMBIGUOUS`）。
-- **特性联动推导**：
+- **特性联动推导**（读取 `releases/features/<id>.yaml`）：
   - `feature: X`：`X.stage == next` → 有效通道 `next`；`X.stage == current` → `current`。
   - `retired_by: X`：`X.stage == next` → 有效通道 `retire-in-next`；`X.stage == current` → 自动从站点与导航移除（并在校验日志提醒从 YAML 清理该节点）。
   - 有效通道为 `retire-in-next` 的页面禁止包含 `<NextChannel>`（`RETIRE_IN_NEXT_WITH_NEXT_CHANNEL`）。
@@ -143,7 +143,7 @@ items:
    - 在 `catalog/en/guides/ai-models.yaml` 增加 `type: ref, ref_page: manage-service-accounts, anchor: create-key, feature: service-account`。
    - **效果**：合入后数分钟内自动发布到 `dev`——UAT（`next`）完整呈现拆分后的新目录与新 `ref` 入口、隐藏旧页；Prod（`current`）100% 保持原样，且新页面均自动进入 `release-channel-routes.txt` 屏蔽。
 2. **阶段 B（发版 PR，1 行配置原子切换）**：
-   - 文档负责人在 `releases/features.yaml` 将 `service-account.stage` 改为 `current`。
+   - 文档负责人在 `releases/features/service-account.yaml` 将 `stage` 改为 `current`。
    - **效果**：单次纯 Git 增量发布同步删除旧页路由并放开两篇新页与 `ref` 入口——**彻底根除飞书时代“改两步中间撞 Fetch 产生坏站”的历史事故**。
 3. **阶段 C（301 跳转 PR，严守既有先后顺序）**：
    - 待阶段 B 的 `dev` 产物在 Prod 部署完成后，再提 PR 在 `deploy/{en,zh-CN}/nginx.conf` 添加 `location = /docs/manage-api-keys { return 301 /docs/manage-personal-api-keys; }`（切勿早于阶段 B 部署，避免把线上访问者重定向到尚未放开的 `NEXT` 404 页面）。
@@ -178,7 +178,7 @@ items:
 | `cloud-docs/guides/pages/<id>/**` 或 `shared-docs/guides/pages/<id>/**` | 仅重编对应 `<id>` 的英文 SaaS/BYOC + 增量图片上传 + 增量链接校验 | **3–5 min** |
 | `localized-docs/zh-CN/guides/pages/<id>/**` | 仅重编对应 `<id>` 的中文 SaaS/BYOC + 校验 | **3–5 min** |
 | `catalog/{en,zh-CN}/guides/*.yaml` | 重算对应站点双侧边栏、通道路由清单及受 `channel`/`targets` 变化的页面 front matter | **4–6 min** |
-| `releases/features.yaml` | 扫描引用了阶段变化特性 ID 的全部 EN/ZH 页面与目录节点，仅重编受影响集合 | **4–8 min** |
+| `releases/features/*.yaml` | 扫描引用了阶段变化特性 ID 的全部 EN/ZH 页面与目录节点，仅重编受影响集合 | **4–8 min** |
 | `config/guides/<site>/**`（`Variables.json` / `fragments/` / `product-names.yaml`）或编译工具代码 | 重编对应站点的受影响组全量 Guides 页面（安全兜底） | **8–12 min** |
 
 ### 5.2 并发合批与 `sync-master-tooling-to-dev.yml` 路径分流

@@ -16,7 +16,8 @@ Milvus × Zilliz Cloud 文档同源设计仓库，维护方案、架构、实施
 | ├─ [共享页写法速查](docs/prd/authoring-spec.md) | 产品需求的附录：作者要写的文件、字段与出错情形速查表（中文部分待试点后补全） |
 | ├─ [SDK Reference 产品需求](docs/prd/sdk-reference.md) | 从 `web-content` 生成 Cloud SDK Reference 的产品需求（Rust 试点，草稿） |
 | ├─ [中文 Guides 翻译方案（对齐稿）](docs/prd/zh-cn-guides.md) | 为什么把中文 Guides 迁入 Git、文档团队每天怎么审/写、怎么接进现有系统与平滑切流（2026-11-26 已定稿） |
-| ├─ [Phase 2 产品需求：Cloud-only 与 Feature Flags](docs/prd/cloud-only-guides.md) | Cloud-only 英文/中文上 Git、JSX 风格 V1 Feature Flags、双手册投影与分波次迁移（评审对齐稿） |
+| ├─ [Phase 2a 产品需求：Cloud-only Guides 上 Git](docs/prd/cloud-only-guides.md) | 手册级共享资产收口（`config/guides/`）、Cloud-only 英文/中文上 Git、双手册投影与分波次迁移（评审对齐稿） |
+| ├─ [Phase 2b 产品需求：全局按特性发布](docs/prd/feature-based-release.md) | 全局 `releases/features/<id>.yaml`、JSX 特性标签（含表格整行替换）、并行特性/急修/单发/撤回/清理与全站联动（评审对齐稿） |
 | └─ [Phase 3 产品需求：Git 目录与飞书退役](docs/prd/git-catalog-and-feishu-retirement.md) | EN/ZH 独立目录树、Shadow Mode 零停机退役飞书多维表格与纯 Git 增量自动发布（评审对齐稿） |
 | [技术设计](docs/design/README.md) | 工具怎样实现产品需求：架构、数据文件、各环节的实现规则？（面向 zdoc 与 md2md 维护者） |
 | [Phase 1 实施计划](docs/implementation/phase-1.md) | Phase 1 做什么、按什么顺序、怎样算完成？含待确认事项的唯一清单（面向实施者与评审人） |

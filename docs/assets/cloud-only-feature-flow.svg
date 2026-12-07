@@ -48,8 +48,8 @@
 <!-- Col T1: x=352..536 -->
 <rect x="352" y="62" width="184" height="106" rx="10" fill="#dbeafe" stroke="#2563eb"/>
 <text x="444" y="88" class="step">T1 · 并行写特性 A、B</text>
-<text x="444" y="114" class="note">PR 审完即合 master</text>
-<text x="444" y="138" class="note">features.yaml:</text>
+<text x="444" y="114" class="note">各自新建特性 YAML</text>
+<text x="444" y="138" class="note">审完 PR 即合 master</text>
 <text x="444" y="158" class="tag" style="fill:#9a3412">A: next / B: next</text>
 
 <rect x="352" y="186" width="184" height="104" rx="10" fill="white" stroke="#2563eb"/>
@@ -78,8 +78,8 @@
 <!-- Col T3: x=768..952 -->
 <rect x="768" y="62" width="184" height="106" rx="10" fill="#dcfce7" stroke="#15803d"/>
 <text x="860" y="88" class="step">T3 · 只上线特性 A</text>
-<text x="860" y="114" class="note">文档负责人改 1 行：</text>
-<text x="860" y="138" class="tag" style="fill:#15803d">A: next → current</text>
+<text x="860" y="114" class="note">负责人改 a.yaml 1 行：</text>
+<text x="860" y="138" class="tag" style="fill:#15803d">stage: next → current</text>
 <text x="860" y="158" class="note">B 仍保持 next</text>
 
 <rect x="768" y="186" width="184" height="104" rx="10" fill="#dbeafe" stroke="#2563eb"/>
@@ -94,8 +94,8 @@
 <rect x="976" y="62" width="168" height="106" rx="10" fill="#ddd6fe" stroke="#6d28d9"/>
 <text x="1060" y="88" class="step">T4 · 一键清理 A</text>
 <text x="1060" y="114" class="note">Prod 稳定后跑 CLI</text>
-<text x="1060" y="138" class="note">自动折叠旧文与标签</text>
-<text x="1060" y="158" class="tag" style="fill:#6d28d9">A: retired</text>
+<text x="1060" y="138" class="note">折叠旧文并删除</text>
+<text x="1060" y="158" class="tag" style="fill:#6d28d9">features/a.yaml</text>
 
 <rect x="976" y="186" width="168" height="104" rx="10" fill="white" stroke="#2563eb"/>
 <text x="1060" y="228" class="head">O' + A'</text>

@@ -1,116 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="600" viewBox="0 0 1160 600" role="img" aria-labelledby="title desc">
-<title id="title">一篇 Cloud-only 文档的组成与编译投影</title>
-<desc id="desc">以 platform-privileges 为例，作者只在 master 维护一份 source.md，内部包含通用正文与变量、SaaS/BYOC 差异 Target 标签、以及 FeatureReplace 特性替换块（含表格整行替换）。编译引擎读取手册级共享配置 config/guides/en/ 与 releases/features.yaml，先按特性投影为 current 和 next，再按手册展开变量并经既有两版合并器输出标准 NextChannel MDX，分别供给 SaaS 与 BYOC 的 Prod/UAT 视图。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="470" viewBox="0 0 1160 470" role="img" aria-labelledby="title desc">
+<title id="title">一篇 Cloud-only 源稿的组成与控制来源</title>
+<desc id="desc">采用简洁的左右对照结构。左侧为作者维护的单一文件 source.md，包含三类内容：通用正文与变量、SaaS 与 BYOC 的局部 Target 差异块、以及按特性发布标记位。右侧分别说明每类内容由哪个全局配置控制，以及编译后如何在网站上呈现。</desc>
 <defs>
   <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker>
 </defs>
 <style>
-  text{font-family:"PingFang SC","Microsoft YaHei",sans-serif;text-anchor:middle;fill:#334155}
-  .title{font-size:21px;font-weight:700;fill:#0f172a}
-  .head{font-size:17.5px;font-weight:600}
-  .note{font-size:14px;fill:#475569}
+  text{font-family:"PingFang SC","Microsoft YaHei",sans-serif;fill:#334155}
+  .title{font-size:21px;font-weight:700;fill:#0f172a;text-anchor:middle}
+  .colhead{font-size:15px;font-weight:600;fill:#64748b;text-anchor:middle}
+  .head{font-size:17px;font-weight:600;fill:#1e293b}
+  .note{font-size:14.5px;fill:#475569}
   .cap{font-size:13.5px;fill:#64748b}
-  .code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;fill:#1e293b;text-anchor:start}
-  .tag{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;fill:#9a3412;font-weight:600;text-anchor:start}
-  .edge{fill:none;stroke:#64748b;stroke-width:2;marker-end:url(#arr)}
+  .code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;fill:#1e293b}
+  .tag{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;fill:#9a3412;font-weight:600}
+  .link{fill:none;stroke:#94a3b8;stroke-width:2;stroke-dasharray:5 4;marker-end:url(#arr)}
 </style>
-<rect width="1160" height="600" fill="white"/>
+<rect width="1160" height="470" fill="white"/>
 
-<text x="580" y="36" class="title">一篇 Cloud-only 文档的组成：一份 source.md 一次编译产出 4 个视图</text>
+<text x="580" y="36" class="title">一篇 Cloud-only 文档怎么写：1 份源稿表达 3 类内容</text>
 
-<!-- Left: Author Source File -->
-<rect x="20" y="62" width="474" height="466" rx="12" fill="#f8fafc" stroke="#94a3b8"/>
-<text x="257" y="92" class="head">作者只需维护 1 份源稿（master · cloud-docs）</text>
-<text x="257" y="114" class="cap">cloud-docs/guides/pages/platform-privileges/source.md</text>
+<text x="315" y="70" class="colhead">作者编写的唯一源稿（cloud-docs/guides/pages/&lt;page-id&gt;/source.md）</text>
+<text x="895" y="70" class="colhead">控制来源与最终效果</text>
 
-<!-- Block 1: Prose + Variables -->
-<rect x="38" y="130" width="438" height="86" rx="8" fill="#fefce8" stroke="#ca8a04"/>
-<text x="54" y="154" class="head" style="text-anchor:start;font-size:15.5px">① 通用正文 + 手册变量</text>
-<text x="54" y="180" class="code">IAM controls roles on <tspan fill="#a16207" font-weight="700">{{var.product_name}}</tspan> ...</text>
-<text x="54" y="204" class="cap" style="text-anchor:start">变量值统一来自 config/guides/en/Variables.json</text>
+<!-- Row 1: General prose + variables -->
+<rect x="30" y="88" width="570" height="106" rx="10" fill="#fefce8" stroke="#ca8a04"/>
+<text x="50" y="116" class="head">① 通用正文与手册变量</text>
+<text x="50" y="146" class="code">IAM controls roles on <tspan fill="#a16207" font-weight="700">{{var.product_name}}</tspan> ...</text>
+<text x="50" y="176" class="cap">绝大多数共享说明只写一次，产品名与默认地址写变量</text>
 
-<!-- Block 2: Target SaaS/BYOC -->
-<rect x="38" y="230" width="438" height="96" rx="8" fill="#eff6ff" stroke="#2563eb"/>
-<text x="54" y="254" class="head" style="text-anchor:start;font-size:15.5px">② SaaS / BYOC 局部差异（按需）</text>
-<text x="54" y="280" class="code">&lt;Target include="saas"&gt; SaaS 专属说明 &lt;/Target&gt;</text>
-<text x="54" y="306" class="code">&lt;Target include="byoc"&gt; BYOC 专属说明 &lt;/Target&gt;</text>
+<path class="link" d="M600 141 H668"/>
 
-<!-- Block 3: FeatureReplace (incl. table row) -->
-<rect x="38" y="340" width="438" height="170" rx="8" fill="#fff7ed" stroke="#c2410c"/>
-<text x="54" y="364" class="head" style="text-anchor:start;font-size:15.5px;fill:#9a3412">③ 特性替换块（支持段落与表格整行）</text>
-<text x="54" y="390" class="tag">&lt;FeatureReplace id="service-account"&gt;</text>
-<text x="66" y="414" class="code">&lt;Current&gt; | custom_api_key | ... | &lt;/Current&gt;</text>
-<text x="66" y="438" class="code">&lt;Next&gt;    | service_account | ... | &lt;/Next&gt;</text>
-<text x="54" y="462" class="tag">&lt;/FeatureReplace&gt;</text>
-<text x="54" y="492" class="cap" style="text-anchor:start">同一处只写 1 对标签，彻底告别表格 11 列重复贴 11 次</text>
+<rect x="676" y="88" width="454" height="106" rx="10" fill="white" stroke="#ca8a04"/>
+<text x="696" y="116" class="head">手册级唯一配置统一替换</text>
+<text x="696" y="146" class="note">变量值来自 <tspan font-family="SF Mono,Menlo,monospace" font-size="13.5">config/guides/en/Variables.json</tspan></text>
+<text x="696" y="174" class="cap">共源与 Cloud-only 共用同一份变量表，消除多处漂移</text>
 
-<!-- Middle: Compiler & Shared Inputs -->
-<rect x="530" y="62" width="276" height="122" rx="10" fill="#fef3c7" stroke="#b45309"/>
-<text x="668" y="92" class="head">手册级共享配置（master）</text>
-<text x="668" y="116" class="note">config/guides/en/</text>
-<text x="668" y="138" class="cap" style="font-size:12.5px">Variables · product-names · fragments</text>
-<text x="668" y="166" class="note" style="fill:#9a3412;font-weight:600">+ releases/features.yaml</text>
+<!-- Row 2: Target SaaS / BYOC -->
+<rect x="30" y="212" width="570" height="106" rx="10" fill="#eff6ff" stroke="#2563eb"/>
+<text x="50" y="240" class="head">② SaaS / BYOC 局部差异（按需）</text>
+<text x="50" y="270" class="code">&lt;Target include="saas"&gt; SaaS 控制台操作说明 &lt;/Target&gt;</text>
+<text x="50" y="296" class="code">&lt;Target include="byoc"&gt; BYOC 独立部署说明 &lt;/Target&gt;</text>
 
-<rect x="530" y="226" width="276" height="302" rx="12" fill="#ddd6fe" stroke="#6d28d9"/>
-<text x="668" y="258" class="head">Cloud-docs 编译流水线</text>
+<path class="link" d="M600 265 H668"/>
 
-<rect x="548" y="276" width="240" height="56" rx="8" fill="white" stroke="#7c3aed"/>
-<text x="668" y="302" class="head" style="font-size:15px">Step 1 · 特性投影</text>
-<text x="668" y="322" class="cap">产出纯净 current.md + next.md</text>
+<rect x="676" y="212" width="454" height="106" rx="10" fill="white" stroke="#2563eb"/>
+<text x="696" y="240" class="head">编译时自动分流两本手册</text>
+<text x="696" y="270" class="note">一次编译同时生成 SaaS（guides）与 BYOC（byoc）</text>
+<text x="696" y="298" class="cap">无需维护两份重复页面，两本手册同步更新</text>
 
-<rect x="548" y="348" width="240" height="56" rx="8" fill="white" stroke="#7c3aed"/>
-<text x="668" y="374" class="head" style="font-size:15px">Step 2 · 手册投影 + md2md</text>
-<text x="668" y="394" class="cap">展开 Target、变量、片段与校验</text>
+<!-- Row 3: Feature tag slot -->
+<rect x="30" y="336" width="570" height="108" rx="10" fill="#fff7ed" stroke="#c2410c"/>
+<text x="50" y="364" class="head" style="fill:#9a3412">③ 待发特性差异（对接 Phase 2b 按特性发布）</text>
+<text x="50" y="392" class="tag">&lt;FeatureReplace id="service-account"&gt;</text>
+<text x="66" y="418" class="code">&lt;Current&gt;旧文案&lt;/Current&gt;  &lt;Next&gt;新文案&lt;/Next&gt;</text>
+<text x="50" y="436" class="tag" style="font-size:12px">&lt;/FeatureReplace&gt;</text>
 
-<rect x="548" y="420" width="240" height="88" rx="8" fill="white" stroke="#7c3aed"/>
-<text x="668" y="446" class="head" style="font-size:15px">Step 3 · 复用既有两版合并</text>
-<text x="668" y="468" class="cap">自动生成标准 &lt;NextChannel&gt; MDX</text>
-<text x="668" y="492" class="cap" style="fill:#15803d;font-weight:600">（Docusaurus 运行时零改造）</text>
+<path class="link" d="M600 390 H668"/>
 
-<!-- Arrows Left -> Middle, Top -> Middle -->
-<path class="edge" d="M494 374 H523"/>
-<path class="edge" d="M668 184 V219"/>
-
-<!-- Right: 4 Outputs -->
-<rect x="844" y="62" width="296" height="466" rx="12" fill="#f8fafc" stroke="#94a3b8"/>
-<text x="992" y="92" class="head">自动产出 4 个视图（dev）</text>
-<text x="992" y="114" class="cap">同镜像由运行时通道自动切换展示</text>
-
-<!-- SaaS Box -->
-<rect x="862" y="136" width="260" height="176" rx="10" fill="white" stroke="#64748b"/>
-<text x="992" y="162" class="head">SaaS 手册（guides）</text>
-<rect x="878" y="178" width="228" height="56" rx="8" fill="#dbeafe" stroke="#2563eb"/>
-<text x="992" y="202" class="head" style="font-size:15px">Prod（current）</text>
-<text x="992" y="222" class="cap">显示 custom_api_key + SaaS 说明</text>
-<rect x="878" y="244" width="228" height="56" rx="8" fill="#dcfce7" stroke="#15803d"/>
-<text x="992" y="268" class="head" style="font-size:15px">UAT（next）</text>
-<text x="992" y="288" class="cap">预览 service_account + SaaS 说明</text>
-
-<!-- BYOC Box -->
-<rect x="862" y="330" width="260" height="176" rx="10" fill="white" stroke="#64748b"/>
-<text x="992" y="356" class="head">BYOC 手册（byoc）</text>
-<rect x="878" y="372" width="228" height="56" rx="8" fill="#dbeafe" stroke="#2563eb"/>
-<text x="992" y="396" class="head" style="font-size:15px">Prod（current）</text>
-<text x="992" y="416" class="cap">显示 custom_api_key + BYOC 说明</text>
-<rect x="878" y="438" width="228" height="56" rx="8" fill="#dcfce7" stroke="#15803d"/>
-<text x="992" y="462" class="head" style="font-size:15px">UAT（next）</text>
-<text x="992" y="482" class="cap">预览 service_account + BYOC 说明</text>
-
-<!-- Arrows Middle -> Right -->
-<path class="edge" d="M806 374 H837"/>
-
-<!-- Legend -->
-<g aria-label="图例" font-size="14.5">
-  <text x="54" y="570" class="head">图例</text>
-  <rect x="96" y="554" width="22" height="18" rx="4" fill="#fefce8" stroke="#ca8a04"/>
-  <text x="126" y="569" style="text-anchor:start">通用正文与变量</text>
-  <rect x="256" y="554" width="22" height="18" rx="4" fill="#eff6ff" stroke="#2563eb"/>
-  <text x="286" y="569" style="text-anchor:start">双手册差异 / Prod</text>
-  <rect x="436" y="554" width="22" height="18" rx="4" fill="#fff7ed" stroke="#c2410c"/>
-  <text x="466" y="569" style="text-anchor:start">特性替换块</text>
-  <rect x="572" y="554" width="22" height="18" rx="4" fill="#ddd6fe" stroke="#6d28d9"/>
-  <text x="602" y="569" style="text-anchor:start">编译投影引擎</text>
-  <rect x="722" y="554" width="22" height="18" rx="4" fill="#dcfce7" stroke="#15803d"/>
-  <text x="752" y="569" style="text-anchor:start">UAT 预发布视图</text>
-</g>
+<rect x="676" y="336" width="454" height="108" rx="10" fill="white" stroke="#c2410c"/>
+<text x="696" y="364" class="head" style="fill:#9a3412">全局特性表统一控制上线节奏</text>
+<text x="696" y="394" class="note">由 <tspan font-family="SF Mono,Menlo,monospace" font-size="13.5">releases/features/&lt;id&gt;.yaml</tspan> 决定是否进入 Prod</text>
+<text x="696" y="422" class="cap">编译后自动产出标准 &lt;NextChannel&gt;，运行时零改造</text>
 </svg>

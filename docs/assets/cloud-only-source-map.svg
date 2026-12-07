@@ -30,12 +30,12 @@
 
 <!-- Orange dashed new scope in Lane 1 -->
 <rect x="138" y="104" width="684" height="130" rx="10" fill="#fffaf5" stroke="#c2410c" stroke-dasharray="7 5"/>
-<text x="480" y="126" class="change">Phase 2 新增 · 手册级共享配置、V1 Feature Flags 与 Cloud-only 英文源码</text>
+<text x="480" y="126" class="change">Phase 2 新增 · 手册级共享配置、全局特性开关与 Cloud-only 英文源码</text>
 
 <rect x="150" y="138" width="244" height="84" rx="10" fill="#fef3c7" stroke="#b45309"/>
 <text x="272" y="164" class="head" style="font-size:16px">master · Cloud-only 源</text>
 <text x="272" y="186" class="note">cloud-docs/guides/</text>
-<text x="272" y="208" class="cap">config/guides/en/ + features.yaml</text>
+<text x="272" y="208" class="cap" style="font-size:11.5px">config/guides/en/ + releases/features/</text>
 
 <rect x="424" y="138" width="178" height="84" rx="10" fill="#ddd6fe" stroke="#6d28d9"/>
 <text x="513" y="164" class="head" style="font-size:16px">特性投影 + md2md</text>
@@ -45,7 +45,7 @@
 <rect x="632" y="138" width="176" height="84" rx="10" fill="#dbeafe" stroke="#2563eb"/>
 <text x="720" y="164" class="head" style="font-size:16px">人审合入 master</text>
 <text x="720" y="186" class="note">文档团队审正文</text>
-<text x="720" y="208" class="cap">负责人审 features.yaml</text>
+<text x="720" y="208" class="cap">负责人审 releases/features/</text>
 
 <!-- Convergence to dev EN output -->
 <rect x="854" y="66" width="276" height="114" rx="10" fill="#fef3c7" stroke="#b45309"/>

@@ -1,6 +1,6 @@
 # Phase 2 & Phase 3 工程实施计划与工作包拆解（评审对齐稿）
 
-**状态**：待评审对齐（2026-12-07） · **产品需求**：[Phase 2 PRD](../prd/cloud-only-guides.md) / [Phase 3 PRD](../prd/git-catalog-and-feishu-retirement.md) · **技术契约**：[技术设计 12](../design/12-cloud-only-authoring-and-feature-flags.md) / [技术设计 13](../design/13-git-catalog-and-pure-git-fetch.md)
+**状态**：待评审对齐（2026-12-07） · **产品需求**：[Phase 2a PRD](../prd/cloud-only-guides.md) / [Phase 2b PRD](../prd/feature-based-release.md) / [Phase 3 PRD](../prd/git-catalog-and-feishu-retirement.md) · **技术契约**：[技术设计 12](../design/12-cloud-only-guides.md) / [技术设计 13](../design/13-feature-based-release.md) / [技术设计 14](../design/14-git-catalog-and-pure-git-fetch.md)
 
 沿用 Phase 1 与中文 Guides 已验证的 **Controller（拆包、接口锁定与审阅）+ 并行 Worker + 一卡一 PR** 协作模式；每张 PR 须满足 `pnpm test:for-change` 零矩阵缺口、分支保护检查全绿与真实保留产物隔离回放验收。
 
@@ -38,10 +38,10 @@
 | 编号 | 名称 | 核心交付范围 | 依赖 | 验收重点 |
 |---|---|---|---|---|
 | **CD-WP0** | 手册级共享资产收口 | 新建 `config/guides/{en,zh-CN}/` 统一承载 Guides 唯一 `Variables.json`、`product-names.yaml` 与公共 `fragments/`；迁移 `shared-docs` 与 `localized-docs` 读取路径并保持旧 `dev` 凭据向下兼容 | 无 | `pnpm test:for-change` 全绿 + 只读 Fetch 验证 95 篇 EN/ZH 零漂移 |
-| **FF-WP1** | V1 Feature Flags 纯内核 | `releases/features.yaml` Schema、DAG/依赖校验、JSX 标签解析（含表格整行替换）、投影输出并接入 `shared-docs/core/merge` | 无 | `platform-privileges` 表格整行替换、线性依赖、冲突/嵌套/倒序全拦 |
-| **CD-WP1** | `cloud-docs` 核心与编译 | `cloud-docs/guides/` Schema（消费 `config/guides/en/`，不自建重复变量）、`<Target include="saas\|byoc">` 投影、`@zilliz/mdtomd` 组装、站内链接/锚点/产品名检查与 `check`/`build` CLI | CD-WP0, FF-WP1 | 单源双手册产物与 `cloud-pages/<id>.json` 凭据格式达标 |
-| **CD-WP2** | `cloud-docs` PR 门禁与权限 | `cloud-docs-validate.yml`（双手册/双通道报告、图片校验）、`master` 分支保护登记与分级 `CODEOWNERS`（`features.yaml` 独立审批） | CD-WP1 | 必过检查拦截全部错误码，审批归属隔离生效 |
-| **FF-WP2** | Hotfix 提醒与一键清理 CLI | `<Current>` 基线修改检测与 PR 过期特性提示；`cleanup-feature <id>` 源码折叠与清理前后 100% 字节等价门禁 | FF-WP1, CD-WP1 | Hotfix 不阻断急修且准确提示；清理 0 字节漂移 |
+| **FF-WP1** | 全局 Feature Flags 纯内核（2b） | `releases/features/<id>.yaml` Schema、DAG/依赖校验、JSX 标签解析（含表格整行替换）、投影输出并接入 `shared-docs/core/merge` 与 `shared-docs` Cloud 差异片段 | 无 | `platform-privileges` 表格整行替换、线性依赖、冲突/嵌套/倒序全拦 |
+| **CD-WP1** | `cloud-docs` 核心与编译（2a） | `cloud-docs/guides/` Schema（消费 `config/guides/en/`，不自建重复变量）、`<Target include="saas\|byoc">` 投影、`@zilliz/mdtomd` 组装、站内链接/锚点/产品名检查与 `check`/`build` CLI | CD-WP0, FF-WP1 | 单源双手册产物与 `cloud-pages/<id>.json` 凭据格式达标 |
+| **CD-WP2** | `cloud-docs` PR 门禁与权限（2a/2b） | `cloud-docs-validate.yml`（双手册/双通道报告、图片校验）、`master` 分支保护登记与分级 `CODEOWNERS`（`releases/features/` 发版独立审批） | CD-WP1 | 必过检查拦截全部错误码，审批归属隔离生效 |
+| **FF-WP2** | Hotfix 提醒、清理 CLI 与共源编组（2b） | `<Current>` 基线修改检测与 PR 过期特性提示；`features cleanup <id>` 源码折叠 + 删除特性 YAML + 100% 字节等价门禁；`shared-docs-promote-guides` 支持 `--feature` 编组提升 | FF-WP1, CD-WP1 | Hotfix 不阻断急修；清理 0 字节漂移；共源 `--feature` 编组通过 |
 | **CD-WP3** | Fetch 混源路由与 WP14 守卫 | 扩展 `sharedPageRouting.js` 识别 `git:cloud-docs`、`active.json` 旧飞书 token 桥接、WP14 防误改守卫覆盖 `cloud-page` | CD-WP1 | 混源渲染、历史互链解析与飞书误改拦截全通过 |
 | **CD-WP4** | `localized-docs` 双模式扩展 | `page.yaml` 支持 `source_kind: cloud-page`（接入 08:00 翻译调度）与 `native`（15 篇 ZH-only 原生中文，禁 `.baseline.json`） | CD-WP1 | 英译中自动起草与原生中文 PR 校验双通 |
 | **FF-WP3** | 中文翻译与 Feature Flags 联动 | 中文 `source.md` 接入 `features/` 与 `sites` 过滤；通道纯提升静默快进基线、`cleanup-feature` 零噪音验证 | FF-WP1, CD-WP4 | 通道提升与清理 0 误触重译 PR；未译完页面正常起草 |
