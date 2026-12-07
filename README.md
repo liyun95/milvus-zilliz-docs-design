@@ -4,7 +4,7 @@ Milvus × Zilliz Cloud 文档同源设计仓库，维护方案、架构、实施
 
 目标是让共享正文在 **milvus-docs** 维护一份，由 **zdoc** 消费并结合 Cloud 产品差异生成页面，逐步让飞书退出文档生产链。Milvus 继续使用既有发布流程。
 
-当前已完成 Phase 1 全部工程交付并进入全量生产运行（2026-12-07）：英文 `shared-docs` 全部工作包（WP0–WP15）已在 `zilliztech/zdoc` `origin/master`（`7c6e216a0`）**100% 结项**（`spec/pending.json` = `{}`，**0 / 152** 待办），英文 Guides **95/95** 篇已在 `dev` 激活；中文 Guides 翻译管线已完成 **95/95** 篇建仓，其中 **94/95** 篇已在 `dev`（`9b1cdcc5a`）切流上线（仅余 `trie-index-type` 1 篇待定时首译切流）。详细交付记录见[Phase 1 实现指南 §4.4 项目地图](docs/implementation/README.md#44-项目地图)与[中文 Guides 工程实施计划](docs/implementation/zh-cn-guides.md)，原始范围与验收基线见[Phase 1 实施计划](docs/implementation/phase-1.md)。
+当前已完成 Phase 1 全部工程交付并实现中英文 Guides 100% 全量生产运行（2026-12-07）：英文 `shared-docs` 全部工作包（WP0–WP15）已在 `zilliztech/zdoc` `origin/master`（`7c6e216a0`）**100% 结项**（`spec/pending.json` = `{}`，**0 / 152** 待办），英文 Guides **95/95** 篇已在 `dev` 激活；中文 Guides 翻译管线已完成 **95/95** 篇 **100% 建仓并在 `origin/dev`（`9e69e21bf`）切流激活上线（0 篇待迁移）**。详细交付记录见[Phase 1 实现指南 §4.4 项目地图](docs/implementation/README.md#44-项目地图)与[中文 Guides 工程实施计划](docs/implementation/zh-cn-guides.md)，原始范围与验收基线见[Phase 1 实施计划](docs/implementation/phase-1.md)。
 
 ## 设计文档
 
