@@ -42,7 +42,7 @@
 
 <rect x="434" y="232" width="292" height="108" rx="10" fill="#fef2f2" stroke="#dc2626"/>
 <text x="580" y="260" class="head" style="fill:#991b1b">next（UAT 预发布通道）</text>
-<text x="580" y="286" class="note">特性 A（下周）· 特性 B（下月）· 特性 C（待撤）</text>
+<text x="580" y="286" class="note" style="font-size:13px">特性 A（下周）· 特性 B（下月）· 特性 C（待撤）</text>
 <text x="580" y="312" class="bad">共用同一通道，无法区分特性归属</text>
 
 <!-- Alert arrow between current and next -->
