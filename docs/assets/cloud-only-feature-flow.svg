@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="470" viewBox="0 0 1160 470" role="img" aria-labelledby="title desc">
+<title id="title">并行特性、线上急修与按特性发版流程</title>
+<desc id="desc">展示同一篇文档在 5 个时间点的演进：T0 起始基线 O；T1 并行合入特性 A 与特性 B（均处于 next），Prod 保持 O 而 UAT 预览 A 和 B；T2 插队线上急修 H 修改基准段为 O 撇，CI 自动提醒核对未发特性，Prod 立即上线 O 撇且不泄露 A 和 B；T3 文档负责人仅修改 features.yaml 一行将特性 A 升为 current，Prod 跨多页原子上线 A 而 B 留在 UAT；T4 Prod 稳定后由 cleanup-feature 自动折叠旧文并证明输出字节等价。</desc>
+<defs>
+  <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker>
+</defs>
+<style>
+  text{font-family:"PingFang SC","Microsoft YaHei",sans-serif;text-anchor:middle;fill:#334155}
+  .title{font-size:21px;font-weight:700;fill:#0f172a}
+  .head{font-size:16.5px;font-weight:600}
+  .step{font-size:15px;font-weight:700;fill:#0f172a}
+  .note{font-size:13.5px;fill:#475569}
+  .tag{font-size:13px;font-weight:600}
+  .edge{fill:none;stroke:#64748b;stroke-width:2;marker-end:url(#arr)}
+</style>
+<rect width="1160" height="470" fill="white"/>
+
+<text x="580" y="36" class="title">同一篇文档的生命周期：并行特性 A/B + 插队急修 H + 单行只发 A + 一键清理</text>
+
+<!-- Row labels on left -->
+<rect x="16" y="62" width="112" height="106" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="72" y="108" class="head">PR 动作</text>
+<text x="72" y="134" class="note">合入 master</text>
+
+<rect x="16" y="186" width="112" height="104" rx="8" fill="#eff6ff" stroke="#2563eb"/>
+<text x="72" y="232" class="head" style="fill:#1d4ed8">Prod 看到</text>
+<text x="72" y="258" class="note">current 视图</text>
+
+<rect x="16" y="308" width="112" height="104" rx="8" fill="#f0fdf4" stroke="#15803d"/>
+<text x="72" y="354" class="head" style="fill:#15803d">UAT 看到</text>
+<text x="72" y="380" class="note">next 视图</text>
+
+<!-- 5 Columns: centers at 236, 444, 652, 860, 1060; width=184 -->
+<!-- Col T0: x=144..328 -->
+<rect x="144" y="62" width="184" height="106" rx="10" fill="#fef3c7" stroke="#b45309"/>
+<text x="236" y="90" class="step">T0 · 起始基线</text>
+<text x="236" y="118" class="note">源稿仅含线上正文 O</text>
+<text x="236" y="142" class="note">无待发特性</text>
+
+<rect x="144" y="186" width="184" height="104" rx="10" fill="white" stroke="#2563eb"/>
+<text x="236" y="232" class="head">O</text>
+<text x="236" y="258" class="note">线上正式内容</text>
+
+<rect x="144" y="308" width="184" height="104" rx="10" fill="white" stroke="#15803d"/>
+<text x="236" y="354" class="head">O</text>
+<text x="236" y="380" class="note">与 Prod 一致</text>
+
+<!-- Col T1: x=352..536 -->
+<rect x="352" y="62" width="184" height="106" rx="10" fill="#dbeafe" stroke="#2563eb"/>
+<text x="444" y="88" class="step">T1 · 并行写特性 A、B</text>
+<text x="444" y="114" class="note">PR 审完即合 master</text>
+<text x="444" y="138" class="note">features.yaml:</text>
+<text x="444" y="158" class="tag" style="fill:#9a3412">A: next / B: next</text>
+
+<rect x="352" y="186" width="184" height="104" rx="10" fill="white" stroke="#2563eb"/>
+<text x="444" y="232" class="head">O（不变）</text>
+<text x="444" y="258" class="note">A、B 完全隐藏</text>
+
+<rect x="352" y="308" width="184" height="104" rx="10" fill="#dcfce7" stroke="#15803d"/>
+<text x="444" y="352" class="head">O + A + B</text>
+<text x="444" y="378" class="note">UAT 同时预览 A 与 B</text>
+
+<!-- Col T2: x=560..744 -->
+<rect x="560" y="62" width="184" height="106" rx="10" fill="#fff7ed" stroke="#c2410c"/>
+<text x="652" y="88" class="step">T2 · 插队线上急修 H</text>
+<text x="652" y="114" class="note">改 &lt;Current&gt; 为 O'</text>
+<text x="652" y="138" class="tag" style="fill:#c2410c">CI 自动提醒复核 A/B</text>
+<text x="652" y="158" class="note">不阻断急修合入</text>
+
+<rect x="560" y="186" width="184" height="104" rx="10" fill="#dbeafe" stroke="#2563eb"/>
+<text x="652" y="232" class="head">O'（立即生效）</text>
+<text x="652" y="258" class="note">零泄露未发特性 A/B</text>
+
+<rect x="560" y="308" width="184" height="104" rx="10" fill="#dcfce7" stroke="#15803d"/>
+<text x="652" y="352" class="head">O' + A' + B</text>
+<text x="652" y="378" class="note">A 同步带入急修结论</text>
+
+<!-- Col T3: x=768..952 -->
+<rect x="768" y="62" width="184" height="106" rx="10" fill="#dcfce7" stroke="#15803d"/>
+<text x="860" y="88" class="step">T3 · 只上线特性 A</text>
+<text x="860" y="114" class="note">文档负责人改 1 行：</text>
+<text x="860" y="138" class="tag" style="fill:#15803d">A: next → current</text>
+<text x="860" y="158" class="note">B 仍保持 next</text>
+
+<rect x="768" y="186" width="184" height="104" rx="10" fill="#dbeafe" stroke="#2563eb"/>
+<text x="860" y="232" class="head">O' + A'（上线）</text>
+<text x="860" y="258" class="note">跨多页原子上线，不含 B</text>
+
+<rect x="768" y="308" width="184" height="104" rx="10" fill="#dcfce7" stroke="#15803d"/>
+<text x="860" y="352" class="head">O' + A' + B</text>
+<text x="860" y="378" class="note">B 继续在 UAT 预览</text>
+
+<!-- Col T4: x=976..1144 -->
+<rect x="976" y="62" width="168" height="106" rx="10" fill="#ddd6fe" stroke="#6d28d9"/>
+<text x="1060" y="88" class="step">T4 · 一键清理 A</text>
+<text x="1060" y="114" class="note">Prod 稳定后跑 CLI</text>
+<text x="1060" y="138" class="note">自动折叠旧文与标签</text>
+<text x="1060" y="158" class="tag" style="fill:#6d28d9">A: retired</text>
+
+<rect x="976" y="186" width="168" height="104" rx="10" fill="white" stroke="#2563eb"/>
+<text x="1060" y="228" class="head">O' + A'</text>
+<text x="1060" y="252" class="tag" style="fill:#15803d">100% 字节等价</text>
+<text x="1060" y="274" class="note">中文 0 噪音重译</text>
+
+<rect x="976" y="308" width="168" height="104" rx="10" fill="white" stroke="#15803d"/>
+<text x="1060" y="348" class="head">O' + A' + B</text>
+<text x="1060" y="372" class="tag" style="fill:#15803d">100% 字节等价</text>
+<text x="1060" y="394" class="note">源码重新变清爽</text>
+
+<!-- Arrows between T0..T4 -->
+<path class="edge" d="M328 115 H345"/>
+<path class="edge" d="M536 115 H553"/>
+<path class="edge" d="M744 115 H761"/>
+<path class="edge" d="M952 115 H969"/>
+
+<!-- Footer note -->
+<text x="580" y="446" class="note">关键不变量：发版（T3 改 1 行配置）与源码清理（T4 折叠旧文案）严格解耦；若特性 B 依赖 A，未发 A 时尝试先发 B 会被 CI 直接拦截。</text>
+</svg>

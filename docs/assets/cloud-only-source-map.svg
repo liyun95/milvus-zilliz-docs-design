@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="730" viewBox="0 0 1160 730" role="img" aria-labelledby="title desc">
+<title id="title">Phase 2 目标工具链与全数据流（英文 Cloud-only + 中文翻译与原生）</title>
+<desc id="desc">分为三条泳道。泳道一为英文生产：左侧沿用 milvus-docs 与 shared-docs，橙色虚线框内新增手册级共享配置 config/guides/en/、releases/features.yaml、cloud-docs/guides/ 与特性投影/校验链路；两路英文最终在英文 Fetch 汇合输出同构的 dev 英文成品（SaaS 与 BYOC）。泳道二为中文源码：英译中页统一消费 dev 英文成品走既有 08:00 增量起草并新增纯通道提升防噪音；15 篇原生中文页直接人工 PR 维护；两路中文均写入 localized-docs/zh-CN/guides/ 并共用 config/guides/zh-CN/。泳道三为双语站点发布：完全沿用既有 UAT/Prod 同镜像部署与日文翻译链，飞书存量仅用于一次性导入（虚线）。</desc>
+<defs>
+  <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker>
+  <marker id="arr-dash" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#94a3b8"/></marker>
+</defs>
+<style>
+  text{font-family:"PingFang SC","Microsoft YaHei",sans-serif;text-anchor:middle;fill:#334155}
+  .head{font-size:18px;font-weight:600}
+  .note{font-size:14px;fill:#475569}
+  .cap{font-size:13px;fill:#64748b}
+  .change{font-size:15.5px;fill:#a53c06;font-weight:600}
+  .edge{fill:none;stroke:#64748b;stroke-width:2;marker-end:url(#arr)}
+  .edge-dash{fill:none;stroke:#94a3b8;stroke-width:2;stroke-dasharray:6 4;marker-end:url(#arr-dash)}
+</style>
+<rect width="1160" height="730" fill="white"/>
+
+<!-- Lane 1: 英文生产 -->
+<rect x="12" y="14" width="1136" height="232" rx="10" fill="white" stroke="#94a3b8"/>
+<path d="M124 14 v232" stroke="#94a3b8"/>
+<text x="68" y="122" class="head">英文生产</text>
+<text x="68" y="148" class="cap">Phase 1 沿用</text>
+<text x="68" y="170" class="cap">+ Phase 2 新增</text>
+
+<!-- Existing shared-docs path -->
+<rect x="144" y="28" width="296" height="64" rx="10" fill="#fef3c7" stroke="#b45309"/>
+<text x="292" y="56" class="head" style="font-size:16.5px">共源英文（Phase 1 沿用）</text>
+<text x="292" y="78" class="note">milvus-docs + master · shared-docs/</text>
+
+<!-- Orange dashed new scope in Lane 1 -->
+<rect x="138" y="104" width="684" height="130" rx="10" fill="#fffaf5" stroke="#c2410c" stroke-dasharray="7 5"/>
+<text x="480" y="126" class="change">Phase 2 新增 · 手册级共享配置、V1 Feature Flags 与 Cloud-only 英文源码</text>
+
+<rect x="150" y="138" width="244" height="84" rx="10" fill="#fef3c7" stroke="#b45309"/>
+<text x="272" y="164" class="head" style="font-size:16px">master · Cloud-only 源</text>
+<text x="272" y="186" class="note">cloud-docs/guides/</text>
+<text x="272" y="208" class="cap">config/guides/en/ + features.yaml</text>
+
+<rect x="424" y="138" width="178" height="84" rx="10" fill="#ddd6fe" stroke="#6d28d9"/>
+<text x="513" y="164" class="head" style="font-size:16px">特性投影 + md2md</text>
+<text x="513" y="186" class="note">Target / 两版合并</text>
+<text x="513" y="208" class="cap">Hotfix 提醒 · PR 必检</text>
+
+<rect x="632" y="138" width="176" height="84" rx="10" fill="#dbeafe" stroke="#2563eb"/>
+<text x="720" y="164" class="head" style="font-size:16px">人审合入 master</text>
+<text x="720" y="186" class="note">文档团队审正文</text>
+<text x="720" y="208" class="cap">负责人审 features.yaml</text>
+
+<!-- Convergence to dev EN output -->
+<rect x="854" y="66" width="276" height="114" rx="10" fill="#fef3c7" stroke="#b45309"/>
+<text x="992" y="100" class="head">dev · 同构英文成品</text>
+<text x="992" y="124" class="note">content/en/{guides,byoc}/</text>
+<text x="992" y="146" class="cap">两路英文在此完全同构（含 NextChannel）</text>
+<text x="992" y="166" class="cap">经英文 Fetch 写入（含防误改保护）</text>
+
+<!-- Arrows in Lane 1 -->
+<path class="edge" d="M394 180 H417"/>
+<path class="edge" d="M602 180 H625"/>
+<path class="edge" d="M440 60 H834 V104 H847"/>
+<path class="edge" d="M808 180 H834 V142 H847"/>
+
+<!-- Lane 2: 中文源码 (taller so bottom dashed path has generous room) -->
+<rect x="12" y="286" width="1136" height="240" rx="10" fill="white" stroke="#94a3b8"/>
+<path d="M124 286 v240" stroke="#94a3b8"/>
+<text x="68" y="396" class="head">中文源码</text>
+<text x="68" y="422" class="cap">复用 + 扩展</text>
+
+<!-- Arrow: dev EN -> ZH incremental drafting (enters left side of purple box at x=450, cleanly left of orange title) -->
+<path class="edge" d="M992 180 V266 H450 V325"/>
+<text x="756" y="260" class="cap">统一消费 dev 英文成品（不区分共源还是 Cloud-only）</text>
+
+<!-- Bootstrap box (left, dashed) -->
+<rect x="144" y="332" width="214" height="92" rx="10" fill="#fef9c3" stroke="#b45309" stroke-dasharray="5 3"/>
+<text x="251" y="362" class="head" style="font-size:16px">飞书存量快照</text>
+<text x="251" y="386" class="note">一次性导入 + 零回归 Diff</text>
+<text x="251" y="408" class="cap">（存量图片保留原图床 URL）</text>
+
+<!-- Orange dashed extension box in Lane 2 -->
+<rect x="386" y="298" width="746" height="184" rx="10" fill="#fffaf5" stroke="#c2410c" stroke-dasharray="7 5"/>
+<text x="820" y="320" class="change" style="font-size:14.5px">Phase 2 扩展 · Cloud-only 英译中防噪音 + 15 篇中文原生页（native）</text>
+
+<rect x="400" y="332" width="220" height="66" rx="10" fill="#ddd6fe" stroke="#6d28d9"/>
+<text x="510" y="358" class="head" style="font-size:15.5px">08:00 增量翻译（复用）</text>
+<text x="510" y="380" class="note">通道提升静默快进 · 0 噪音</text>
+
+<rect x="400" y="408" width="220" height="60" rx="10" fill="#dbeafe" stroke="#2563eb"/>
+<text x="510" y="434" class="head" style="font-size:15.5px">15 篇原生中文（native）</text>
+<text x="510" y="454" class="note">人工直接 PR，无英文基线</text>
+
+<rect x="654" y="356" width="174" height="84" rx="10" fill="#dbeafe" stroke="#2563eb"/>
+<text x="741" y="386" class="head" style="font-size:16px">PR 校验与人审</text>
+<text x="741" y="408" class="note">团队 CODEOWNERS</text>
+<text x="741" y="428" class="cap">一轮人工审校门禁</text>
+
+<rect x="862" y="356" width="256" height="84" rx="10" fill="#fef3c7" stroke="#b45309"/>
+<text x="990" y="384" class="head" style="font-size:16px">master · 中文源码</text>
+<text x="990" y="406" class="note">localized-docs/zh-CN/guides/</text>
+<text x="990" y="426" class="cap">+ config/guides/zh-CN/（唯一变量）</text>
+
+<path class="edge" d="M620 365 H638 V386 H647"/>
+<path class="edge" d="M620 438 H638 V410 H647"/>
+<path class="edge" d="M828 398 H855"/>
+
+<!-- One-time dashed import arrows (clean corridor at y=506 below orange dashed box!) -->
+<path class="edge-dash" d="M251 332 V229"/>
+<path class="edge-dash" d="M251 424 V506 H960 V447"/>
+<text x="612" y="500" class="cap">一次性存量建仓（EN 与 ZH 各自经等价 Diff 门禁人审入库）</text>
+
+<!-- Lane 3: 双语站点发布 -->
+<rect x="12" y="562" width="1136" height="114" rx="10" fill="white" stroke="#94a3b8"/>
+<path d="M124 562 v114" stroke="#94a3b8"/>
+<text x="68" y="614" class="head">双语发布</text>
+<text x="68" y="640" class="cap">沿用下游</text>
+
+<rect x="848" y="582" width="280" height="74" rx="10" fill="#ddd6fe" stroke="#6d28d9"/>
+<text x="988" y="612" class="head" style="font-size:16px">中文 Fetch + 英文发布</text>
+<text x="988" y="636" class="note">过渡期沿用 Bitable Docs 换链路由</text>
+
+<rect x="498" y="582" width="290" height="74" rx="10" fill="#fef3c7" stroke="#b45309"/>
+<text x="643" y="612" class="head" style="font-size:16px">dev · 全站双语产物</text>
+<text x="643" y="636" class="note">EN/ja-JP + ZH（含标准 NextChannel）</text>
+
+<rect x="144" y="582" width="292" height="74" rx="10" fill="white" stroke="#64748b"/>
+<text x="290" y="612" class="head" style="font-size:16px">Zilliz Cloud 官网（EN / JA / ZH）</text>
+<text x="290" y="636" class="note">完全沿用 UAT / Prod 同镜像部署</text>
+
+<!-- Arrow from master ZH -> Fetch -->
+<path class="edge" d="M1046 440 V575"/>
+<text x="1032" y="548" class="cap" style="text-anchor:end">Fetch 读取固定 master 提交</text>
+<path class="edge" d="M848 619 H795"/>
+<path class="edge" d="M498 619 H443"/>
+
+<!-- Legend -->
+<g aria-label="图例" font-size="14">
+  <text x="45" y="708" class="head" style="font-size:16px">图例</text>
+  <rect x="82" y="693" width="20" height="16" rx="4" fill="#fef3c7" stroke="#b45309"/>
+  <text x="110" y="707" style="text-anchor:start">源稿 / 成品</text>
+  <rect x="202" y="693" width="20" height="16" rx="4" fill="#ddd6fe" stroke="#6d28d9"/>
+  <text x="230" y="707" style="text-anchor:start">工具编译 / 调度</text>
+  <rect x="352" y="693" width="20" height="16" rx="4" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="380" y="707" style="text-anchor:start">人工审校 / 手写</text>
+  <rect x="502" y="693" width="20" height="16" rx="4" fill="white" stroke="#64748b"/>
+  <text x="530" y="707" style="text-anchor:start">发布站点</text>
+  <rect x="608" y="693" width="20" height="16" rx="4" fill="#fffaf5" stroke="#c2410c" stroke-dasharray="5 3"/>
+  <text x="636" y="707" style="text-anchor:start">Phase 2 新增 / 扩展</text>
+  <path class="edge" d="M788 701 h28"/>
+  <text x="824" y="707" style="text-anchor:start">日常流向</text>
+  <path class="edge-dash" d="M902 701 h28"/>
+  <text x="938" y="707" style="text-anchor:start">一次性存量导入</text>
+</g>
+</svg>
