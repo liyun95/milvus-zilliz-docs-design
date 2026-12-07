@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="430" viewBox="0 0 1160 430" role="img" aria-labelledby="title desc">
+<title id="title">飞书 Guides 多维表格四步零停机退役路线</title>
+<desc id="desc">展示飞书 Guides 多维表格四步零停机退役路线与每步退出门槛。Step 1 导出与影子比对（可与 Phase 2 Wave 2 并行），退出门槛为连续 3 至 5 天 Shadow Diff 等于 0；Step 2 切权威源与只读归档，退出门槛为 UAT/Prod 验收通过且保留 1 至 2 周可配置回退窗；Step 3 上线纯 Git 自动增量发布，退出门槛为典型 PR 写入 dev 小于等于 10 分钟；Step 4 清理历史补丁与 Guides 飞书凭证，最终在零飞书凭证下完成全站构建与发布。</desc>
+<defs>
+  <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker>
+  <marker id="arr-down" markerWidth="7" markerHeight="7" refX="3.5" refY="6" orient="auto"><path d="M0 0 L7 0 L3.5 7 Z" fill="#94a3b8"/></marker>
+</defs>
+<style>
+  text{font-family:"PingFang SC","Microsoft YaHei",sans-serif;fill:#334155}
+  .title{font-size:21px;font-weight:700;fill:#0f172a;text-anchor:middle}
+  .step{font-size:16px;font-weight:700;fill:#0f172a;text-anchor:middle}
+  .sub{font-size:13px;font-weight:600;text-anchor:middle}
+  .item{font-size:13.5px;fill:#334155}
+  .gate-title{font-size:14.5px;font-weight:700;text-anchor:middle}
+  .gate-text{font-size:13.5px;fill:#475569;text-anchor:middle}
+  .cap{font-size:13px;fill:#64748b;text-anchor:middle}
+  .edge{fill:none;stroke:#64748b;stroke-width:2;marker-end:url(#arr)}
+  .edge-down{fill:none;stroke:#94a3b8;stroke-width:1.8;stroke-dasharray:4 3;marker-end:url(#arr-down)}
+</style>
+<rect width="1160" height="430" fill="white"/>
+
+<text x="580" y="36" class="title">飞书 Guides 多维表格四步零停机退役路线与退出门槛</text>
+
+<!-- Step 1: x=22..280 (center 151) -->
+<rect x="22" y="62" width="258" height="162" rx="10" fill="#eff6ff" stroke="#2563eb"/>
+<text x="151" y="90" class="step">Step 1 · 导出与影子比对</text>
+<text x="151" y="112" class="sub" style="fill:#1d4ed8">可与 Phase 2 Wave 2 并行启动</text>
+<text x="40" y="142" class="item">• 无损导出 EN/ZH catalog/</text>
+<text x="40" y="166" class="item">• 收编 overrides 与 layout 补丁</text>
+<text x="40" y="190" class="item">• 旁路跑 shadow-compare</text>
+<text x="40" y="212" class="item" style="fill:#64748b">（飞书仍为权威，零影响线上）</text>
+
+<!-- Step 2: x=306..564 (center 435) -->
+<rect x="306" y="62" width="258" height="162" rx="10" fill="#fefce8" stroke="#ca8a04"/>
+<text x="435" y="90" class="step">Step 2 · 切权威与只读归档</text>
+<text x="435" y="112" class="sub" style="fill:#a16207">Phase 2 全量正文上 Git 后</text>
+<text x="324" y="142" class="item">• 切目录权威源至 Git</text>
+<text x="324" y="166" class="item">• 只读预检 + 正式发布写 dev</text>
+<text x="324" y="190" class="item">• 收回 Bitable 写权限只读归档</text>
+<text x="324" y="212" class="item" style="fill:#64748b">（保留 1–2 周可配置回退窗）</text>
+
+<!-- Step 3: x=590..848 (center 719) -->
+<rect x="590" y="62" width="258" height="162" rx="10" fill="#f0fdf4" stroke="#15803d"/>
+<text x="719" y="90" class="step">Step 3 · 纯 Git 自动发布</text>
+<text x="719" y="112" class="sub" style="fill:#15803d">权威切换验收稳定后</text>
+<text x="608" y="142" class="item">• 合并 master 自动增量触发</text>
+<text x="608" y="166" class="item">• 并发合批 + 融合 sync 路径</text>
+<text x="608" y="190" class="item">• 退役表分片与手动抓取流</text>
+<text x="608" y="212" class="item" style="fill:#64748b">（单次耗时从 ~70 min → ≤10 min）</text>
+
+<!-- Step 4: x=874..1132 (center 1003) -->
+<rect x="874" y="62" width="258" height="162" rx="10" fill="#f5f3ff" stroke="#6d28d9"/>
+<text x="1003" y="90" class="step">Step 4 · 零凭证清理收官</text>
+<text x="1003" y="112" class="sub" style="fill:#6d28d9">满 1–2 周回退观察窗后</text>
+<text x="892" y="142" class="item">• 确认全仓 0 残留飞书互链</text>
+<text x="892" y="166" class="item">• 清旧补丁与 lark Guides 代码</text>
+<text x="892" y="190" class="item">• 移除 Guides 飞书 API 凭证</text>
+<text x="892" y="212" class="item" style="fill:#64748b">（保留 SDK Drive 最小路径）</text>
+
+<!-- Horizontal arrows between steps -->
+<path class="edge" d="M280 143 H299"/>
+<path class="edge" d="M564 143 H583"/>
+<path class="edge" d="M848 143 H867"/>
+
+<!-- Down arrows to Gates -->
+<path class="edge-down" d="M151 224 V252"/>
+<path class="edge-down" d="M435 224 V252"/>
+<path class="edge-down" d="M719 224 V252"/>
+<path class="edge-down" d="M1003 224 V252"/>
+
+<!-- Gate boxes: y=260, h=116 -->
+<rect x="22" y="260" width="258" height="116" rx="10" fill="white" stroke="#2563eb"/>
+<text x="151" y="288" class="gate-title" style="fill:#1d4ed8">退出门槛 · Gate 1</text>
+<text x="151" y="314" class="gate-text">连续 3–5 天真实生产 Fetch</text>
+<text x="151" y="338" class="gate-text" style="font-weight:600;fill:#0f172a">Shadow Diff = 0</text>
+<text x="151" y="362" class="cap">覆盖双侧边栏、ref 与 ja-JP 标签</text>
+
+<rect x="306" y="260" width="258" height="116" rx="10" fill="white" stroke="#ca8a04"/>
+<text x="435" y="288" class="gate-title" style="fill:#a16207">退出门槛 · Gate 2</text>
+<text x="435" y="314" class="gate-text">UAT / Prod 同镜像验收通过</text>
+<text x="435" y="338" class="gate-text" style="font-weight:600;fill:#0f172a">Bitable 只读归档生效</text>
+<text x="435" y="362" class="cap">不再产生表格与 Git 双写分叉</text>
+
+<rect x="590" y="260" width="258" height="116" rx="10" fill="white" stroke="#15803d"/>
+<text x="719" y="288" class="gate-title" style="fill:#15803d">退出门槛 · Gate 3</text>
+<text x="719" y="314" class="gate-text">典型文档 PR 合入写 dev</text>
+<text x="719" y="338" class="gate-text" style="font-weight:600;fill:#0f172a">耗时 ≤ 10 分钟</text>
+<text x="719" y="362" class="cap">并发合批、自愈与中/日文零回归</text>
+
+<rect x="874" y="260" width="258" height="116" rx="10" fill="white" stroke="#6d28d9"/>
+<text x="1003" y="288" class="gate-title" style="fill:#6d28d9">最终完成 · DoD</text>
+<text x="1003" y="314" class="gate-text">零飞书 API 凭证全站构建</text>
+<text x="1003" y="338" class="gate-text" style="font-weight:600;fill:#0f172a">隔离回放与生产发布全绿</text>
+<text x="1003" y="362" class="cap">SDK Reference 独立运行零回归</text>
+
+<text x="580" y="408" class="cap">核心原则：先 Shadow 0-diff 验真、再切权威留回退窗、最后清代码删凭证；绝不盲切，且不阻塞也不绑架 SDK Reference。</text>
+</svg>

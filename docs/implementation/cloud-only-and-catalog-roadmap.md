@@ -58,8 +58,8 @@
 
 | 编号 | 名称 | 核心交付范围 | 依赖 | 退出门槛 |
 |---|---|---|---|---|
-| **CAT-WP1** | Catalog Schema、校验与导出 CLI | `catalog/{en,zh-CN}/guides/` Schema（4 类节点 + `feature`/`retired_by` + 收编 `sidebar-overrides` 与 `guides-layout.ts`）、`catalog-validate`（含 EN↔ZH 交叉巡检）、`catalog export-feishu` | FF-WP1 | EN/ZH 初始目录导出完成，静态校验全绿 |
-| **CAT-WP2** | Shadow Mode 影子比对 | 在 Fetch 组装阶段接入旁路 `catalog shadow-compare`，比对 5 项规范化产物（含 `ja-JP` 侧边栏标签校验） | CAT-WP1 | 连续 **3–5 天**真实生产 Fetch 的 **Shadow Diff = 0** |
+| **CAT-WP1** | Catalog Schema、校验与导出 CLI | `catalog/{en,zh-CN}/guides/` Schema（4 类节点 + `saas`/`paas` 目标、继承 `page.yaml` 的 `publish`/`beta`、`status: hidden`、`feature`/`retired_by` + 收编英文 `sidebar-overrides/en/guides*.json`、`lark/meta/sidebarLables.json` 与中文 `guides-layout.ts`）、`catalog-validate`（含 EN↔ZH 交叉巡检）、`catalog export-feishu` | FF-WP1 | EN/ZH 初始目录导出完成，静态校验全绿 |
+| **CAT-WP2** | Shadow Mode 影子比对 | 在 Fetch 组装阶段接入旁路 `catalog shadow-compare`，比对 6 项规范化产物（含 `ja-JP` 侧边栏标签映射校验） | CAT-WP1 | 连续 **3–5 天**真实生产 Fetch 的 **Shadow Diff = 0** |
 | **CAT-WP3** | 控制面权威切流与 Bitable 冻结 | 切换 `GUIDES_CATALOG_SOURCE=git` + 1–2 周只读回退开关；只读预检 + 正式发布验收；冻结 EN/ZH Guides Bitable 为只读归档 | CAT-WP2 + 全量正文上 Git | 生产站点 100% 由 Git Catalog 驱动，Bitable 只读归档 |
-| **CAT-WP4** | 纯 Git 增量自动发布与 `master→dev` 融合 | 基于 `git diff` 依赖图的精准增量编译；`master` 文档 PR 合入自动触发 + `docs-production-dev` 并发合批；融合 `sync-master-tooling-to-dev.yml` 路径分流 | CAT-WP3 | 典型文档 PR 合入到写入 `dev` **≤ 10 分钟**；并发合批、失败自愈与中/日文翻译回归全绿 |
-| **CAT-WP5** | 历史桥接与 Lark Guides 代码清理 | 全仓 0 残留 `feishu.cn` 互链验证；下线 `active.json` 飞书 token 桥接、Guides 飞书 API 凭证依赖、表分片工作流、历史侧边栏补丁及 `lark/` Guides 专用代码（保留 SDK Reference Drive 最小路径） | CAT-WP4 | Guides 在**零飞书 API 凭证**下完成全站构建、隔离回放与生产发布 |
+| **CAT-WP4** | 纯 Git 增量自动发布与 `master→dev` 融合 | 基于 `git diff` 依赖图的精准增量编译；`master` 文档 PR 合入自动触发 + `docs-production-dev` 并发合批（无人工防抖延迟）；融合 `sync-master-tooling-to-dev.yml` 路径分流；退役 `_render-guides-table.yml` 与 `fetch-guides-requested.yml` | CAT-WP3 | 典型文档 PR 合入到写入 `dev` **≤ 10 分钟**；并发合批、失败自愈与中/日文翻译回归全绿 |
+| **CAT-WP5** | 历史桥接与 Lark Guides 代码清理 | 全仓 0 残留 `feishu.cn` 互链验证；下线 `active.json` 飞书 token 桥接、Guides 飞书 API 凭证依赖、历史侧边栏补丁及 `lark/` Guides 专用代码；同步更新 `deploy/contracts/master-tooling-sync.json`（保留 SDK Reference Drive 最小路径） | CAT-WP4 | Guides 在**零飞书 API 凭证**下完成全站构建、隔离回放与生产发布 |
