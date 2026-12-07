@@ -133,7 +133,7 @@ summary: "Replace Custom API Key with Service Account"   # 英文简述，用于
 |---|---|---|---|
 | **T0 · 起始基线** | 正常已上线文档 | 线上基准 `O` | `O`（与 Prod 一致） |
 | **T1 · 并行开发 A、B** | 文档工程师各自新建 `a.yaml`、`b.yaml`（`stage: next`），在源稿加 `<Feature>` 块，**PR 审完即合入 `master`** | 保持 `O`（A、B 完全隐藏） | 同时预览 `O + A + B` |
-| **T2 · 插队线上急修 H** | 改普通正文时自动双通道生效；若命中 `<Feature>` 内的 `<Current>`，作者同块对照顺手决定是否同步改 `<Next>`；**漏改时 CI 对比哈希自动发出非阻断警告** | **立即生效 `O'`**，不泄露未发特性 | `O' + A' + B`（普通正文自动生效；`<Next>` 由作者确认同步） |
+| **T2 · 插队线上急修 H** | 改普通正文时自动双通道生效（`O → O'`）；若命中特性 A 的 `<Current>`，作者将线上改为 `O'` 并按需把特性 A 的 `<Next>` 同步改为 `A'`（**漏改时 CI 对比哈希自动发非阻断警告**） | **立即生效 `O'`**，不泄露未发特性 | `O' + A' + B`（`A'` 即同步带入急修后的特性 A） |
 | **T3 · 只上线特性 A** | 文档负责人改 `releases/features/a.yaml` 一行（`stage: current`）；若含 `shared_pages` 则按 `feature` 走 UAT 证据链一并 Promote；`b.yaml` 保持 `next` | **跨多页原子上线 `O' + A'`**，不含 B | `O' + A' + B`（B 继续留在 UAT） |
 | **发版前撤回特性 C** | 确认取消特性 C 后，提 PR 删除对应 `<Feature>` 块与 `releases/features/c.yaml` | 无任何影响 | 仅撤下 C，A 与 B 不受干扰 |
 | **T4 · 事后一键清理** | Prod 验收稳定后，运行 `cleanup-feature a` 自动折叠旧文案并删除 `a.yaml`，**CI 证明清理前后输出 100% 字节等价** | `O' + A'`（零变化，中文 0 噪音重译） | `O' + A' + B`（零变化，源码恢复清爽） |

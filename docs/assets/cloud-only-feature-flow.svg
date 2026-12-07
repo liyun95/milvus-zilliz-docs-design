@@ -63,9 +63,9 @@
 <!-- Col T2: x=560..744 -->
 <rect x="560" y="62" width="184" height="106" rx="10" fill="#fff7ed" stroke="#c2410c"/>
 <text x="652" y="88" class="step">T2 · 插队线上急修 H</text>
-<text x="652" y="114" class="note">改 &lt;Current&gt; 为 O'</text>
-<text x="652" y="138" class="tag" style="fill:#c2410c">CI 哈希检测防漏改 A</text>
-<text x="652" y="158" class="note">非阻断警告，不卡急修</text>
+<text x="652" y="114" class="note">线上 O→O'，顺手改 A→A'</text>
+<text x="652" y="138" class="tag" style="fill:#c2410c">漏改 A 时 CI 哈希警告</text>
+<text x="652" y="158" class="note">非阻断，不卡急修</text>
 
 <rect x="560" y="186" width="184" height="104" rx="10" fill="#dbeafe" stroke="#2563eb"/>
 <text x="652" y="232" class="head">O'（立即生效）</text>
@@ -73,7 +73,7 @@
 
 <rect x="560" y="308" width="184" height="104" rx="10" fill="#dcfce7" stroke="#15803d"/>
 <text x="652" y="352" class="head">O' + A' + B</text>
-<text x="652" y="378" class="note">作者按需顺手同步 A'</text>
+<text x="652" y="378" class="note">A' = 同步急修后的 A</text>
 
 <!-- Col T3: x=768..952 -->
 <rect x="768" y="62" width="184" height="106" rx="10" fill="#dcfce7" stroke="#15803d"/>
