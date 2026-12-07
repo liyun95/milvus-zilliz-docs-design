@@ -1,43 +1,75 @@
 # milvus-zilliz-docs-design
 
-Milvus × Zilliz Cloud 文档同源设计仓库，维护方案、架构、实施约定与设计样例，供文档团队和工程团队共同评审、演进和参考。
+Milvus × Zilliz Cloud 文档协作体系的**维护指南、产品方案与技术设计仓库**，供文档团队与工程团队共同使用和演进。
 
-目标是让共享正文在 **milvus-docs** 维护一份，由 **zdoc** 消费并结合 Cloud 产品差异生成页面，逐步让飞书退出文档生产链。Milvus 继续使用既有发布流程。
+目标是将共享与本地化文档逐步纳入 Git 流水线管理，减少跨产品重复维护与人工翻译搬运，让飞书逐步退居目录导航角色；Milvus 继续沿用既有发布流程。
 
-当前已完成 Phase 1 全部工程交付并实现中英文 Guides 100% 全量生产运行（2026-12-07）：英文 `shared-docs` 全部工作包（WP0–WP15）已在 `zilliztech/zdoc` `origin/master`（`7c6e216a0`）**100% 结项**（`spec/pending.json` = `{}`，**0 / 152** 待办），英文 Guides **95/95** 篇已在 `dev` 激活；中文 Guides 翻译管线已完成 **95/95** 篇 **100% 建仓并在 `origin/dev`（`9e69e21bf`）切流激活上线（0 篇待迁移）**。详细交付记录见[Phase 1 实现指南 §4.4 项目地图](docs/implementation/README.md#44-项目地图)与[中文 Guides 工程实施计划](docs/implementation/zh-cn-guides.md)，原始范围与验收基线见[Phase 1 实施计划](docs/implementation/phase-1.md)。
+> **双仓分工**：本仓库维护**体系导航、文档维护者操作指南、产品方案（PRD）与技术设计**；工具侧的**线上运维、Fetch 发布、恢复与排障手册**随代码维护在 [`zilliztech/zdoc`](https://github.com/zilliztech/zdoc/blob/master/README.md)（`README.md` 与 `runbook/`）。
 
-## 设计文档
+---
 
-| 文档 | 回答的问题 |
-|---|---|
-| [产品方案与需求（PRD）](docs/prd/README.md) | 各工作线方案与产品需求总入口（含共享文档、SDK Reference 与中文 Guides） |
-| ├─ [方案总览](docs/prd/shared-guides-proposal.md) | 为什么改、目标工作方式是什么、怎样逐步演进？（2026-10-13 对齐会材料，已冻结） |
-| ├─ [Phase 1 产品需求](docs/prd/shared-guides.md) | Phase 1 交付后，文档工程师和文档负责人怎样工作、网站上看到什么、出错时怎样处理？（评审与验收依据） |
-| ├─ [共享页写法速查](docs/prd/authoring-spec.md) | 产品需求的附录：作者要写的文件、字段与出错情形速查表（中文部分待试点后补全） |
-| ├─ [SDK Reference 产品需求](docs/prd/sdk-reference.md) | 从 `web-content` 生成 Cloud SDK Reference 的产品需求（Rust 试点，草稿） |
-| └─ [中文 Guides 翻译方案（对齐稿）](docs/prd/zh-cn-guides.md) | 为什么把中文 Guides 迁入 Git、文档团队每天怎么审/写、怎么接进现有系统与平滑切流（2026-11-26 已定稿） |
-| [技术设计](docs/design/README.md) | 工具怎样实现产品需求：架构、数据文件、各环节的实现规则？（面向 zdoc 与 md2md 维护者） |
-| [Phase 1 实施计划](docs/implementation/phase-1.md) | Phase 1 做什么、按什么顺序、怎样算完成？含待确认事项的唯一清单（面向实施者与评审人） |
-| [Phase 1 实现指南](docs/implementation/README.md) | 共享文档 Phase 1 实现怎样切分工作包、验证与审阅？含任务卡（面向实现 Agent 与审阅人） |
-| [中文 Guides 工程实施计划](docs/implementation/zh-cn-guides.md) | 中文 Guides 翻译与发布流水线的工作包拆解、依赖顺序、去阻塞策略与首批任务卡（ZH-WP0a–ZH-WP6b） |
-| [术语表](docs/glossary.md) | 本方案用到的术语分别指什么？ |
+## 按角色快速进入
 
-## 设计样例
+### 我是文档维护者（日常写作 / 审 PR / 发版）
 
-- [Delete Entities](examples/delete-entities/walkthrough.md)：整篇复用，仅通过变量处理连接值差异。
-- [Filtered Search](examples/filtered-search/walkthrough.md)：产品名与连接变量、共享多语言代码，以及 Cloud CLI 的补充。
-- [双 commit 通道](examples/filtered-search/two-commit/walkthrough.md)（原型，规则见技术设计 04）：Prod 与 UAT 各读一个 milvus-docs 版本，不同的块自动包进 NextChannel。
+- **[文档维护指南目录](docs/guides/README.md)**（只收录已上线跑通的日常操作）
+  - [英文共享页日常维护指南](docs/guides/en-shared-guides.md) — 同源内容改哪里、审上游更新 PR、UAT 升版到 Prod、新页接入与常见排障
+  - [中文 Guides 翻译审校与维护指南](docs/guides/zh-guides-review.md) — 每日自动翻译 PR 审校、网页改稿、暂缓/手工模式切换与新页接入
+- **[共享页写法速查](docs/prd/authoring-spec.md)** — 文件结构、命名块、`transforms` 与错误码速查附录
+- **[术语表](docs/glossary.md)** — 统一概念与名词定义
 
-OpenAI embedding 页是第三个试点候选，用于验证前提条件整节替换和凭证参数的代码行替换，尚未制作样例；差异分析见 [zdoc 代码变体与发布通道核验](research/zdoc-variants-and-channels-audit.md#3-openai-页对照)。
+### 我是工具 / 工程维护者（架构与运维）
 
-每篇样例包含作者输入、生成结果及适用边界，具体说明随样例维护。样例仍是接口定义之前的草案写法，与[产品需求](docs/prd/shared-guides.md)、[技术设计](docs/design/README.md)不一致处以它们为准，待接口确认后更新。
+- **[技术设计](docs/design/README.md)** — 系统架构、接口规则、双通道合并、归属守卫与中文翻译管线设计
+- **[zdoc 运维 Runbook](https://github.com/zilliztech/zdoc/blob/master/README.md)** — 生产 Fetch、Master→Dev 同步、恢复与回放操作（维护在 `zdoc` 仓库）
+- **[实施记录与验收基线](docs/implementation/README.md)** — Phase 1（WP0–WP15）与中文 Guides（ZH-WP0a–ZH-WP6b）交付地图与需求清单
 
-## 目录与维护
+---
 
-- `docs/`：当前方案、架构与工程约定。
-- `examples/`：用于验证约定的独立样例。
-- `research/`：行业调研与现有工程能力的核验依据。
+## 各工作线全景（2026-12-07）
 
-调研入口：[行业实践](research/open-source-and-cloud-docs-practices.md)、[现有工具链](research/current-publication-chains-audit.md)、[能力复用](research/md2md-zdoc-reuse-audit.md)、[恢复能力](research/recovery-capability-audit.md)、[代码变体与发布通道](research/zdoc-variants-and-channels-audit.md)。事实核验以各文档记录的日期和固定修订为准。
+| 工作线 | 当前状态 | 面向维护者 | 方案与技术设计 |
+| --- | --- | --- | --- |
+| **英文 Shared Guides** | ✅ **工程结项，95 篇已上线**（存量同源页持续迁移中） | [英文共享页日常维护指南](docs/guides/en-shared-guides.md) | [Phase 1 PRD](docs/prd/shared-guides.md) · [技术设计 01–09](docs/design/README.md) |
+| **中文 Guides 翻译管线** | ✅ **工程结项，95 篇已上线**（工作日 08:00 自动巡检） | [中文 Guides 翻译审校指南](docs/guides/zh-guides-review.md) | [中文 Guides 方案](docs/prd/zh-cn-guides.md) · [技术设计 11](docs/design/11-zh-cn-translation-pipeline.md) |
+| **Cloud-Only 文档 Git 管理** | 📝 **需求设计中** | 待落地后补充指南 | 规划中（将沉淀至 `docs/prd/` 与 `docs/design/`） |
+| **SDK Reference** | 🚧 **试点 / 演进中** | — | [SDK Reference PRD](docs/prd/sdk-reference.md) · [技术设计 10](docs/design/10-sdk-reference.md) |
 
-设计结论更新到对应文档，接口变更同步检查受影响样例，会议安排和评审问题留在具体提案中。生产原文与工具实现仍在各产品仓库维护，本仓库保留设计及其验证材料。
+> 完整 PRD 目录见 [docs/prd/README.md](docs/prd/README.md)。
+
+---
+
+## 线上真实范例与历史归档
+
+### 线上真实范例（推荐直接对照 `zdoc` `master`）
+
+- 仅变量替换（整篇复用）：[`delete-entities`](https://github.com/zilliztech/zdoc/tree/master/shared-docs/guides/pages/delete-entities)
+- 补充 Cloud CLI 示例：[`filtered-search`](https://github.com/zilliztech/zdoc/tree/master/shared-docs/guides/pages/filtered-search)
+- Cloud 差异替换 + 中文双通道示例：[`manage-collections`（EN）](https://github.com/zilliztech/zdoc/tree/master/shared-docs/guides/pages/manage-collections) · [`manage-collections`（ZH）](https://github.com/zilliztech/zdoc/tree/master/localized-docs/zh-CN/guides/pages/manage-collections)
+
+<details>
+<summary>历史实施记录、早期原型样例与前期调研归档（工程审计与回溯用）</summary>
+
+- **实施记录与任务卡（Phase 1 已结项）**：
+  - [Phase 1 实现指南与项目地图](docs/implementation/README.md)（WP0–WP15，0 / 152 待办）
+  - [Phase 1 实施计划](docs/implementation/phase-1.md)（原始范围与验收基线）
+  - [中文 Guides 工程实施计划](docs/implementation/zh-cn-guides.md)（ZH-WP0a–ZH-WP6b，95/95 激活）
+  - [方案总览（2026-10-13 对齐会冻结稿）](docs/prd/shared-guides-proposal.md)
+- **早期设计原型样例（`examples/`，早于最终接口定稿，日常写作请优先对照上方线上范例）**：
+  - [Delete Entities 原型](examples/delete-entities/walkthrough.md)
+  - [Filtered Search 原型](examples/filtered-search/walkthrough.md)
+  - [双 commit 通道原型](examples/filtered-search/two-commit/walkthrough.md)
+- **前期调研与核验证据（`research/`）**：
+  - [行业实践](research/open-source-and-cloud-docs-practices.md)、[现有工具链](research/current-publication-chains-audit.md)、[能力复用](research/md2md-zdoc-reuse-audit.md)、[恢复能力](research/recovery-capability-audit.md)、[代码变体与发布通道](research/zdoc-variants-and-channels-audit.md)
+
+</details>
+
+---
+
+## 目录结构
+
+- `docs/guides/`：面向文档维护者的日常操作指南（随新能力上线逐篇补充）。
+- `docs/prd/`：各工作线产品方案与需求文档。
+- `docs/design/`：面向工具维护者的技术设计与接口约定。
+- `docs/implementation/`：工作包拆解、任务卡、walkthrough 与需求覆盖清单（Phase 1 已结项归档）。
+- `examples/` & `research/`：早期设计原型样例与前期调研审计证据。
