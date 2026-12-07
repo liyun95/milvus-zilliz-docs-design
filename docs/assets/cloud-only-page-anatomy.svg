@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1160" height="350" viewBox="0 0 1160 350" role="img" aria-labelledby="title desc">
 <title id="title">一篇 Cloud-only 源稿的组成与控制来源</title>
-<desc id="desc">采用左右对照结构。左侧为作者维护的单一文件 source.md，包含两类内容：通用正文与手册变量，以及按需编写的 SaaS 与 BYOC 局部 Target 差异块。右侧分别说明变量由 config/guides/en/Variables.json 统一替换，以及 Target 块在编译时自动分流生成两本手册。</desc>
+<desc id="desc">采用左右对照结构。左侧为作者维护的单一文件 source.md，包含两类内容：通用正文与手册变量，以及按需编写的 SaaS 与 BYOC 局部条件块（复用 zdoc 既有 include target="saas" 与 include target="paas"）。右侧分别说明变量由 config/guides/en/Variables.json 统一替换，以及条件块在编译时自动分流生成两本手册。</desc>
 <defs>
   <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker>
 </defs>
@@ -34,16 +34,16 @@
 <text x="696" y="150" class="note">变量值来自 <tspan font-family="SF Mono,Menlo,monospace" font-size="13.5">config/guides/en/Variables.json</tspan></text>
 <text x="696" y="180" class="cap">共源与 Cloud-only 共用同一份变量表，消除多处漂移</text>
 
-<!-- Row 2: Target SaaS / BYOC -->
+<!-- Row 2: Product filter SaaS / BYOC (paas) -->
 <rect x="30" y="218" width="570" height="110" rx="10" fill="#eff6ff" stroke="#2563eb"/>
-<text x="50" y="248" class="head">② SaaS / BYOC 局部差异（按需）</text>
-<text x="50" y="278" class="code">&lt;Target include="saas"&gt; SaaS 控制台操作说明 &lt;/Target&gt;</text>
-<text x="50" y="306" class="code">&lt;Target include="byoc"&gt; BYOC 独立部署说明 &lt;/Target&gt;</text>
+<text x="50" y="248" class="head">② SaaS / BYOC 局部差异（复用既有过滤标签，按需）</text>
+<text x="50" y="278" class="code">&lt;include target="saas"&gt; SaaS 控制台操作说明 &lt;/include&gt;</text>
+<text x="50" y="306" class="code">&lt;include target="paas"&gt; BYOC 独立部署说明 &lt;/include&gt;</text>
 
 <path class="link" d="M600 273 H668"/>
 
 <rect x="676" y="218" width="454" height="110" rx="10" fill="white" stroke="#2563eb"/>
 <text x="696" y="248" class="head">编译时自动分流两本手册</text>
 <text x="696" y="278" class="note">一次编译同时生成 SaaS（guides）与 BYOC（byoc）</text>
-<text x="696" y="306" class="cap">无需维护两份重复页面，两本手册同步更新</text>
+<text x="696" y="306" class="cap">复用 Phase 1 既有过滤语法，无需维护两份重复页面</text>
 </svg>
