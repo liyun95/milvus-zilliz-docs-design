@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="470" viewBox="0 0 1160 470" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="350" viewBox="0 0 1160 350" role="img" aria-labelledby="title desc">
 <title id="title">一篇 Cloud-only 源稿的组成与控制来源</title>
-<desc id="desc">采用简洁的左右对照结构。左侧为作者维护的单一文件 source.md，包含三类内容：通用正文与变量、SaaS 与 BYOC 的局部 Target 差异块、以及按特性发布标记位。右侧分别说明每类内容由哪个全局配置控制，以及编译后如何在网站上呈现。</desc>
+<desc id="desc">采用左右对照结构。左侧为作者维护的单一文件 source.md，包含两类内容：通用正文与手册变量，以及按需编写的 SaaS 与 BYOC 局部 Target 差异块。右侧分别说明变量由 config/guides/en/Variables.json 统一替换，以及 Target 块在编译时自动分流生成两本手册。</desc>
 <defs>
   <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker>
 </defs>
@@ -12,53 +12,38 @@
   .note{font-size:14.5px;fill:#475569}
   .cap{font-size:13.5px;fill:#64748b}
   .code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;fill:#1e293b}
-  .tag{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13px;fill:#9a3412;font-weight:600}
   .link{fill:none;stroke:#94a3b8;stroke-width:2;stroke-dasharray:5 4;marker-end:url(#arr)}
 </style>
-<rect width="1160" height="470" fill="white"/>
+<rect width="1160" height="350" fill="white"/>
 
-<text x="580" y="36" class="title">一篇 Cloud-only 文档怎么写：1 份源稿表达 3 类内容</text>
+<text x="580" y="38" class="title">一篇 Cloud-only 文档怎么写：1 份源稿输出 SaaS 与 BYOC 两本手册</text>
 
-<text x="315" y="70" class="colhead">作者编写的唯一源稿（cloud-docs/guides/pages/&lt;page-id&gt;/source.md）</text>
-<text x="895" y="70" class="colhead">控制来源与最终效果</text>
+<text x="315" y="72" class="colhead">作者编写的唯一源稿（cloud-docs/guides/pages/&lt;page-id&gt;/source.md）</text>
+<text x="903" y="72" class="colhead">控制来源与最终效果</text>
 
 <!-- Row 1: General prose + variables -->
-<rect x="30" y="88" width="570" height="106" rx="10" fill="#fefce8" stroke="#ca8a04"/>
-<text x="50" y="116" class="head">① 通用正文与手册变量</text>
-<text x="50" y="146" class="code">IAM controls roles on <tspan fill="#a16207" font-weight="700">{{var.product_name}}</tspan> ...</text>
-<text x="50" y="176" class="cap">绝大多数共享说明只写一次，产品名与默认地址写变量</text>
+<rect x="30" y="90" width="570" height="110" rx="10" fill="#fefce8" stroke="#ca8a04"/>
+<text x="50" y="120" class="head">① 通用正文与手册变量</text>
+<text x="50" y="150" class="code">IAM controls roles on <tspan fill="#a16207" font-weight="700">{{var.product_name}}</tspan> ...</text>
+<text x="50" y="180" class="cap">绝大多数共用说明只写一次，产品名与默认地址写变量</text>
 
-<path class="link" d="M600 141 H668"/>
+<path class="link" d="M600 145 H668"/>
 
-<rect x="676" y="88" width="454" height="106" rx="10" fill="white" stroke="#ca8a04"/>
-<text x="696" y="116" class="head">手册级唯一配置统一替换</text>
-<text x="696" y="146" class="note">变量值来自 <tspan font-family="SF Mono,Menlo,monospace" font-size="13.5">config/guides/en/Variables.json</tspan></text>
-<text x="696" y="174" class="cap">共源与 Cloud-only 共用同一份变量表，消除多处漂移</text>
+<rect x="676" y="90" width="454" height="110" rx="10" fill="white" stroke="#ca8a04"/>
+<text x="696" y="120" class="head">手册级唯一配置统一替换</text>
+<text x="696" y="150" class="note">变量值来自 <tspan font-family="SF Mono,Menlo,monospace" font-size="13.5">config/guides/en/Variables.json</tspan></text>
+<text x="696" y="180" class="cap">共源与 Cloud-only 共用同一份变量表，消除多处漂移</text>
 
 <!-- Row 2: Target SaaS / BYOC -->
-<rect x="30" y="212" width="570" height="106" rx="10" fill="#eff6ff" stroke="#2563eb"/>
-<text x="50" y="240" class="head">② SaaS / BYOC 局部差异（按需）</text>
-<text x="50" y="270" class="code">&lt;Target include="saas"&gt; SaaS 控制台操作说明 &lt;/Target&gt;</text>
-<text x="50" y="296" class="code">&lt;Target include="byoc"&gt; BYOC 独立部署说明 &lt;/Target&gt;</text>
+<rect x="30" y="218" width="570" height="110" rx="10" fill="#eff6ff" stroke="#2563eb"/>
+<text x="50" y="248" class="head">② SaaS / BYOC 局部差异（按需）</text>
+<text x="50" y="278" class="code">&lt;Target include="saas"&gt; SaaS 控制台操作说明 &lt;/Target&gt;</text>
+<text x="50" y="306" class="code">&lt;Target include="byoc"&gt; BYOC 独立部署说明 &lt;/Target&gt;</text>
 
-<path class="link" d="M600 265 H668"/>
+<path class="link" d="M600 273 H668"/>
 
-<rect x="676" y="212" width="454" height="106" rx="10" fill="white" stroke="#2563eb"/>
-<text x="696" y="240" class="head">编译时自动分流两本手册</text>
-<text x="696" y="270" class="note">一次编译同时生成 SaaS（guides）与 BYOC（byoc）</text>
-<text x="696" y="298" class="cap">无需维护两份重复页面，两本手册同步更新</text>
-
-<!-- Row 3: Feature tag slot -->
-<rect x="30" y="336" width="570" height="108" rx="10" fill="#fff7ed" stroke="#c2410c"/>
-<text x="50" y="364" class="head" style="fill:#9a3412">③ 待发特性差异（对接 Phase 2b 按特性发布）</text>
-<text x="50" y="392" class="tag">&lt;FeatureReplace id="service-account"&gt;</text>
-<text x="66" y="418" class="code">&lt;Current&gt;旧文案&lt;/Current&gt;  &lt;Next&gt;新文案&lt;/Next&gt;</text>
-<text x="50" y="436" class="tag" style="font-size:12px">&lt;/FeatureReplace&gt;</text>
-
-<path class="link" d="M600 390 H668"/>
-
-<rect x="676" y="336" width="454" height="108" rx="10" fill="white" stroke="#c2410c"/>
-<text x="696" y="364" class="head" style="fill:#9a3412">全局特性表统一控制上线节奏</text>
-<text x="696" y="394" class="note">由 <tspan font-family="SF Mono,Menlo,monospace" font-size="13.5">releases/features/&lt;id&gt;.yaml</tspan> 决定是否进入 Prod</text>
-<text x="696" y="422" class="cap">编译后自动产出标准 &lt;NextChannel&gt;，运行时零改造</text>
+<rect x="676" y="218" width="454" height="110" rx="10" fill="white" stroke="#2563eb"/>
+<text x="696" y="248" class="head">编译时自动分流两本手册</text>
+<text x="696" y="278" class="note">一次编译同时生成 SaaS（guides）与 BYOC（byoc）</text>
+<text x="696" y="306" class="cap">无需维护两份重复页面，两本手册同步更新</text>
 </svg>
