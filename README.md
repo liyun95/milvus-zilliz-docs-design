@@ -22,7 +22,7 @@ Milvus × Zilliz Cloud 文档同源设计仓库，维护方案、架构、实施
 | [Phase 1 实施计划](docs/implementation/phase-1.md) | Phase 1 做什么、按什么顺序、怎样算完成？含待确认事项的唯一清单（面向实施者与评审人） |
 | [Phase 1 实现指南](docs/implementation/README.md) | 共享文档 Phase 1 实现怎样切分工作包、验证与审阅？含任务卡（面向实现 Agent 与审阅人） |
 | [中文 Guides 工程实施计划](docs/implementation/zh-cn-guides.md) | 中文 Guides 翻译与发布流水线的工作包拆解、依赖顺序、去阻塞策略与首批任务卡（ZH-WP0a–ZH-WP6b） |
-| [Phase 2 & Phase 3 工程路线图](docs/implementation/cloud-only-and-catalog-roadmap.md) | Cloud-only + V1 Feature Flags（9 个 WP）与 Git 目录/退役飞书（5 个 WP）的工作包拆解与依赖（草案） |
+| [Phase 2 & Phase 3 工程路线图](docs/implementation/cloud-only-and-catalog-roadmap.md) | Cloud-only + V1 Feature Flags（10 个 WP，含前置资产收口）与 Git 目录/退役飞书（5 个 WP）的工作包拆解与依赖（评审对齐稿） |
 | [术语表](docs/glossary.md) | 本方案用到的术语分别指什么？ |
 
 ## 设计样例

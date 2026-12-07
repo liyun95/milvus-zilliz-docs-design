@@ -14,33 +14,46 @@
 
 ### 1.1 生产准入硬约束
 
-1. **分支与所有权**：`cloud-docs/`、`releases/` 全部位于 `zdoc` `master`（不在 `deploy/contracts/master-tooling-sync.json` 的 `devOwnedPaths` 内）；所有发布态 MDX 与凭据仍由发布流水线原子写入 `dev`，严禁人工手改 `dev`。
+1. **分支与所有权**：`config/guides/`、`cloud-docs/`、`releases/` 全部位于 `zdoc` `master`（均不在 `deploy/contracts/master-tooling-sync.json` 的 `devOwnedPaths` 内；`config/` 下仅 `config/generated` 归 `dev`）；所有发布态 MDX 与凭据仍由发布流水线原子写入 `dev`，严禁人工手改 `dev`。
 2. **分级 `CODEOWNERS` 审批**：
-   - `cloud-docs/guides/**`：由文档团队 `@zilliztech/techcomms` 审校批准即可合入；
+   - `cloud-docs/guides/**` 与 `config/guides/**`：由文档团队 `@zilliztech/techcomms` 审校批准即可合入；
    - `releases/features.yaml`：涉及特性上线（`next → current`）与退场（`retired`），收口至**文档负责人**（或指定发布审批组）强审，避免普通内容 PR 误把未发特性推进 Prod。
 3. **分支保护与测试矩阵**：`master` 分支保护必过检查新增 `cloud-docs-validate`（与 `shared-docs-validate`、`localized-docs-validate` 并列）；所有新增代码与工作流路径同步登记至 `scripts/docs-workflow/test-matrix.json`，PR 合入前须全绿通过 `pnpm test:for-change` 返回的测试集合。
 4. **核心纯度**：`packages/docs-tooling/src/features/` 与 `cloud-docs/core/` 严禁依赖 `lark/`、网络或宿主文件系统；飞书路由与对象存储上传只经过 `adapters/`，确保 Phase 3 删掉 `lark/` 时零牵连。
 
 ### 1.2 `master` 数据目录与 `packages/docs-tooling` 模块布局
 
+> **手册级共享资产单一真相源（已拍板）**：同一部 Guides 手册按语种只维护唯一 1 份 `Variables.json`、公共 `fragments/` 与产品名规则，统一提升至 `config/guides/{en,zh-CN}/`，供 `shared-docs`、`cloud-docs` 与 `localized-docs` 共同消费，不再在各来源目录下各自维护重复变量文件。
+
 ```text
 zdoc (master)
+├── config/guides/                          # 新增（CD-WP0 收口）：Guides 手册级唯一共享资产
+│   ├── en/
+│   │   ├── Variables.json                  # 英文 Guides 唯一变量表（shared-docs 与 cloud-docs 共用）
+│   │   ├── product-names.yaml              # 英文 Guides 唯一产品名检查规则与 allowlist
+│   │   └── fragments/                      # 英文 Guides 跨来源公共复用片段（由 @zilliz/mdtomd 展开）
+│   └── zh-CN/
+│       ├── Variables.json                  # 中文 Guides 唯一变量表（共源 / Cloud-only / native 共用）
+│       └── fragments/                      # 中文 Guides 公共复用片段
 ├── releases/
 │   └── features.yaml                       # 全局特性注册表（next | current | retired + depends_on）
-├── shared-docs/guides/                     # 已有（Phase 1）：Milvus 共源英文配方
-├── cloud-docs/guides/                      # 新增（Phase 2）：Cloud-only 英文源稿
-│   ├── Variables.json                      # Cloud-only 变量（与 shared-docs 公共键保持一致）
-│   ├── fragments/                          # 多页复用片段（由 @zilliz/mdtomd 展开）
+├── shared-docs/guides/                     # 已有（Phase 1）：Milvus 共源英文配方（pages/、source.yaml、links.yaml）
+├── cloud-docs/guides/                      # 新增（Phase 2）：Cloud-only 英文源稿（不自建 Variables.json）
 │   ├── assets/                             # 新增/修改的源码图片（内容寻址上传至图床 cloud/ 前缀）
 │   └── pages/<page-id>/
 │       ├── page.yaml                       # 页面元数据（身份、slug、targets、beta、旧飞书桥接）
 │       └── source.md                       # pre-md2md 英文源稿（支持变量、片段、<UI>、<Target>、Feature）
-└── localized-docs/zh-CN/guides/            # 复用并扩展：全部中文 Guides
+└── localized-docs/zh-CN/guides/            # 复用并扩展：全部中文 Guides 页面（不自建 Variables.json）
     └── pages/<page-id>/
         ├── page.yaml                       # source_kind: shared-page | cloud-page | native
         ├── source.md                       # pre-md2md 中文源稿（同样支持 V1 Feature Flags）
         └── .baseline.json                  # shared-page / cloud-page 必需；native 禁止存在
 ```
+
+**前置迁移兼容规则（`CD-WP0`）**：
+- 将既有 `shared-docs/guides/{Variables.json,product-names.yaml}` 迁入 `config/guides/en/`，将既有 `localized-docs/zh-CN/guides/{Variables.json,fragments/}` 迁入 `config/guides/zh-CN/`（SDK Reference 的 `shared-docs/{node,rust}/Variables.json` 属不同手册，维持各自独立）；
+- 更新 `shared-docs`（`update-inputs.ts`、`promotion.ts`、`batch-collection-contract.ts`、`sharedPageRenderIdentity.js`）与 `localized-docs`（`fs-reader.ts`、`fetch-build.ts`、`routing.ts`、`receipt.ts`）读取新路径；
+- **历史凭据向下兼容**：恢复与校验器读取旧 `dev` 历史 receipt 时，允许旧路径与新路径映射对照（避免历史保留产物回放或恢复失效）；新生成的 receipt 一律记录规范路径 `config/guides/{en,zh-CN}/...`。
 
 ```text
 packages/docs-tooling/src/
@@ -358,4 +371,5 @@ Billing is managed through your cloud provider marketplace subscription.
 | **1. `releases/features.yaml` 审批权限** | A. 独立 `CODEOWNERS` 收口至文档负责人；B. 与普通文档共用 `@zilliztech/techcomms` | 推荐 **A**（发版权限与日常写作权限分离，防误推 Prod） |
 | **2. Hotfix 提醒的门禁强度** | A. 非阻断强提示 + PR 勾选确认（不卡急修）；B. 未显式标记忽略则 CI 失败阻断 | 推荐 **A**（线上急修时效优先，配合人工审校兜底） |
 | **3. 存量 25 篇 `<NextChannel>` 的特性归类** | A. 导出默认归 `legacy-next`，对已知大特性（如 `service-account`）通过 `--feature-map` 顺手具名；B. 强制全部考证具名后才允许迁移 | 推荐 **A**（零阻塞推进迁移，同时第一时间解决最大痛点） |
-| **4. `Variables.json` 是否与 `shared-docs` 合并** | A. 抽出公共底座变量供 `shared-docs` 与 `cloud-docs` 继承（类比 `zh-CN-common.json`）；B. 各自独立维护一份 `Variables.json` | 推荐 **A**（防止公共产品名/链接变量两处漂移） |
+
+> **已拍板结论（2026-12-07）**：Guides `Variables.json`、`product-names.yaml` 与公共 `fragments/` 统一收口至手册级目录 `config/guides/{en,zh-CN}/`（前置 `CD-WP0` 完成迁址与历史凭据兼容），彻底消除 `shared-docs` 与 `cloud-docs` 各自维护变量的命名债与漂移风险。

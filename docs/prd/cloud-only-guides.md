@@ -30,7 +30,7 @@ Phase 1 已将与 Milvus 共源的 Guides（英文 `shared-docs` 与中文 `loca
 
 | 类别 | 范围说明 |
 |---|---|
-| **本期必做** | ① **Cloud-only 英文源码托管**（`master:cloud-docs/guides/`）：单页 `page.yaml` + `source.md`，原生支持 `@zilliz/mdtomd` 变量、复用片段、`<UI>`、SaaS/BYOC 双手册投影与站内链接/锚点静态校验；<br/>② **JSX 风格 V1 Feature Flags**：`releases/features.yaml` 注册表 + 块级/替换级/表格整行特性标签 + 线上 Hotfix 过期提醒 + 特性上线后一键清理 CLI（附字节等价证明）；<br/>③ **Cloud-only 中文全面接入 `localized-docs`**：英译中页直通现有 08:00 增量翻译与一轮人工审校；15 篇中国站独有中文页新增 `source_kind: native` 模式；<br/>④ **自动化存量导出、零回归比对与分波次切流**：从 `origin/dev` 飞书快照自动导出并比对迁前/迁后产物，复用飞书 Bitable `Docs` 换链与 WP14 防误改守卫平滑切流。 |
+| **本期必做** | ① **手册级共享资产统一收口（`master:config/guides/{en,zh-CN}/`）**：将 `Variables.json`、`product-names.yaml` 与公共 `fragments/` 从来源目录提升至手册级公共目录，实现英文 Guides（`shared-docs` + `cloud-docs`）与中文 Guides 各自仅维护唯一 1 份，消除历史命名债；<br/>② **Cloud-only 英文源码托管（`master:cloud-docs/guides/`）**：单页 `page.yaml` + `source.md`，原生支持 `@zilliz/mdtomd` 变量、复用片段、`<UI>`、SaaS/BYOC 双手册投影与站内链接/锚点静态校验；<br/>③ **JSX 风格 V1 Feature Flags**：`releases/features.yaml` 注册表 + 块级/替换级/表格整行特性标签 + 线上 Hotfix 过期提醒 + 特性上线后一键清理 CLI（附字节等价证明）；<br/>④ **Cloud-only 中文全面接入 `localized-docs`**：英译中页直通现有 08:00 增量翻译与一轮人工审校；15 篇中国站独有中文页新增 `source_kind: native` 模式；<br/>⑤ **自动化存量导出、零回归比对与分波次切流**：从 `origin/dev` 飞书快照自动导出并比对迁前/迁后产物，复用飞书 Bitable `Docs` 换链与 WP14 防误改守卫平滑切流。 |
 | **本期明确不做** | ① **不承担 Phase 1 共源核查与扩面迁移**（剩余可共源页的评估与 `shared-docs` 迁入作为 Phase 1 收尾单独推进，Cloud-only 最终精确页数以其裁决清单为准）；<br/>② **不在此阶段退役飞书多维表格导航**（目录迁 Git 与纯 Git 自动发布归属 [Phase 3](./git-catalog-and-feishu-retirement.md)）；<br/>③ **不支持复杂布尔表达式嵌套的 Feature Flags**（禁止 `A && !B || C` 与嵌套标签，同段仅允许显式线性依赖）；<br/>④ **不改造 Docusaurus 运行时与同镜像部署契约**（构建期仍输出标准 `<NextChannel>`，日文 `ja-JP` 与 SDK Reference 零改动）。 |
 
 ### 2.2 四条核心设计原则
@@ -75,7 +75,8 @@ Phase 1 已将与 Milvus 共源的 Guides（英文 `shared-docs` 与中文 `loca
 
 ```text
 zdoc (master)                                            zdoc (dev，自动生成)
-├── releases/features.yaml          ─┐
+├── config/guides/{en,zh-CN}/       ─┐（全 Guides 唯一共享 Variables / product-names / fragments）
+├── releases/features.yaml          ─┤
 ├── cloud-docs/guides/              ─┼─► 特性投影 + md2md + 两版合并 ─► content/en/{guides,byoc}/
 ├── shared-docs/guides/（已有）      ─┤                                  generated/en/manifests/cloud-pages/
 │                                    │                                         │
@@ -86,9 +87,9 @@ zdoc (master)                                            zdoc (dev，自动生�
 | 改造分类 | 涉及范围 |
 |---|---|
 | **沿用** | `shared-docs` 既有两版合并引擎（`core/merge/`）、站点适配/链接锚点/产品名检查、`sharedImageUploader`、`@zilliz/mdtomd`、Docusaurus `<NextChannel>` 运行时、Nginx 404 路由屏蔽、同镜像双环境部署与日文（`ja-JP`）翻译底座。 |
-| **新增** | ① **公共特性内核（`packages/docs-tooling/src/features/`）与 `releases/features.yaml`**（解析 JSX 特性标签、表格整行替换、依赖与冲突检查、Hotfix 提醒、`cleanup-feature` 清理 CLI）；<br/>② **`cloud-docs/guides/` 源码目录与编译/导入 CLI**（含 `<Target>` 投影、存量飞书导出与迁前/迁后零回归 Diff 门禁）；<br/>③ **`cloud-docs-validate.yml` PR 必过检查与分级 `CODEOWNERS`**（`releases/features.yaml` 收口至文档负责人审批）。 |
-| **扩展** | ① **`localized-docs`**：支持 `source_kind: cloud-page`（消费 `cloud-pages` manifest）与 `native`（15 篇原生中文页），并接入 `features/` 投影与纯通道提升静默快进；<br/>② **过渡期 Fetch 混源路由与 WP14 守卫**：`sharedPageRouting.js` 识别 `git:cloud-docs` URL，`active.json` 保留旧飞书 token 桥接，WP14 守卫同步保护已切换的 Cloud-only 页面。 |
-| **不动** | 不搬迁已结项的 `shared-docs/`、`localized-docs/` 目录；不改 `milvus-docs`、`md2md` 引擎本体与外部 Jenkins 接口；不触碰日文与 SDK Reference（`python`/`java`/`go`/`cpp`）既有流程。 |
+| **新增** | ① **手册级共享资产目录（`master:config/guides/{en,zh-CN}/`）**（统一存放全 Guides 唯一的 `Variables.json`、`product-names.yaml` 与公共 `fragments/`）；<br/>② **公共特性内核（`packages/docs-tooling/src/features/`）与 `releases/features.yaml`**（解析 JSX 特性标签、表格整行替换、依赖与冲突检查、Hotfix 提醒、`cleanup-feature` 清理 CLI）；<br/>③ **`cloud-docs/guides/` 源码目录与编译/导入 CLI**（含 `<Target>` 投影、存量飞书导出与迁前/迁后零回归 Diff 门禁）；<br/>④ **`cloud-docs-validate.yml` PR 必过检查与分级 `CODEOWNERS`**（`releases/features.yaml` 收口至文档负责人审批）。 |
+| **扩展** | ① **`shared-docs` 与 `localized-docs` 路径收敛（前置小 PR）**：读取 `config/guides/{en,zh-CN}/` 下的单一 `Variables.json`、`product-names.yaml` 与 `fragments/`（向下兼容旧 `dev` 凭据读取）；<br/>② **`localized-docs`**：支持 `source_kind: cloud-page`（消费 `cloud-pages` manifest）与 `native`（15 篇原生中文页），并接入 `features/` 投影与纯通道提升静默快进；<br/>③ **过渡期 Fetch 混源路由与 WP14 守卫**：`sharedPageRouting.js` 识别 `git:cloud-docs` URL，`active.json` 保留旧飞书 token 桥接，WP14 守卫同步保护已切换的 Cloud-only 页面。 |
+| **不动** | 不搬迁已结项的 `shared-docs/guides/pages/` 与 `localized-docs/zh-CN/guides/pages/` 页面目录；不改 `milvus-docs`、`md2md` 引擎本体与外部 Jenkins 接口；不触碰日文与 SDK Reference（`python`/`java`/`go`/`cpp`）既有流程。 |
 
 ---
 

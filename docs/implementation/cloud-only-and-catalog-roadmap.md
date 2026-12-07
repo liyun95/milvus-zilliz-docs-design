@@ -8,38 +8,38 @@
 
 ---
 
-## 1. Phase 2：Cloud-only 上 Git + V1 Feature Flags（9 个工程 WP）
+## 1. Phase 2：Cloud-only 上 Git + V1 Feature Flags（10 个工程 WP，含 1 个前置资产收口）
 
 ```text
-前置公共内核
-  FF-WP1 (features.yaml + JSX 特性标签解析/投影/表格整行替换) ──┐
-                                                                ▼
-基础核心                                                  CD-WP1 (cloud-docs Schema + Target 投影 + md2md 编译)
-                                                                │
-                                     ┌──────────────────────────┼──────────────────────────┐
-                                     ▼                          ▼                          ▼
-                         CD-WP2 (PR 校验门禁 +       FF-WP2 (Hotfix 提醒 +      CD-WP4 (localized-docs 扩展：
-                          分级 CODEOWNERS)             cleanup-feature CLI)       cloud-page & native 模式)
-                                     │                          │                          │
-                                     ▼                          └──────────────┬───────────┘
-                         CD-WP3 (Fetch 混源路由 +                              ▼
-                          active.json + WP14 守卫)                 FF-WP3 (中文翻译通道防噪音与联动)
-                                     │                                         │
-                                     └──────────────────┬──────────────────────┘
-                                                        ▼
-                                          CD-WP5 (飞书存量导出 + 零回归 Diff CLI)
-                                                        │
-                                                        ▼
-                                          CD-WP6 (真实保留产物隔离回放 + Wave 0 试点切流)
-                                                        │
-                                                        ▼
+前置底座（可并行）
+  CD-WP0 (config/guides/{en,zh-CN}/ 手册级共享资产收口 + 旧凭据兼容) ──┐
+  FF-WP1 (features.yaml + JSX 特性标签解析/投影/表格整行替换) ─────────┼─► CD-WP1 (cloud-docs Schema + Target 投影 + md2md 编译)
+                                                                       │
+                                     ┌─────────────────────────────────┼──────────────────────────┐
+                                     ▼                                 ▼                          ▼
+                         CD-WP2 (PR 校验门禁 +              FF-WP2 (Hotfix 提醒 +      CD-WP4 (localized-docs 扩展：
+                          分级 CODEOWNERS)                    cleanup-feature CLI)       cloud-page & native 模式)
+                                     │                                 │                          │
+                                     ▼                                 └──────────────┬───────────┘
+                         CD-WP3 (Fetch 混源路由 +                                     ▼
+                          active.json + WP14 守卫)                        FF-WP3 (中文翻译通道防噪音与联动)
+                                     │                                                │
+                                     └─────────────────────────┬──────────────────────┘
+                                                               ▼
+                                                 CD-WP5 (飞书存量导出 + 零回归 Diff CLI)
+                                                               │
+                                                               ▼
+                                                 CD-WP6 (真实保留产物隔离回放 + Wave 0 试点切流)
+                                                               │
+                                                               ▼
                                      Wave 1 → Wave 2（确定性 Cloud-only 池）→ Wave 3（全量收尾）
 ```
 
 | 编号 | 名称 | 核心交付范围 | 依赖 | 验收重点 |
 |---|---|---|---|---|
+| **CD-WP0** | 手册级共享资产收口 | 新建 `config/guides/{en,zh-CN}/` 统一承载 Guides 唯一 `Variables.json`、`product-names.yaml` 与公共 `fragments/`；迁移 `shared-docs` 与 `localized-docs` 读取路径并保持旧 `dev` 凭据向下兼容 | 无 | `pnpm test:for-change` 全绿 + 只读 Fetch 验证 95 篇 EN/ZH 零漂移 |
 | **FF-WP1** | V1 Feature Flags 纯内核 | `releases/features.yaml` Schema、DAG/依赖校验、JSX 标签解析（含表格整行替换）、投影输出并接入 `shared-docs/core/merge` | 无 | `platform-privileges` 表格整行替换、线性依赖、冲突/嵌套/倒序全拦 |
-| **CD-WP1** | `cloud-docs` 核心与编译 | `cloud-docs/guides/` Schema、`<Target include="saas\|byoc">` 投影、`@zilliz/mdtomd` 组装、站内链接/锚点/产品名检查与 `check`/`build` CLI | FF-WP1 | 单源双手册产物与 `cloud-pages/<id>.json` 凭据格式达标 |
+| **CD-WP1** | `cloud-docs` 核心与编译 | `cloud-docs/guides/` Schema（消费 `config/guides/en/`，不自建重复变量）、`<Target include="saas\|byoc">` 投影、`@zilliz/mdtomd` 组装、站内链接/锚点/产品名检查与 `check`/`build` CLI | CD-WP0, FF-WP1 | 单源双手册产物与 `cloud-pages/<id>.json` 凭据格式达标 |
 | **CD-WP2** | `cloud-docs` PR 门禁与权限 | `cloud-docs-validate.yml`（双手册/双通道报告、图片校验）、`master` 分支保护登记与分级 `CODEOWNERS`（`features.yaml` 独立审批） | CD-WP1 | 必过检查拦截全部错误码，审批归属隔离生效 |
 | **FF-WP2** | Hotfix 提醒与一键清理 CLI | `<Current>` 基线修改检测与 PR 过期特性提示；`cleanup-feature <id>` 源码折叠与清理前后 100% 字节等价门禁 | FF-WP1, CD-WP1 | Hotfix 不阻断急修且准确提示；清理 0 字节漂移 |
 | **CD-WP3** | Fetch 混源路由与 WP14 守卫 | 扩展 `sharedPageRouting.js` 识别 `git:cloud-docs`、`active.json` 旧飞书 token 桥接、WP14 防误改守卫覆盖 `cloud-page` | CD-WP1 | 混源渲染、历史互链解析与飞书误改拦截全通过 |
@@ -48,7 +48,7 @@
 | **CD-WP5** | 飞书存量导出与等价 Diff CLI | `cloud-docs import-feishu`（快照剥壳、SaaS/BYOC 差异提取、飞书互链改写、`<NextChannel>` 转 `<FeatureReplace>`、迁前迁后零回归 Diff） | CD-WP1, FF-WP1 | 不可解析互链阻塞、大差异标红、0 漂移门禁生效 |
 | **CD-WP6** | 隔离回放与 Wave 0 试点 | 真实保留产物隔离 bare remote 回放；6–8 篇样本页（含 `platform-privileges` 与 1 篇 ZH-only）通过 8 类试点场景并完成切流 | 全部前置 WP | 8 类试点验收全绿，发布证据闭环 |
 
-- **工程周期预估（并行模式）**：9 个 WP 约 **7–10 天**完成代码合入与 Wave 0 验收（体量与已收口的中文 Guides 9 个 WP 相当）；随后进入 Wave 1–3 分波次迁移。
+- **工程周期预估（并行模式）**：10 个 WP（含 0.5–1 WP 的前置 `CD-WP0`）约 **8–11 天**完成代码合入与 Wave 0 验收；随后进入 Wave 1–3 分波次迁移。
 
 ---
 

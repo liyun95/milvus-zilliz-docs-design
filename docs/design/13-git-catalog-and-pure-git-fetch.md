@@ -179,7 +179,7 @@ items:
 | `localized-docs/zh-CN/guides/pages/<id>/**` | 仅重编对应 `<id>` 的中文 SaaS/BYOC + 校验 | **3–5 min** |
 | `catalog/{en,zh-CN}/guides/*.yaml` | 重算对应站点双侧边栏、通道路由清单及受 `channel`/`targets` 变化的页面 front matter | **4–6 min** |
 | `releases/features.yaml` | 扫描引用了阶段变化特性 ID 的全部 EN/ZH 页面与目录节点，仅重编受影响集合 | **4–8 min** |
-| `Variables.json` / `fragments/**` / 编译工具代码 | 重编对应站点的受影响组全量 Guides 页面（安全兜底） | **8–12 min** |
+| `config/guides/<site>/**`（`Variables.json` / `fragments/` / `product-names.yaml`）或编译工具代码 | 重编对应站点的受影响组全量 Guides 页面（安全兜底） | **8–12 min** |
 
 ### 5.2 并发合批与 `sync-master-tooling-to-dev.yml` 路径分流
 
@@ -187,7 +187,7 @@ items:
 
 | `master` 合入 PR 改动类型 | 触发流程 | 动作 |
 |---|---|---|
-| **仅文档/目录/特性**（`shared-docs/`、`cloud-docs/`、`localized-docs/`、`catalog/`、`releases/`） | 纯 Git 增量发布工作流（`docs-production-dev` 串行锁） | 一次拉取最新 `origin/master` HEAD（并发合批）→ 增量编译 `content/` + `generated/` + 合并 `master` SHA → 站点校验 → 原子写入 `dev` |
+| **仅文档/目录/特性/手册变量**（`config/guides/`、`shared-docs/`、`cloud-docs/`、`localized-docs/`、`catalog/`、`releases/`） | 纯 Git 增量发布工作流（`docs-production-dev` 串行锁） | 一次拉取最新 `origin/master` HEAD（并发合批）→ 增量编译 `content/` + `generated/` + 合并 `master` SHA → 站点校验 → 原子写入 `dev` |
 | **仅工具/前端/配置**（未动上述文档源） | 既有 `sync-master-tooling-to-dev.yml` | 照常走工具同步与站点验证 PR 合入 `dev` |
 | **混合改动（工具 + 文档）** | 融合路径（按安全兜底重编受影响组） | 合并工具提交的同时重编受影响文档并验证站点，一次原子写入 `dev` |
 
