@@ -1,0 +1,250 @@
+# 12 Cloud-only 文档源码、共享资产收口与全量迁移
+
+本篇定义 Phase 2 的技术实现与验收契约：手册级共享资产收口（`config/guides/{en,zh-CN}/`）、统一顶层图库（`assets/guides/`）、Cloud-only 英文源码目录（`cloud-docs/guides/`）、SaaS/BYOC 双手册产品过滤（复用 `zdoc` 既有 `<include>/<exclude>`）与双通道投影合并编译链、中文 `localized-docs` 扩展（`publish`/BYOC 过滤、`metadata.beta`、`en_source.cloud_page`、`mode: zh_only`、可选 `bilingual_sync` 与阿里云 OSS 图片提取重写），以及飞书存量页自动化导出、零回归比对、按 `page_url` 绑定的过渡期混源路由与 WP14 守卫规则。
+
+对应产品需求见 [Phase 2 产品需求：Cloud-only Guides 上 Git](../prd/cloud-only-guides.md)；后续目录上 Git 见 [13 Git 目录（`toc/`）、飞书退役与纯 Git 发布](./13-git-toc-and-pure-git-fetch.md)，按特性发布升级见 [14 按特性发布](./14-feature-based-release.md)。
+
+**参与方**：zdoc `cloud-docs` 编译与导入工具、zdoc `shared-docs` 与 `localized-docs`（前置路径收口与扩展）、zdoc Fetch 混源路由（过渡期）。
+
+**状态**：已完成跨阶段源码核验与 P0/P1 加固（2026-12-08）。
+
+---
+
+## 1. 生产准入、仓库布局与前置收口
+
+### 1.1 生产准入硬约束
+
+1. **分支与所有权**：`assets/guides/`、`config/guides/` 与 `cloud-docs/` 均位于 `zdoc` `master`（不在 `deploy/contracts/master-tooling-sync.json` 的 `devOwnedPaths` 内；`config/` 下仅 `config/generated` 归 `dev`）。所有发布态 MDX 与凭据由发布流水线原子写入 `dev`，禁止人工手改 `dev`。
+2. **`CODEOWNERS` 与分支保护**：`assets/guides/**`、`config/guides/**` 与 `cloud-docs/guides/**` 统一由文档团队 `@zilliztech/techcomms` 审校批准；`master` 分支保护必过检查新增 `cloud-docs-validate`（与 `shared-docs-validate`、`localized-docs-validate` 并列）。所有新增路径同步登记至 `scripts/docs-workflow/test-matrix.json`，PR 须通过 `pnpm test:for-change` 返回的全部测试集合。
+3. **核心纯度**：`packages/docs-tooling/src/cloud-docs/core/` 不依赖 `lark/`、网络或宿主文件系统；飞书路由与对象存储上传只经过 `adapters/`，确保 Phase 3 删掉 `lark/` 时零牵连。
+
+### 1.2 `master` 目录结构与 `CD-WP0` 前置共享资产收口
+
+同一部 Guides 手册按语种只维护唯一 1 份 `Variables.json`、产品名规则（英文）与按需创建的公共 `fragments/`，统一提升至 `config/guides/{en,zh-CN}/`；全 Guides 源码图片统一收口至顶层 `assets/guides/`（不强制分子目录）：
+
+```text
+zdoc (master)
+├── assets/guides/                          # 新增（Phase 2）：Guides 统一源码图库（扁平或按需分组，工具递归解析）
+│                                           #   中英共用图存 1 份；中文 UI 截图同名加 .zh-CN 后缀
+├── config/guides/                          # 新增（CD-WP0 收口）：Guides 手册级唯一共享资产
+│   ├── en/
+│   │   ├── Variables.json                  # 英文 Guides 唯一变量表（shared-docs 与 cloud-docs 共用）
+│   │   ├── product-names.yaml              # 英文 Guides 唯一产品名检查规则与 allowlist
+│   │   └── fragments/                      # 英文 Guides 跨来源公共复用片段（按需创建，由 @zilliz/mdtomd 展开）
+│   └── zh-CN/
+│       ├── Variables.json                  # 中文 Guides 唯一变量表（共源 / Cloud-only / zh_only 共用）
+│       └── fragments/                      # 中文 Guides 公共复用片段（按需创建；暂无 product-names.yaml，沿用 config/translation/zh-CN-common.json）
+├── shared-docs/guides/                     # 已有（Phase 1）：Milvus 上游共源专属配置留守于此（pages/、source.yaml、links.yaml、presentation/cloud-sdk-tabs.yaml）
+├── cloud-docs/guides/                      # 新增（Phase 2）：Cloud-only 英文源稿（不自建 Variables.json 或 assets/）
+│   └── pages/<page-id>/
+│       ├── page.yaml                       # 页面编译属性（对齐 shared-docs 方言：publish、metadata、legacy_feishu）
+│       └── source.md                       # pre-md2md 英文源稿（支持变量、片段、<UI>、<include>/<exclude>、过渡期沿用 <NextChannel>）
+└── localized-docs/zh-CN/guides/            # 复用并扩展：全部中文 Guides 页面（不自建 Variables.json 或 assets/）
+    └── pages/<page-id>/
+        ├── page.yaml                       # mode + en_source + publish + metadata.beta + 可选 bilingual_sync
+        ├── source.md                       # pre-md2md 中文源稿（zh_only 同样直接存于此）
+        └── .baseline.json                  # 有 en_source 时必需；mode: zh_only 时禁止存在
+```
+
+```text
+packages/docs-tooling/src/
+├── cloud-docs/
+│   ├── core/                               # page.yaml 校验、projectCurrentNext 轻量双路投影、zdoc 站内路由/锚点索引校验、assets/guides/ 图片提取、迁前迁后 diff
+│   ├── adapters/                           # 调 @zilliz/mdtomd、shared-docs/core/site、shared-docs/core/merge、沿用 sharedImageUploader
+│   └── commands/                           # check / build / import-feishu
+├── localized-docs/                         # 扩展：读取 config/guides/zh-CN/、publish/BYOC 过滤、adapters/en-reader 兼容 cloud-pages/、mode: zh_only、bilingual_sync、OSS 图片提取与上传重写
+└── lark/                                   # 过渡期：sharedPageRouting 识别 git:cloud-docs（按 page_url 绑定、防双源重名）、WP14 守卫扩展
+```
+
+**`CD-WP0` 前置迁移与历史凭据兼容规则**：
+- **明确搬迁边界**：仅把共用资产 `shared-docs/guides/{Variables.json,product-names.yaml}` 迁入 `config/guides/en/`、把 `localized-docs/zh-CN/guides/Variables.json` 迁入 `config/guides/zh-CN/`（`fragments/` 为按需创建的空位目录）；**上游共源专属的 `source.yaml`、`links.yaml`、`presentation/cloud-sdk-tabs.yaml` 留守 `shared-docs/guides/`**；SDK Reference 的 `shared-docs/{node,rust}/Variables.json` 属不同手册，维持独立。
+- 更新 `shared-docs`（`update-inputs.ts`、`promotion.ts`、`batch-collection-contract.ts`、`sharedPageRenderIdentity.js`）与 `localized-docs`（`fs-reader.ts`、`fetch-build.ts`、`routing.ts`、`receipt.ts`）读取新路径。
+- **向下兼容**：恢复、校验器与 `scripts/docs-workflow/guides-shared-regeneration.js` 读取旧 `dev` 历史 receipt 中的 `inputs.zdoc.files` 清单时，允许旧路径映射到 `config/guides/{en,zh-CN}/...`（避免历史保留产物回放失效）；新生成的 receipt 一律记录规范路径 `config/guides/{en,zh-CN}/...`。
+
+---
+
+## 2. 数据契约
+
+### 2.1 `cloud-docs/guides/pages/<page-id>/page.yaml`
+
+完全对齐 `shared-docs/core/config.ts` 既有方言（`page_id` 即目录名、页面标题取自 `source.md` H1，不重复手填 `slug`/`title`；`metadata.beta` 沿用现有字符串枚举；禁止写入 `feishu_record_id`）。**`page.yaml` 只负责页面编译属性，不写侧边栏顺序，也不写整页级 `channel`/`feature`/`retired_by`**（整页可见性在过渡期归飞书表格，在 Phase 3 起统一归 `toc/`）：
+
+```yaml
+schema_version: 1
+publish:
+  - manual: guides                          # 对应产品过滤目标 zilliz.saas
+    path: tutorials/management/access-control/privilege-reference/platform-privileges
+  - manual: guides-byoc                     # 对应产品过滤目标 zilliz.paas（仅双手册页填写）
+    path: tutorials/management/access-control/privilege-reference/platform-privileges
+metadata:
+  beta: "FALSE"                             # 可选：沿用 zdoc 既有 beta 标签枚举（无标签省略或填 "FALSE"）
+legacy_feishu:                              # 仅存量迁移页保留，Phase 3 彻底退役后清理
+  doc_token: "doxcnXXXXXXXX"
+  migrated_from_dev_sha: "084d70306..."
+```
+
+- **`publish[].path` 变更保护**：`packages/docs-tooling/src/translation/targets.ts` 将日文 `ja-JP` 译文绑定到 `content/en/{guides,byoc}/<path>.md` 的相对路径。修改既有页面的 `publish[].path` 虽然不改变扁平 URL（`/docs/<page-id>`），仍会导致日文映射错位与整篇重译，因此 `cloud-docs-validate` 在 PR 检测到已有页面的 `publish[].path` 变更时须输出强告警并要求专项确认（同步核对日文路径）。
+- **`custom_edit_url`**：参照 `localized-docs/adapters/handoff/fetch-build.ts` 模式，英文 `cloud-docs` 产物 front matter 的 `custom_edit_url` 统一指向 `https://github.com/zilliztech/zdoc/edit/master/cloud-docs/guides/pages/<page-id>/source.md`。
+
+### 2.2 `localized-docs/zh-CN/guides/pages/<page-id>/page.yaml` 扩展（补齐 Phase 3 单一真相源）
+
+保留 `schema_version: 1` 与既有字段向后兼容（不破坏已有 Phase 1 配置），并补齐 Phase 3 退役飞书所需的编译元数据：
+
+1. **`publish` 与 `metadata.beta`（同构对齐 `cloud-docs`）**：声明中文页输出手册（`guides` / `guides-byoc`）与输出路径及 `beta` 标签（Phase 2 过渡期对存量 Phase 1 中文页可选，在 Phase 3 `toc export-feishu` 前由迁移脚本全量补齐），使 Phase 3 `toc/` 可以零双写直接继承 `page.yaml`；同步放开 `localized-docs/core/handoff/receipt.ts` 与 `adapters/handoff/fetch-build.ts` 对 `content/zh-CN/byoc/` 输出路径的限制（取代现网依赖飞书 Base 与 `localizedPageBundle.js` 机械改写 front matter 的做法）。
+2. **`mode` 新增 `zh_only`**：枚举扩展为 `incremental | manual | paused | zh_only`。
+3. **`en_source` 扩展支持 `cloud_page` 与 `guides-byoc`**：当 `mode !== 'zh_only'` 时必填，`shared_page` 与 `cloud_page` 二选一互斥；`en_source.manual` 默认为 `'guides'`（可省略，兼容已有显式填写 `manual: guides`），同时放开允许 `'guides-byoc'` 以支持仅发往 BYOC 的英文页面；`mode === 'zh_only'` 时**禁止填写 `en_source`**。
+4. **新增可选布尔 `bilingual_sync`**：默认省略即 `false`（中英文各自独立发版），仅双语卡点同发页显式写 `bilingual_sync: true`。代码层继续向后兼容读取既有 `sync_policy: independent | bilingual_sync`；若两者同时出现且语义冲突，报 `CONFIG_FIELD_INVALID`。
+
+典型配置示例：
+
+```yaml
+# 1) Cloud-only 英译中常规页（同目录存放 source.md 与 .baseline.json）
+schema_version: 1
+mode: incremental
+en_source:
+  manual: guides                            # 可选，默认 guides；BYOC 专属页填 guides-byoc
+  cloud_page: billing-overview
+publish:
+  - manual: guides
+    path: tutorials/management/billing/billing-overview
+  - manual: guides-byoc
+    path: tutorials/management/billing/billing-overview
+
+# 2) 中国站原生独有页（同目录存放中文正文 source.md，禁止 en_source 与 .baseline.json）
+schema_version: 1
+mode: zh_only
+publish:
+  - manual: guides
+    path: tutorials/management/billing/aliyun-marketplace
+```
+
+完整行为矩阵：
+
+| `mode` | `en_source` 约束 | 英文输入来源（`adapters/en-reader.ts`） | `.baseline.json` | 08:00 翻译调度 |
+|---|---|---|---|---|
+| `incremental` | 必填：`shared_page` 或 `cloud_page` 二选一 | 按 `en_source.manual` 读 `shared-pages/` 或 `cloud-pages/` 凭据的 `outputs[<manual>]` | 必需 | 扫描英文变化并按段增量起草 PR |
+| `manual` | 必填：`shared_page` 或 `cloud_page` 二选一 | 同上 | 必需 | 跳过自动改稿；按 `notify_on_en_change` 提醒英文变动 |
+| `paused` | 必填：`shared_page` 或 `cloud_page` 二选一（须填 `pause_reason`） | 同上 | 必需 | 跳过调度直至解除暂停 |
+| `zh_only` | **禁止存在** | 无 | **禁止存在** | 自动跳过；人工 PR 维护 + `localized-docs-validate` 校验 |
+
+> **实现要点**：`packages/docs-tooling/src/localized-docs/adapters/en-reader.ts` 当前硬编码调用 `sharedReceiptPath`（`generated/en/manifests/shared-pages/guides/<page>.json`，`provenanceMode: 'shared-receipt'`）；`CD-WP4` 须扩展该适配器新增 `provenanceMode: 'cloud-receipt'`，按 `en_source.manual`（`guides` / `guides-byoc`）读取 `cloud-pages/guides/<cloud_page>.json` 中对应的 `outputs[<manual>]`，保持上游消费接口完全同构。
+
+### 2.3 发布凭据（`dev:generated/en/manifests/cloud-pages/guides/<page-id>.json`）
+
+与 `shared-pages/` 对称，供发布保护、缓存失效判定、无产物恢复与中文 `adapters/en-reader.ts` 消费：
+
+```json
+{
+  "schema_version": 1,
+  "page_id": "platform-privileges",
+  "master_sha": "abc123...",
+  "source_sha256": "45ef...7890",
+  "shared_config_sha256": "1122...3344",
+  "outputs": {
+    "guides": {
+      "output_path": "content/en/guides/tutorials/management/access-control/privilege-reference/platform-privileges.md",
+      "file_sha256": "aa11...bb22",
+      "channels": { "current_sha256": "cc33...dd44", "next_sha256": "ee55...ff66" }
+    },
+    "guides-byoc": {
+      "output_path": "content/en/byoc/tutorials/management/access-control/privilege-reference/platform-privileges.md",
+      "file_sha256": "7788...9900",
+      "channels": { "current_sha256": "1234...5678", "next_sha256": "9abc...def0" }
+    }
+  },
+  "legacy_feishu_doc_token": "doxcnXXXXXXXX"
+}
+```
+
+---
+
+## 3. 双手册产品过滤、双通道投影编译与站内校验链
+
+### 3.1 复用既有产品过滤与壳子校验（零新造标签）
+
+通用产品名与链接差异优先使用 `config/guides/<site>/Variables.json`（`{{var.*}}`）；段落级 SaaS/BYOC 差异**直接复用 `packages/docs-tooling/src/shared-docs/core/transforms/filter.ts` 已实现的产品过滤语法**（`guides` → `zilliz.saas`，`guides-byoc` → `zilliz.paas`），并同步接入中文 `localized-docs/core/assemble.ts`（取代旧机械后缀改写）：
+
+- 仅支持 `zdoc` 既有的独立行标签 `<include target="saas|paas">` 与 `<exclude target="saas|paas">`；代码块内行级差异同步复用既有 `codeVariantFilter.js`（`# include-next-line saas|paas`）。
+- `cloud-docs` 与 `localized-docs` 均将 `source.md` 全部行标记为 Cloud-authored（非上游 `source` 行），使 `filterContent` 直接生效，未闭合/错配标签继续复用错误码 `TRANSFORM_CONTENT_MARKUP`。
+- `cloud-docs` 的 `source.md` 复用 `localized-docs/core/assemble.ts` 的 `validateSourceShell` 最小壳子规则（仅允许可选作者 front matter `title` / `description` / `keywords`，禁止机器导航键与手写 `import`，组件导入复用 `shared-docs/core/site/components.ts` 自动注入）。
+- **Phase 2 过渡期待发差异**：直接沿用既有的 `<NextChannel action="include|exclude">` 及代码块通道指令（复用 `validateChannelTags` 校验），但编译期须先拆双通道再跑 `site`/`links`（见 §3.2），避免单路重复标题锚点冲突。
+
+### 3.2 双通道投影编译顺序（解决标题锚点去重并无缝衔接 Phase 4）
+
+> **为什么 Phase 2 就必须先拆双通道再合并？** 核对 `shared-docs/core/site/index.ts` 可知，站点适配用单篇共享的 `used = new Set<string>()` 生成标题锚点；若在未拆通道的单路文本上保留 `<NextChannel>` 运行 `site`/`links`，新旧两段同名标题（如 `## Prerequisites`）会把第二处错误改名为 `{#prerequisites-1}` 并导致锚点校验误报。
+
+因此，从 Phase 2 `CD-WP1` 起即采用与 Phase 4 完全同构的双路编译流水线：
+
+1. **前置校验**：校验 `page.yaml`、`validateSourceShell` 与 `validateChannelTags`。
+2. **轻量双路投影（`projectCurrentNext`）**：将 `source.md` 中的 `<NextChannel>` 与 `# current/next-channel-*` 代码指令投影为纯净的 `current_raw.md` 与 `next_raw.md`（**到 Phase 4 时仅需将此一步替换为 `features/project.ts`，下游全链路零重构**）。
+3. **分手册 × 分通道独立编译**：对 `page.yaml` `publish` 中的每个目标手册（`guides` → `zilliz.saas`、`guides-byoc` → `zilliz.paas`）及每个通道（`current` / `next`）：
+   - 执行 `filter.ts` + `codeVariantFilter.js`；
+   - 调用 `@zilliz/mdtomd` 展开 `config/guides/en/` 的变量与片段；
+   - 执行 `shared-docs/core/site` 站点适配、`product-names` 产品名检查，以及 **`zdoc` 站内路由/锚点与 `assets/guides/` 图片提取校验**（见 §3.3）。
+4. **两版合并与凭据输出**：对每个目标手册调用既有 `shared-docs/core/merge` 对齐 `current` 与 `next` 产出标准 `<NextChannel>` MDX（注入 `custom_edit_url`），计算 `current_sha256` / `next_sha256` 并写出 `cloud-pages/<page-id>.json`。
+
+### 3.3 `zdoc` 站内互链与 `assets/guides/` 图片提取器（明确复用边界）
+
+核对 `shared-docs` 源码可知：`links/map.ts` 只接受 `milvus-docs` 风格的 `.md` 链接（会将 Cloud 现网无后缀相对链接 `./cluster-privileges` 报 `LINK_UNKNOWN_FORM`、将 `/docs/...` 报 `LINK_ROOT_PATH`），且 `adapters/links-input.ts` 只读取外部 `milvus-docs` Git commit，无法读取本仓 `assets/guides/`。因此明确复用与新建边界：
+
+- **复用**：仅复用 `shared-docs/core/links/references.ts`（AST 链接与图片引用采集）和 `shared-docs/core/links/anchors.ts`（标题锚点提取）。
+- **新建 `zdoc` 站内互链/锚点校验器**：支持校验规范站内相对路由（如 `./cluster-privileges`、`/docs/...`）及其 `#anchor`，对照全站已发布页与锚点索引校验零断链。
+- **新建统一 `assets/guides/` 图片提取与重写器**：
+  - 源码中引用新增/替换图片一律使用仓库根相对规范路径 **`assets/guides/...`**（不强制子目录，禁止脆弱的多层 `../../../../`）；
+  - 安全读取本仓字节、计算 SHA-256，并在编译期按站点分别重写为最终图床 URL：英文接入 `sharedImageUploader.js`（AWS S3 `shared/<sha256>.<ext>`），中文接入新建的阿里云 OSS 上传与 URL 重写器（复用 `packages/docs-tooling/providers/aliyun-oss-validator.mjs` 与 `OSS_*` / `ZH_CN_IMAGE_BED_URL` 契约，补齐现网 `localized-docs` `images` 为空的缺口）。
+
+---
+
+## 4. 存量导出 CLI、双图床策略与过渡期混源路由
+
+### 4.1 飞书存量导出 CLI（`cloud-docs import-feishu`）
+
+直接读取 `origin/dev` 已认证快照（`guides-uat-last-success.json`）与现网 `content/en/{guides,byoc}/` MDX：
+1. **剥壳还原**：剥离发布态导航 front matter 与自动组件 `import`，输出纯净 `source.md` 与对齐 `shared-docs` 方言的 `page.yaml`（记录 `publish` 与原 `doc_token`）；现网由 `larkDocWriter.js` 按 H2 自动拆分的 `faqs` 在导出时直接拆为多篇独立 `page-id` 页面。
+2. **SaaS / BYOC 自动比对**：逐段比对双目标页面的现网 MDX；仅产品名/变量不同的自动归一化为 `{{var.*}}`，存在实质段落差异的自动包裹 `<include target="saas">` / `<include target="paas">` 候选并在导入报告标红交人工复核，禁止静默以 SaaS 覆盖 BYOC。
+3. **飞书互链自动改写**：依据快照 `doc_token → slug` 映射表，批量将正文残留的 `feishu.cn` 链接改写为规范站内链接；无法解析的链接显式阻塞（`IMPORT_UNRESOLVED_FEISHU_LINK`），不生成断链。
+4. **存量 `<NextChannel>` 原样保留**：Phase 2 迁入期原样保留既有 `<NextChannel>` 并经双通道投影校验，确保迁前迁后 0 漂移且不强行绑定 Phase 4 改造。
+5. **存量图片零搬迁 + 统一图库 `assets/guides/` 双图床条件上传**：
+   - **历史存量图**：英文与中文现网稳定图床 URL 保持原样并记录校验清单，不做批量重搬。
+   - **统一图库与命名**：新增或替换的 Guides 源码图片统一放入顶层 `assets/guides/`（不强制建子目录，递归解析）。中英共用流程图/架构图只存 1 份，中英文 `source.md` 统一写 `assets/guides/...`；中文 UI 截图需要本地化替换时，同目录加 `.zh-CN` 后缀区分（如 `billing.png` 与 `billing.zh-CN.png`）。
+   - **英文 S3 / 中文 OSS 自动条件上传**：编译时按 §3.3 分别完成 AWS S3（`shared/<sha256>.<ext>`）与阿里云 OSS 条件上传、SHA-256 回读校验与 URL 重写。
+6. **零回归 Diff 门禁**：每个迁移 PR 自动比对 `cloud-docs build` 产出与 `origin/dev` 现网 MDX（正文文本、标题锚点集合、`<NextChannel>` 边界、SaaS/BYOC 双输出、图片 URL），确认 0 意外漂移才允许合入。
+
+### 4.2 过渡期混源路由（按 `page_url` 绑定、防双源重名）与 WP14 守卫
+
+在 Phase 3 退役飞书多维表格之前：
+- 扩展 `packages/docs-tooling/src/lark/sharedPageRouting.js` 识别指向 `master/cloud-docs/guides/pages/<page-id>` 的 `Docs` URL 为 `kind: 'cloud-page'`；同时对 `cloud-docs` 采用与中文 `localizedPageRouting.js` 一致的 **`page_url` 身份绑定**（不再绑定易漂移的飞书 `record_id`）；
+- 若某 `page_url` / `slug` 同时命中 Git `cloud-docs` 与未切流的飞书记录，路由层 fail-closed 阻断（`CLOUD_FEISHU_DUPLICATE`），杜绝静默双源并存；
+- `generated/en/manifests/cloud-pages/guides/active.json` 保留原 `feishu_doc_token` 与锚点映射，确保尚未迁移的飞书页指向已迁移页不断链；
+- 将 WP14 飞书所有权守卫同步扩展覆盖 `cloud-page`，拦截切换后飞书旧稿误改或误删。
+
+---
+
+## 5. 异常矩阵与错误码
+
+| 错误码 | 触发环节 | 说明与处理方式 |
+|---|---|---|
+| `SOURCE_SHELL_FORBIDDEN` | PR 校验 / 构建 | 复用既有错误码：`source.md` 包含机器导航 front matter 或手写 `import` |
+| `TRANSFORM_CONTENT_MARKUP` | PR 校验 / 构建 | 复用既有错误码：`<include>` / `<exclude>` 标签未闭合、错配或目标写法不合法 |
+| `CHANNEL_TAG_INVALID` | PR 校验 / 构建 | 复用既有通道标签校验：过渡期 `<NextChannel>` 未闭合、属性非法或非法嵌套 |
+| `CLOUD_ASSET_PATH_INVALID` | PR 校验 / 构建 | 本地图片未按规范使用 `assets/guides/...` 路径或对应文件不存在 |
+| `ZH_ONLY_PAGE_HAS_BASELINE` | 中文 PR 校验 | `mode: zh_only` 的中文原生页非法存在 `.baseline.json` |
+| `CONFIG_FIELD_INVALID` | EN / ZH PR 校验 | 复用既有错误码：`mode: zh_only` 非法填写 `en_source`、`en_source` 同时填 `shared_page` 与 `cloud_page`，或 `bilingual_sync` 与旧 `sync_policy` 语义冲突 |
+| `CLOUD_FEISHU_DUPLICATE` | Fetch 混源路由 | 同 `page_url` / `slug` 同时存在 Git `cloud-docs` 与飞书源记录，fail-closed 阻断 |
+| `IMPORT_UNRESOLVED_FEISHU_LINK` | 存量导出 CLI | 飞书正文存在无法映射到已知 `slug` 的内部 `feishu.cn` 链接，需人工指定目标后重跑 |
+| `PUBLISH_IMAGE_UPLOAD_FAILED` | 发布上传 | 英文 S3 或中文 OSS 新增图片条件上传 / SHA-256 回读校验失败，阻断本次发布并保留 `dev` 基线 |
+| `SHARED_CONFIG_LEGACY_DRIFT` | `CD-WP0` 校验 | 历史路径与 `config/guides/` 出现重复定义导致冲突，仅允许保留 `config/guides/` 唯一源 |
+
+---
+
+## 6. 试点通过条件明细
+
+| 试点场景 | 通过条件 |
+|---|---|
+| **1. `CD-WP0` 手册共享资产收口** | `config/guides/{en,zh-CN}/` 上线后，既有共源英文与中文页在只读 Fetch 中 0 漂移，旧 `dev` 历史凭据与 `guides-shared-regeneration.js` 可正常回放恢复 |
+| **2. 普通双手册页与含 `<NextChannel>` 同名标题页迁入** | 迁前/迁后 SaaS 与 BYOC 正文、标题锚点（双通道各自无 `{#...-1}` 误重名）、`custom_edit_url`、图片 URL 0 意外漂移 |
+| **3. 存在实质 SaaS/BYOC 差异与无后缀相对链接页面** | 导入 CLI 自动识别差异并生成 `<include target="saas\|paas">` 候选；`zdoc` 站内互链校验器正确放行规范相对链接与 `/docs/...` 并精准拦截断链 |
+| **4. 飞书互链改写与 `faqs` 拆页导出** | 已知 `doc_token` 自动改写为规范站内链接；不可解析链接报 `IMPORT_UNRESOLVED_FEISHU_LINK`；`faqs` 拆为独立 `page-id` 页面零漂移 |
+| **5. 中文 `en_source.cloud_page`、BYOC 输出与增量翻译** | 英文 Cloud-only 页面写入 `dev` 后，`adapters/en-reader.ts` 按 `manual` 正确读取 `cloud-pages/` 凭据，08:00 调度按段生成滚动 PR；中文支持 `publish` 与 `content/zh-CN/byoc/` 输出，旧 `sync_policy` 兼容无回归 |
+| **6. 中文 `mode: zh_only` 原生页与 `assets/guides/` OSS 换图** | 原生中文页（如 `aliyun-marketplace`）无 `en_source`/`.baseline.json` 通过校验；`assets/guides/` 共用图与 `.zh-CN` 截图经提取器与 OSS 适配器完成上传与 URL 重写，08:00 调度自动跳过 |
+| **7. 真实保留产物隔离回放、双源冲突拦截与 WP14 守卫** | 隔离 bare remote 回放覆盖冷热缓存、`page_url` 混源路由、`CLOUD_FEISHU_DUPLICATE` 阻断、旧飞书互链解析、切流回退与飞书侧误改拦截全绿 |

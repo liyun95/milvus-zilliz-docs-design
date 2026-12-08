@@ -2,7 +2,7 @@
 
 本目录面向 [zdoc](https://github.com/zilliztech/zdoc) 与 [md2md](https://github.com/zilliztech/md2md) 的维护者，定义 Phase 1 的工具怎样实现。要交付什么行为、作者怎么写，以[Phase 1 产品需求](../prd/shared-guides.md)为准；本目录的设计必须满足它，两处不一致时先改本目录。为什么改见[方案总览](../prd/shared-guides-proposal.md)；实施顺序、验收与各项状态见[Phase 1 实施计划第 6.1 节](../implementation/phase-1.md#61-待确认的接口)。
 
-**状态（2026-12-07）**：英文共享文档设计（`01`–`09`）与中文 Guides 翻译管线设计（`11`）均已在 `zilliztech/zdoc` 完成生产实现并上线运行；`10-sdk-reference.md` 处于演进中。日常工程运维、Fetch 发布、恢复与排障请以 [`zilliztech/zdoc` `README.md`](https://github.com/zilliztech/zdoc/blob/master/README.md) 与 `runbook/` 为准；面向文档维护者的操作手册见[文档维护指南](../guides/README.md)。术语见[术语表](../glossary.md)。
+**状态（2026-12-08）**：英文共享文档设计（`01`–`09`）与中文 Guides 翻译管线设计（`11`）均已在 `zilliztech/zdoc` 完成生产实现并上线运行；Phase 2–4 技术设计（`12`–`14`）已完成跨阶段源码核验与方案对齐；`10-sdk-reference.md` 处于演进中。日常工程运维、Fetch 发布、恢复与排障请以 [`zilliztech/zdoc` `README.md`](https://github.com/zilliztech/zdoc/blob/master/README.md) 与 `runbook/` 为准；面向文档维护者的操作手册见[文档维护指南](../guides/README.md)。术语见[术语表](../glossary.md)。
 
 ## 架构总览
 
@@ -95,7 +95,10 @@ packages/docs-tooling/src/lark/                                # 认得 Docs 指
 | 08 | [工作流与权限](./08-workflows-and-permissions.md) | 各工作流的触发、身份、权限与失败通知 | 场景 3、7、8、9、10 | Phase 1a 起 |
 | 09 | [错误目录](./09-error-catalog.md) | 统一的错误码、提示与应改的文件 | 各场景的“出错时” | Phase 1a 起 |
 | 10 | [SDK Reference：从 web-content 生成（Rust 试点）](./10-sdk-reference.md) | 手册配置、整本手册的生成与 lock、Cloud 差异、接入 Fetch 与上线；草稿，待与文档负责人确认 | [SDK Reference 产品需求](../prd/sdk-reference.md)（草稿） | 待定 |
-| 11 | [中文 Guides 翻译与发布](./11-zh-cn-translation-pipeline.md) | 人审门禁、英文基线、增量翻译、通道提升与逐页切流 | 中文 Guides 迁移与维护 | 试点设计 |
+| 11 | [中文 Guides 翻译与发布](./11-zh-cn-translation-pipeline.md) | 人审门禁、英文基线、增量翻译、通道提升、逐页切流与分支/源形态评审问答 | [中文 Guides 翻译方案](../prd/zh-cn-guides.md) | Phase 1 收口 |
+| 12 | [Cloud-only 文档源码、共享资产收口与全量迁移](./12-cloud-only-guides.md) | `config/guides/{en,zh-CN}/` 前置收口、`cloud-docs/`、复用 `<include>/<exclude>` 双手册过滤、`localized-docs`（`cloud_page`/`zh_only` + OSS 上传）与存量导入切流 | [Phase 2 产品需求](../prd/cloud-only-guides.md) | Phase 2（已对齐） |
+| 13 | [Git 目录（`toc/`）、飞书退役与纯 Git 发布](./13-git-toc-and-pure-git-fetch.md) | `toc/{en,zh-CN}/guides/` Schema、历史补丁收编、Shadow Mode 比对、纯 Git 增量自动发布与 `master→dev` 融合、异常矩阵与 6 类验收 | [Phase 3 产品需求](../prd/git-toc-and-feishu-retirement.md) | Phase 3（已对齐） |
+| 14 | [按特性发布（Feature-based Release）](./14-feature-based-release.md) | `releases/features/<id>.yaml`、唯一 `<Feature>` 标签（含表格整行替换）、`toc/` 整页联动、Hotfix 哈希检测、清理 CLI、中文联动与 6 类验收 | [Phase 4 产品需求](../prd/feature-based-release.md) | Phase 4（已对齐） |
 
 ## 每篇的结构
 

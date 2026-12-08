@@ -1,0 +1,73 @@
+# Phase 2–4 工程实施计划与工作包拆解
+
+**状态**：核心架构与治理决策已对齐（2026-12-08） · **产品需求**：[Phase 2 PRD](../prd/cloud-only-guides.md) / [Phase 3 PRD](../prd/git-toc-and-feishu-retirement.md) / [Phase 4 PRD](../prd/feature-based-release.md) · **技术契约**：[技术设计 12](../design/12-cloud-only-guides.md) / [技术设计 13](../design/13-git-toc-and-pure-git-fetch.md) / [技术设计 14](../design/14-feature-based-release.md)
+
+沿用 Phase 1 与中文 Guides 已验证的 **Controller（拆包、接口锁定与审阅）+ 并行 Worker + 一卡一 PR** 协作模式；每张 PR 须满足 `pnpm test:for-change` 零矩阵缺口、分支保护检查全绿与真实保留产物隔离回放验收。
+
+按**三段线性路线（路线甲）**分阶段交付，每阶段聚焦单一目标：先完成 Cloud-only 正文上 Git（Phase 2），再完成 `toc/` 目录上 Git 与飞书多维表格退役（Phase 3），最后在 100% 纯 Git 正文 + `toc/` 底座上一步到位交付完整版按特性发布（Phase 4，与 `shared-docs` 上游版本线保持清晰解耦）。
+
+> **与 Phase 1 收尾的协作边界**：剩余可共源页面的核查与扩面迁移作为 Phase 1 收尾在独立工作流推进，不阻塞 Phase 2 工程研发与 Wave 0–2（优先切流确定性 Cloud-only 池）；仅 Wave 3 最终收尾等待 Phase 1 共源清单锁定即可。
+
+---
+
+## 1. Phase 2：Cloud-only Guides 上 Git（7 个工程 WP，含前置共享资产收口）
+
+```text
+CD-WP0 (config/guides/{en,zh-CN}/ 手册级共享资产收口 + 旧凭据兼容)
+  │
+  ▼
+CD-WP1 (cloud-docs Schema + 复用 filter.ts / validateSourceShell / validateChannelTags + md2md 编译)
+  ├───────────────────────────────┬───────────────────────────────┐
+  ▼                               ▼                               ▼
+CD-WP2 (PR 校验门禁 +         CD-WP3 (Fetch 混源路由 +        CD-WP4 (localized-docs 扩展：
+ CODEOWNERS)                   page_url 绑定 + WP14 守卫)      cloud_page / zh_only + OSS 上传)
+  └───────────────────────────────┴───────────────┬───────────────┘
+                                                  ▼
+                                    CD-WP5 (飞书存量导出 + 零回归 Diff CLI)
+                                                  │
+                                                  ▼
+                                    CD-WP6 (真实保留产物隔离回放 + Wave 0 试点切流)
+                                                  │
+                                                  ▼
+                         Wave 1 → Wave 2（确定性 Cloud-only 池）→ Wave 3（全量收尾）
+```
+
+| 编号 | 名称 | 核心交付范围 | 依赖 | 验收重点 |
+|---|---|---|---|---|
+| **CD-WP0** | 手册级共享资产收口 | 新建 `config/guides/{en,zh-CN}/` 统一承载共用 `Variables.json`、英文 `product-names.yaml` 与按需 `fragments/`（上游专属 `source.yaml`/`links.yaml`/`cloud-sdk-tabs.yaml` 留守 `shared-docs/guides/`）；迁移读取路径并保持旧 `dev` 凭据与 `guides-shared-regeneration.js` 向下兼容 | 无 | `pnpm test:for-change` 全绿 + 只读 Fetch 验证既有共源 EN/ZH 零漂移 |
+| **CD-WP1** | `cloud-docs` 核心与双路编译 | `cloud-docs/guides/` Schema（对齐 `shared-docs` `publish`/`metadata` 方言、`publish[].path` 变更告警与 `custom_edit_url`）、统一顶层图库 `assets/guides/` 提取器（规范路径 `assets/guides/...`）、`zdoc` 站内互链/锚点校验器（仅复用 `references.ts`/`anchors.ts`）、`projectCurrentNext` 轻量双路投影 + `filter.ts` + `@zilliz/mdtomd` + `site` + `shared-docs/core/merge` 与 `check`/`build` CLI | CD-WP0 | 单源双手册产物、双通道无同名标题锚点冲突与 `cloud-pages/<id>.json` 凭据达标 |
+| **CD-WP2** | `cloud-docs` PR 门禁与权限 | `cloud-docs-validate.yml`（双手册/双通道检查、统一图库 `assets/guides/` 校验）、`master` 分支保护登记与 `CODEOWNERS`（`@zilliztech/techcomms`） | CD-WP1 | 必过检查拦截全部错误码，审批归属生效 |
+| **CD-WP3** | Fetch 混源路由与 WP14 守卫 | 扩展 `sharedPageRouting.js` 识别 `git:cloud-docs` 并升级按 `page_url` 绑定、增加双源重名 fail-closed 拦截（`CLOUD_FEISHU_DUPLICATE`）、`active.json` 旧飞书 token 桥接、WP14 防误改守卫覆盖 `cloud-page` | CD-WP1 | 混源渲染、重名阻断、历史互链解析与飞书误改拦截全通过 |
+| **CD-WP4** | `localized-docs` 扩展与中文 OSS 链 | 中文 `page.yaml` 补齐 `publish`/`metadata.beta`、`en_source.cloud_page`（`manual` 默认 `guides` 并放开 `guides-byoc`，扩展 `adapters/en-reader.ts`）、`mode: zh_only`、可选 `bilingual_sync`；`assemble.ts` 接入 `filter.ts` 并放开 `content/zh-CN/byoc/` 输出；新建面向 `assets/guides/` 的中文图片提取与阿里云 OSS 上传重写链（复用 `aliyun-oss-validator.mjs`） | CD-WP1 | 英译中自动起草、中文 BYOC 双手册、原生中文 PR 校验、旧配置兼容与 OSS 重写全通 |
+| **CD-WP5** | 飞书存量导出与等价 Diff CLI | `cloud-docs import-feishu`（快照剥壳、SaaS/BYOC 差异提取为 `<include target="saas\|paas">`、`faqs` 拆为独立页、飞书互链改写、原样保留存量 `<NextChannel>`、迁前迁后零回归 Diff） | CD-WP1 | 不可解析互链阻塞、大差异标红、0 漂移门禁生效 |
+| **CD-WP6** | 隔离回放与 Wave 0 试点 | 真实保留产物隔离 bare remote 回放；6–8 篇样本页（含复杂表格页与 1 篇 `zh_only`）通过 7 类试点场景并完成切流 | 全部前置 WP | 7 类试点验收全绿，发布证据闭环 |
+
+- **工程周期预估（并行模式）**：7 个 WP 约 **5–7 天**完成代码合入与 Wave 0 验收；随后进入 Wave 1–3 分波次迁移。
+
+---
+
+## 2. Phase 3：Git 目录（`toc/`）、飞书退役与纯 Git 自动发布（5 个工程 WP）
+
+> **并行提速策略**：`TOC-WP1` 与 `TOC-WP2`（导出 `toc/` + Shadow Mode）可在 Phase 2 Wave 2 期间**提前启动**，等全量正文迁完时 Shadow Diff 已连续多日归零，直接无等待进入切流。
+
+| 编号 | 名称 | 核心交付范围 | 依赖 | 退出门槛 |
+|---|---|---|---|---|
+| **TOC-WP1** | `toc/` Schema、校验与导出 CLI | `toc/{en,zh-CN}/guides/` Schema（4 类节点 + `saas`/`paas` 目标、继承 `page.yaml` 的 `publish`/`beta`、`section` 的稳定 `key`/`icon`/`collapsed`/`landing_page`、`releases.yaml` 独立侧边栏、`status: hidden`、`channel` + 收编英文 `sidebar-overrides/en/guides*.json`、`sidebarLables.json` 与中文 `guides-layout.ts`/`transformReleaseNotes`）、`toc-validate`、`toc export-feishu`（并补齐存量中文 `page.yaml` `publish`） | CD-WP1, CD-WP4 | EN/ZH 初始 `toc/` 导出完成，静态校验全绿 |
+| **TOC-WP2** | Shadow Mode 影子比对 | 在 Fetch 组装阶段接入旁路 `toc shadow-compare`，比对 6 项规范化产物（含 `releasesSidebar`、分类稳定 `key` 与 `ja-JP` 侧边栏标签映射校验） | TOC-WP1 | 连续 **3–5 天**真实生产 Fetch 的 **Shadow Diff = 0** |
+| **TOC-WP3** | 控制面权威切流、`shared-docs` 适配与 Bitable 冻结 | 切换 `GUIDES_TOC_SOURCE=git` + 1–2 周只读回退开关；将 `shared-docs/adapters/`（`build-page.ts`/`promotion.ts`/`batch-collection-contract.ts`）与 `shared-docs-promote-guides` 从飞书快照/`record_id` 切至 Git `toc/` + 凭据；只读预检 + 正式发布验收；冻结 EN/ZH Guides Bitable 为只读归档 | TOC-WP2 + 全量正文上 Git | 生产站点与 `shared-docs` Promotion 100% 由 Git `toc/` 驱动，Bitable 只读归档 |
+| **TOC-WP4** | 单一 `push: master` 分流与纯 Git 增量自动发布 | 收口唯一 `push: master` 路由入口（不与旧 `sync-master-tooling-to-dev.yml` 竞态）；按 `git diff` 依赖图增量编译 + 并发合批；同提交刷新 `localization-inputs.inventory.json` 并保留英文 Guides 检查点签名驱动 `ja-JP` 增量翻译；退役 `_render-guides-table.yml` 与 `fetch-guides-requested.yml` | TOC-WP3 | 典型文档 PR 写入 `dev` **≤ 10 分钟**；`check:localization-input-inventory`、`ja-JP` 派发与并发自愈全绿 |
+| **TOC-WP5** | 历史桥接与 Lark Guides 代码清理 | 全仓 0 残留 `feishu.cn` 互链验证；下线 `active.json` 飞书 token 桥接、Guides 飞书 API 凭证依赖、历史侧边栏补丁及 `lark/` Guides 专用代码；同步更新 `deploy/contracts/master-tooling-sync.json`（保留 SDK Reference Drive 最小路径） | TOC-WP4 | Guides 在**零飞书 API 凭证**下完成全站构建、隔离回放与生产发布 |
+
+---
+
+## 3. Phase 4：按特性发布（Feature-based Release，3 个轻量工程 WP）
+
+经过与 `shared-docs` 的彻底解耦（不改动 `shared-docs` 内核与 `lock.yaml` Promote 链），Phase 4 在完备的纯 Git 正文 + `toc/` 底座上一步到位交付段落级 + 整页级按特性发布：
+
+| 编号 | 名称 | 核心交付范围 | 依赖 | 退出门槛 |
+|---|---|---|---|---|
+| **FF-WP1** | Feature Flags 纯内核与 `cloud-docs`/`toc/` 接入 | `releases/features/<id>.yaml` Schema（必填 3 行 + 可选 `depends_on`/`sites`）、唯一 `<Feature>` 标签解析（含同表并发拦截）、以 `features/project.ts` 替换 Phase 2 `projectCurrentNext`、`toc/` 扩展 `feature`/`retired_by` 绑定（含观察期 `TOC_ORPHAN_PAGE` 豁免）、分级 `CODEOWNERS` 与发布依赖图纳入 `releases/features/` | TOC-WP4 | `platform-privileges` 表格整行替换、`toc/` 整页联动、冲突/同表/嵌套/外内序/倒序全拦 |
+| **FF-WP2** | Hotfix 检测、存量转换与一键清理 CLI | `hotfix.ts`（按 `section anchor + <Next> 相似度` 对比 `base`/`head` 哈希，覆盖所有未发 `<Next id="...">` 分支）；`features migrate-legacy-next` 存量零漂移转换并开启 `CLOUD_SOURCE_RAW_NEXT_CHANNEL_FORBIDDEN`；`features cleanup <id>` 折叠正文（含 `depends_on` 后继外层 ID 重绑定）、清理 `toc/` 与旧页 `ja-JP` 缓存、删除特性 YAML 与 100% 字节等价门禁 | FF-WP1 | Hotfix 不阻断急修；存量清零后禁原始 `<NextChannel>` 生效；清理 0 字节漂移 |
+| **FF-WP3** | 中文两类路径防噪音联动 | 守住设计 11 `dev` 英文单向消费边界：日常英译中复用 `handoff/promote.ts` 并增强 `diff.ts` 支持同页多特性（发 A 留 B）复用已有译文零重译；`zh_only` 与 `bilingual_sync` 页直接支持 `<Feature>` 投影并接入 `mergeMarkdown` 合并双路与 `cleanup-feature` 折叠 | FF-WP1 | 通道提升与清理 0 误触重译 PR；原生中文 `<Feature>` 双路合并全通；`shared-docs` 零回归 |
+
+- **工程周期预估（并行模式）**：3 个 WP 约 **3–4 天**完成交付与全生命周期闭环验收。

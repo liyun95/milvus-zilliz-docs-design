@@ -2,7 +2,7 @@
 
 Milvus × Zilliz Cloud 文档协作体系的**维护指南、产品方案与技术设计仓库**，供文档团队与工程团队共同使用和演进。
 
-目标是将共享与本地化文档逐步纳入 Git 流水线管理，减少跨产品重复维护与人工翻译搬运，让飞书逐步退居目录导航角色；Milvus 继续沿用既有发布流程。
+目标是将共享与本地化文档逐步纳入 Git 流水线管理，减少跨产品重复维护与人工翻译搬运，并逐步完成飞书多维表格退役与纯 Git 发布；Milvus 继续沿用既有发布流程。
 
 > **双仓分工**：本仓库维护**体系导航、文档维护者操作指南、产品方案（PRD）与技术设计**；工具侧的**线上运维、Fetch 发布、恢复与排障手册**随代码维护在 [`zilliztech/zdoc`](https://github.com/zilliztech/zdoc/blob/master/README.md)（`README.md` 与 `runbook/`）。
 
@@ -20,19 +20,22 @@ Milvus × Zilliz Cloud 文档协作体系的**维护指南、产品方案与技�
 
 ### 我是工具 / 工程维护者（架构与运维）
 
-- **[技术设计](docs/design/README.md)** — 系统架构、接口规则、双通道合并、归属守卫与中文翻译管线设计
+- **[技术设计](docs/design/README.md)** — 系统架构、接口规则、双通道合并、归属守卫、中文翻译管线与 Phase 2–4 技术设计
+- **[Phase 2–4 工程路线图](docs/implementation/phase-2-to-4-roadmap.md)** — Cloud-only 上 Git（7 WP）、Git `toc/` 与退役飞书（5 WP）及按特性发布（3 WP）的工作包拆解与依赖
 - **[zdoc 运维 Runbook](https://github.com/zilliztech/zdoc/blob/master/README.md)** — 生产 Fetch、Master→Dev 同步、恢复与回放操作（维护在 `zdoc` 仓库）
 - **[实施记录与验收基线](docs/implementation/README.md)** — Phase 1（WP0–WP15）与中文 Guides（ZH-WP0a–ZH-WP6b）交付地图与需求清单
 
 ---
 
-## 各工作线全景（2026-12-07）
+## 各工作线全景（2026-12-08）
 
 | 工作线 | 当前状态 | 面向维护者 | 方案与技术设计 |
 | --- | --- | --- | --- |
-| **英文 Shared Guides** | ✅ **工程结项，95 篇已上线**（存量同源页持续迁移中） | [英文共享页日常维护指南](docs/guides/en-shared-guides.md) | [Phase 1 PRD](docs/prd/shared-guides.md) · [技术设计 01–09](docs/design/README.md) |
-| **中文 Guides 翻译管线** | ✅ **工程结项，95 篇已上线**（工作日 08:00 自动巡检） | [中文 Guides 翻译审校指南](docs/guides/zh-guides-review.md) | [中文 Guides 方案](docs/prd/zh-cn-guides.md) · [技术设计 11](docs/design/11-zh-cn-translation-pipeline.md) |
-| **Cloud-Only 文档 Git 管理** | 📝 **需求设计中** | 待落地后补充指南 | 规划中（将沉淀至 `docs/prd/` 与 `docs/design/`） |
+| **英文 Shared Guides（Phase 1）** | ✅ **工程结项，95 篇已上线**（存量同源页持续迁移中） | [英文共享页日常维护指南](docs/guides/en-shared-guides.md) | [Phase 1 PRD](docs/prd/shared-guides.md) · [技术设计 01–09](docs/design/README.md) |
+| **中文 Guides 翻译管线（Phase 1）** | ✅ **工程结项，95 篇已上线**（工作日 08:00 自动巡检） | [中文 Guides 翻译审校指南](docs/guides/zh-guides-review.md) | [中文 Guides 方案](docs/prd/zh-cn-guides.md) · [技术设计 11](docs/design/11-zh-cn-translation-pipeline.md) |
+| **Cloud-only Guides 上 Git（Phase 2）** | 📋 **方案已对齐，待开发** | 待落地后补充指南 | [Phase 2 PRD](docs/prd/cloud-only-guides.md) · [技术设计 12](docs/design/12-cloud-only-guides.md) · [工程路线图](docs/implementation/phase-2-to-4-roadmap.md) |
+| **Git 目录（`toc/`）与飞书退役（Phase 3）** | 📋 **方案已对齐，待开发** | 待落地后补充指南 | [Phase 3 PRD](docs/prd/git-toc-and-feishu-retirement.md) · [技术设计 13](docs/design/13-git-toc-and-pure-git-fetch.md) |
+| **按特性发布（Phase 4）** | 📋 **方案已对齐，待开发** | 待落地后补充指南 | [Phase 4 PRD](docs/prd/feature-based-release.md) · [技术设计 14](docs/design/14-feature-based-release.md) |
 | **SDK Reference** | 🚧 **试点 / 演进中** | — | [SDK Reference PRD](docs/prd/sdk-reference.md) · [技术设计 10](docs/design/10-sdk-reference.md) |
 
 > 完整 PRD 目录见 [docs/prd/README.md](docs/prd/README.md)。
@@ -71,5 +74,5 @@ Milvus × Zilliz Cloud 文档协作体系的**维护指南、产品方案与技�
 - `docs/guides/`：面向文档维护者的日常操作指南（随新能力上线逐篇补充）。
 - `docs/prd/`：各工作线产品方案与需求文档。
 - `docs/design/`：面向工具维护者的技术设计与接口约定。
-- `docs/implementation/`：工作包拆解、任务卡、walkthrough 与需求覆盖清单（Phase 1 已结项归档）。
+- `docs/implementation/`：工作包拆解、任务卡、walkthrough 与需求覆盖清单（Phase 1 已结项归档；含 Phase 2–4 工程路线图）。
 - `examples/` & `research/`：早期设计原型样例与前期调研审计证据。
