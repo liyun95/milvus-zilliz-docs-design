@@ -33,19 +33,21 @@ Phase 1 已完成与 `milvus-docs` 共源文档的迁移以及对应的中文翻
 
 ```text
 zdoc (master)
+├── assets/guides/                  # [Phase 2 新增] Guides 统一源码图库（英文/中文/共用图放一处）
+│   ├── common/                     #   跨页共用流程图/架构图（中英直接引用同一文件）
+│   └── <page-id>/                  #   按页归档新增或替换截图（中文换 UI 图按文件名加 .zh-CN 后缀）
 ├── config/guides/                  # [Phase 2 新增] Guides 手册级唯一共享资产（每语种仅 1 份）
 │   ├── en/                         #   英文唯一 Variables.json、product-names.yaml、公共 fragments/（按需）
 │   └── zh-CN/                      #   中文唯一 Variables.json、公共 fragments/（按需）
 ├── shared-docs/guides/             # [Phase 1 已有 · Phase 2 迁出变量表] Milvus 共源英文配方（pages/、source.yaml、links.yaml）
 ├── cloud-docs/guides/              # [Phase 2 新增] Cloud-only 英文源稿
-│   ├── assets/                     #   新增或替换的源码图片（沿用 shared/ 图床前缀条件上传）
 │   └── pages/<page-id>/            #   按页隔离：page.yaml + source.md
 └── localized-docs/zh-CN/guides/    # [Phase 1 已有 · Phase 2 迁出变量表并扩展] 全部中文源稿（共源译文 + Cloud-only 译文 + 原生中文）
-    ├── assets/                     #   中文新增或替换的源码图片（条件上传至中文图床 OSS，按需）
     └── pages/<page-id>/            #   按页隔离：page.yaml + source.md（纯中文页 mode: zh_only，无 .baseline.json）
 ```
 
-基于这棵目录树，本期的目录调整遵循两条清晰边界：
+基于这棵目录树，本期的目录调整遵循三条清晰边界：
+- **图库统一收口**：全 Guides 新增或替换的源码图片统一存放在顶层 `assets/guides/`，不再拆分为中英文两套 `assets/` 子目录。英文流程图/架构图在仓库只存一份，中文页面可直接复用同一路径；仅中文界面截图需要本地化替换时，在同目录按文件名加 `.zh-CN` 后缀区分（如 `billing.png` 与 `billing.zh-CN.png`）。编译时英文链自动条件上传至 AWS S3（沿用 `shared/` 前缀），中文链自动条件上传至阿里云 OSS。
 - **公共资产上收**：把原本落在 `shared-docs/guides/` 的 `Variables.json`、`product-names.yaml` 与落在 `localized-docs/zh-CN/guides/` 的 `Variables.json` 统一提升至 `config/guides/{en,zh-CN}/`，供所有来源共用；`fragments/` 作为跨页公共片段目录按需创建。中文侧暂无独立的 `product-names.yaml`，继续复用现有翻译术语配置 `config/translation/zh-CN-common.json`，目录已预留演进位置。
 - **页面源稿按来源隔离**：`shared-docs/guides/pages/` 与 `localized-docs/zh-CN/guides/pages/` 原地不动，新增平级目录 `cloud-docs/guides/pages/` 专门存放 Cloud-only 英文源稿。每页的 `page.yaml` 只负责编译属性（发布手册、输出路径与 `beta` 标签），不承载侧边栏顺序或整页通道开关。
 
@@ -53,9 +55,9 @@ zdoc (master)
 
 | 目录 / 文件 | 谁来写 | 谁来审批 | 什么时候改 |
 |---|---|---|---|
+| `assets/guides/` | 文档工程师 | 文档团队 `CODEOWNERS` | 新增或换图时（存量图片保留现网 URL 不重搬；共用图只存 1 份，中文 UI 截图加 `.zh-CN` 后缀） |
 | `config/guides/{en,zh-CN}/` | 文档工程师 | 文档团队 `CODEOWNERS` | 新增公共变量、产品名放行项或跨页片段时（低频） |
 | `cloud-docs/guides/pages/<page-id>/` | 文档工程师 | 文档团队 `CODEOWNERS` | 日常新增或修订 Cloud-only 英文文档时 |
-| `cloud-docs/guides/assets/` 与中文 `assets/` | 文档工程师 | 文档团队 `CODEOWNERS` | 新增或换图时（存量图片保留现网 URL 不重搬；英文沿用 `shared/` S3 前缀，中文上传至阿里云 OSS） |
 | `localized-docs/zh-CN/guides/pages/<page-id>/`（英译中） | 08:00 翻译工具起草 / 文档工程师修订 | 文档团队 `CODEOWNERS` | 英文更新触发滚动 PR 时，或人工直接润色时 |
 | `localized-docs/zh-CN/guides/pages/<page-id>/`（15 篇原生中文） | 文档工程师 | 文档团队 `CODEOWNERS` | 日常维护中国站独有文档时（`mode: zh_only`，无英文基线、不触发自动翻译） |
 | `dev` 产物目录（`content/`、`generated/`） | 发布流水线自动生成 | CI 门禁自动校验 | 禁止人工手改；任何问题回到 `master` 对应源文件修改 |
@@ -64,7 +66,38 @@ zdoc (master)
 
 ## 3. 一篇 Cloud-only 文档怎么写
 
-文档工程师只需维护 1 份 `source.md`，无需分别为 SaaS 和 BYOC 复制两份文件：
+每篇 Cloud-only 页面由两个文件组成：**`page.yaml`（几行编译配置）+ `source.md`（唯一正文源稿）**，无需分别为 SaaS 和 BYOC 复制两份正文。
+
+### 3.1 页面配置 `page.yaml` 长什么样
+
+英文 Cloud-only 页面沿用 `shared-docs` 的配置风格，只需声明输出到哪几本手册及路径（标题写在 `source.md` 一级标题内，目录名即 `page_id`，无需重复手填）：
+
+```yaml
+# cloud-docs/guides/pages/billing-overview/page.yaml
+schema_version: 1
+publish:
+  - manual: guides
+    path: tutorials/management/billing/billing-overview
+  - manual: guides-byoc
+    path: tutorials/management/billing/billing-overview
+```
+
+中文页面配置同样只需 2 至 5 行，常规英译中页默认独立发版，纯中文独有页只需标 `mode: zh_only`：
+
+```yaml
+# 1) Cloud-only 英译中常规页：localized-docs/zh-CN/guides/pages/billing-overview/page.yaml
+schema_version: 1
+mode: incremental
+en_source:
+  manual: guides
+  cloud_page: billing-overview
+
+# 2) 15 篇中国站独有原生中文页：localized-docs/zh-CN/guides/pages/aliyun-marketplace/page.yaml
+schema_version: 1
+mode: zh_only
+```
+
+### 3.2 正文源稿 `source.md` 怎么写
 
 ![一篇 Cloud-only 源稿的组成与控制来源：左侧为作者维护的唯一源稿 source.md，包含通用正文与手册变量、以及按需编写的 SaaS 与 BYOC 局部条件块（include target="saas" 与 include target="paas"）；右侧分别对应 config/guides/en/Variables.json 统一替换、以及编译时自动分流生成两本手册。](../assets/cloud-only-page-anatomy.png)
 
@@ -74,7 +107,7 @@ zdoc (master)
 - **SaaS / BYOC 局部差异**：只有两本手册文案确实不同时，直接复用 `zdoc` 既有的 `<include target="saas">`、`<include target="paas">`（`paas` 对应 BYOC 手册）或 `<exclude>` 包裹对应段落，与 Phase 1 共源片段语法完全统一、不新造标签，编译时自动分流至 `guides` 与 `byoc` 两本手册。
 - **待发内容过渡方式**：Phase 2 专注完成全量正文迁仓，待发差异直接沿用既有的 `<NextChannel>`（复用现网校验器，零新语法学习负担）；待 Phase 3 完成 `toc/` 上 Git 与飞书退役后，在 [Phase 4：按特性发布](./feature-based-release.md) 统一升级为覆盖段落级与整页级的 `<Feature>` 开关。
 
-> 详细 `page.yaml` 字段、`<include>/<exclude>` 规则与 PR 校验见[技术设计 12 §2–§3](../design/12-cloud-only-guides.md#2-数据契约)。
+> 完整 `page.yaml` 字段枚举、`bilingual_sync` 开关、`<include>/<exclude>` 规则与 PR 校验见[技术设计 12 §2–§3](../design/12-cloud-only-guides.md#2-数据契约)。
 
 ---
 
@@ -95,7 +128,7 @@ Phase 2 复用 Phase 1 已验证的编译与翻译底座，关键在于让两路
 | 改造分类 | 涉及范围 |
 |---|---|
 | **沿用** | `shared-docs` 产品过滤（`<include>/<exclude>`）/站点适配/断链/产品名检查、既有 `<NextChannel>` 校验、英文 `shared/` S3 图片条件上传、`@zilliz/mdtomd`、08:00 中文增量翻译底座、Docusaurus 运行时、Nginx 屏蔽路由、同镜像部署及日文翻译链。 |
-| **新增** | `config/guides/{en,zh-CN}/` 手册级共享目录、`cloud-docs/guides/` 源码目录与编译/校验工作流（`cloud-docs-validate`）、中文源码图片 OSS 条件上传适配器、飞书存量自动导出与零回归 Diff CLI。 |
+| **新增** | `assets/guides/` 统一源码图库、`config/guides/{en,zh-CN}/` 手册级共享目录、`cloud-docs/guides/` 源码目录与编译/校验工作流（`cloud-docs-validate`）、中文图片 OSS 条件上传适配器、飞书存量自动导出与零回归 Diff CLI。 |
 | **扩展** | 前置小重构将 `shared-docs` 与 `localized-docs` 的变量/规则路径收口至 `config/guides/`（兼容旧历史凭据）；`localized-docs` 扩展支持 `en_source.cloud_page`、`mode: zh_only` 及可选 `bilingual_sync`；过渡期英文 `cloud-docs` 路由升级为按 `page_url` 绑定并扩展飞书防误改守卫。 |
 | **不动** | 不搬迁 `shared-docs/guides/pages/` 与 `localized-docs/zh-CN/guides/pages/` 页面目录；不改 `milvus-docs`、`md2md` 本体、外部 Jenkins 接口及 SDK Reference 既有流程。 |
 

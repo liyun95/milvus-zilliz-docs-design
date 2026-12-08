@@ -48,9 +48,10 @@ zdoc (master)
         └── ...                     # 共 8 个分区文件
 ```
 
-为了彻底消灭 `page.yaml` 与 `toc/` 之间的重复字段与漂移风险，两者严格遵守单一真相源分工：
-- **`page.yaml` 只管“页面怎么编译”**：`publish`（发布手册与输出路径）和 `metadata.beta` 仅写在页面 `page.yaml` 中。因为对外网址扁平（`slug: /<page-id>`）且侧边栏通过 `docId` 引用，在 `toc/` 中调整侧边栏分组或顺序**无需挪动文件，也不影响 URL 或日文翻译路径追踪**。
-- **`toc/` 只管“摆在哪 + 整页发不发”**：负责分区顺序、层级嵌套、`sidebar_label`、`ref` 锚点引用、`link` 外链，以及整页通道（`channel: current | next | retire-in-next`）与隐藏态（`status: hidden`，暂不产出路由；不沿用飞书旧字段 `draft`，避免与飞书历史中“`draft` 即发布”的语义混淆）。`canonical` 节点默认继承 `page.yaml` 的发布手册，不在 `toc/` 重复手写 `beta`；仅需收窄单手册入口时才选填 `targets: [saas]` 或 `[paas]`（CI 校验须为 `page.yaml` 子集）。
+为了彻底消灭 `page.yaml` 与 `toc/` 之间的重复字段与漂移风险，并保证模块重命名安全无痛，`toc/` 遵循三条清晰规则：
+- **一级分区 vs 二级及以下子模块**：`index.yaml` 只控制**一级分区**的顺序、显示名称（`label`）及对应的子文件名（`file`）；**二级、三级乃至更深层模块**全部写在对应分区 YAML 文件内部的 `type: section` 嵌套结构中，与文件名无关。
+- **一级模块改名与文件重命名零风险**：若一级模块改名（如将 `Development` 改为 `Build & Query`），仅改名称只需修改 `index.yaml` 中的 `label`；若同时想把 `development.yaml` 重命名为 `build-and-query.yaml`，在同一 PR 同步改文件名与 `index.yaml` 的 `file:` 即可。因为 `toc/` 文件名只用于源码分文件组织，**既不影响网站 URL（URL 扁平为 `/docs/<page-id>`），也不影响磁盘上的 `.md` 文件路径**；`toc-validate` 会校验 `index.yaml` 与目录下 YAML 文件严格一一对应，修改英文侧边栏 `label` 时也会自动提醒核对 `ja-JP-sidebar-labels.json`。
+- **与 `page.yaml` 单一真相源分工**：`page.yaml` 只管编译属性（`publish` 与 `metadata.beta`）；`toc/` 只管导航结构、整页通道（`channel: current | next | retire-in-next`）与隐藏态（`status: hidden`，不沿用飞书旧字段 `draft`）。`canonical` 节点默认继承 `page.yaml` 的发布手册，不在 `toc/` 重复手写 `beta`；仅需收窄单手册入口时才选填 `targets: [saas]` 或 `[paas]`（CI 校验须为 `page.yaml` 子集）。调整侧边栏分组或顺序无需挪动任何文档文件，也不会打断日文翻译路径追踪。
 - **面向 Phase 4 的自然扩展**：Phase 4 上线后，`toc/` 节点支持按需将手动 `channel` 升级为绑定 `releases/features/<id>.yaml` 的 `feature` / `retired_by`，实现跨正文段落与整页目录的统一按特性发布。
 
 ### 2.2 本期范围与四条核心原则

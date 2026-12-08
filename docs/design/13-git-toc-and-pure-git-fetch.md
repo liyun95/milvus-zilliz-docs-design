@@ -52,7 +52,12 @@ zdoc (master)
 
 ## 2. `toc/` YAML Schema 与历史补丁收编
 
-### 2.1 `index.yaml`
+### 2.1 `index.yaml`（一级分区控制与安全改名）
+
+`index.yaml` 只负责**一级分区**的顺序、显示名（`label`）与对应子文件名（`file`）；二级及以下子模块全部写在各分区 YAML 内部的 `type: section` 嵌套结构中。
+
+- **自由改名、零断链**：一级分区改名只需改 `label`；若同时重命名子文件（如 `development.yaml` → `build-and-query.yaml`），在同一 PR 同步更新 `index.yaml` 的 `file:` 即可。`toc/` 文件名纯属源码组织，不影响扁平网址 `/docs/<page-id>` 或 `page.yaml` 的 `publish[].path`。
+- **严格一一对应**：`toc-validate` 校验 `index.yaml` 引用的全部 `file` 必须存在，且同目录下不存在未被 `index.yaml` 引用的游离 YAML 文件（`TOC_INDEX_FILE_MISMATCH`）。
 
 ```yaml
 schema_version: 1
@@ -130,7 +135,8 @@ items:
   2. 目标子集校验：`canonical.targets` 若显式声明，必须是该页 `page.yaml` `publish` 集合的子集（`TOC_TARGET_EXCEEDS_PAGE`）。
   3. 孤儿页与死引用：目录指向不存在的 `page` 报 `TOC_PAGE_NOT_FOUND`；源目录存在但未挂目录（且未显式标 `unlisted: true`）报 `TOC_ORPHAN_PAGE`。
   4. 路由唯一与 `ref` 锚点：同站点同手册同有效通道下禁止重复 `slug`；所有 `ref` 的目标页与 `#anchor` 须实测存在。
-  5. **EN↔ZH 交叉巡检（非阻断报告）**：英文目录增删页面时，在 PR Summary 输出中文目录状态对照表（已挂目录 / 仅英文 / 待中文登记）。
+  5. **索引与文件一一对应**：`index.yaml` 列出的 `file` 与同目录分区 YAML 文件严格一一对应（`TOC_INDEX_FILE_MISMATCH`）。
+  6. **EN↔ZH 交叉巡检与日文标签提示（非阻断报告）**：英文目录增删页面时，在 PR Summary 输出中文目录状态对照表（已挂目录 / 仅英文 / 待中文登记）；修改英文侧边栏 `label` 时同步提醒核对 `config/translation/ja-JP-sidebar-labels.json`。
 
 ---
 
@@ -178,6 +184,7 @@ items:
 | `cloud-docs/guides/pages/<id>/**` 或 `shared-docs/guides/pages/<id>/**` | 仅重编对应 `<id>` 的英文 SaaS/BYOC + 增量图片上传 + 增量链接校验 | **3–5 min** |
 | `localized-docs/zh-CN/guides/pages/<id>/**` | 仅重编对应 `<id>` 的中文 SaaS/BYOC + 增量 OSS 图片上传 + 校验 | **3–5 min** |
 | `toc/{en,zh-CN}/guides/*.yaml` | 重算对应站点双侧边栏、通道路由清单及受 `channel`/`targets` 变化的页面 front matter | **4–6 min** |
+| `assets/guides/**` | 仅重编引用该图片路径的 EN/ZH 页面并触发对应图床（S3/OSS）条件上传 | **3–5 min** |
 | `config/guides/<site>/**`（`Variables.json` / `fragments/` / `product-names.yaml`）或编译工具代码 | 重编对应站点的受影响组全量 Guides 页面（安全兜底） | **8–12 min** |
 
 > Phase 4 上线后，依赖图同步纳入 `releases/features/*.yaml`（扫描受影响的特性 ID 对应页面与 `toc/` 节点，预计 **4–8 min**）。
@@ -188,7 +195,7 @@ items:
 
 | `master` 合入 PR 改动类型 | 触发流程 | 动作 |
 |---|---|---|
-| **仅文档/目录/手册变量**（`config/guides/`、`shared-docs/`、`cloud-docs/`、`localized-docs/`、`toc/`，及 Phase 4 的 `releases/`） | 纯 Git 增量发布工作流（`docs-production-dev` 串行锁） | 一次拉取最新 `origin/master` HEAD（并发合批）→ 增量编译 `content/` + `generated/` + 合并 `master` SHA → 站点校验 → 原子写入 `dev` |
+| **仅文档/目录/图库/手册变量**（`assets/guides/`、`config/guides/`、`shared-docs/`、`cloud-docs/`、`localized-docs/`、`toc/`，及 Phase 4 的 `releases/`） | 纯 Git 增量发布工作流（`docs-production-dev` 串行锁） | 一次拉取最新 `origin/master` HEAD（并发合批）→ 增量编译 `content/` + `generated/` + 合并 `master` SHA → 站点校验 → 原子写入 `dev` |
 | **仅工具/前端/配置**（未动上述文档源） | 既有 `sync-master-tooling-to-dev.yml` | 照常走工具同步与站点验证 PR 合入 `dev` |
 | **混合改动（工具 + 文档）** | 融合路径（按安全兜底重编受影响组） | 合并工具提交的同时重编受影响文档并验证站点，一次原子写入 `dev` |
 
@@ -214,6 +221,7 @@ items:
 
 | 错误码 | 触发环节 | 说明 |
 |---|---|---|
+| `TOC_INDEX_FILE_MISMATCH` | PR 校验 / 构建 | `index.yaml` 引用的分区文件不存在，或目录下存在未被 `index.yaml` 引用的游离 YAML 文件 |
 | `TOC_PAGE_NOT_FOUND` | PR 校验 / 构建 | `canonical` 节点引用的 `page` 在对应站点合法源目录中不存在 |
 | `TOC_PAGE_AMBIGUOUS_OWNER` | PR 校验 / 构建 | 同一个 `page` 同时存在于 `shared-docs` 与 `cloud-docs` |
 | `TOC_TARGET_EXCEEDS_PAGE` | PR 校验 / 构建 | `canonical` 节点显式声明的 `targets` 超出其 `page.yaml` 的 `publish` 手册集合 |

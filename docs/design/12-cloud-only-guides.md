@@ -14,8 +14,8 @@
 
 ### 1.1 生产准入硬约束
 
-1. **分支与所有权**：`config/guides/` 与 `cloud-docs/` 均位于 `zdoc` `master`（不在 `deploy/contracts/master-tooling-sync.json` 的 `devOwnedPaths` 内；`config/` 下仅 `config/generated` 归 `dev`）。所有发布态 MDX 与凭据由发布流水线原子写入 `dev`，禁止人工手改 `dev`。
-2. **`CODEOWNERS` 与分支保护**：`config/guides/**` 与 `cloud-docs/guides/**` 统一由文档团队 `@zilliztech/techcomms` 审校批准；`master` 分支保护必过检查新增 `cloud-docs-validate`（与 `shared-docs-validate`、`localized-docs-validate` 并列）。所有新增路径同步登记至 `scripts/docs-workflow/test-matrix.json`，PR 须通过 `pnpm test:for-change` 返回的全部测试集合。
+1. **分支与所有权**：`assets/guides/`、`config/guides/` 与 `cloud-docs/` 均位于 `zdoc` `master`（不在 `deploy/contracts/master-tooling-sync.json` 的 `devOwnedPaths` 内；`config/` 下仅 `config/generated` 归 `dev`）。所有发布态 MDX 与凭据由发布流水线原子写入 `dev`，禁止人工手改 `dev`。
+2. **`CODEOWNERS` 与分支保护**：`assets/guides/**`、`config/guides/**` 与 `cloud-docs/guides/**` 统一由文档团队 `@zilliztech/techcomms` 审校批准；`master` 分支保护必过检查新增 `cloud-docs-validate`（与 `shared-docs-validate`、`localized-docs-validate` 并列）。所有新增路径同步登记至 `scripts/docs-workflow/test-matrix.json`，PR 须通过 `pnpm test:for-change` 返回的全部测试集合。
 3. **核心纯度**：`packages/docs-tooling/src/cloud-docs/core/` 不依赖 `lark/`、网络或宿主文件系统；飞书路由与对象存储上传只经过 `adapters/`，确保 Phase 3 删掉 `lark/` 时零牵连。
 
 ### 1.2 `master` 目录结构与 `CD-WP0` 前置共享资产收口
@@ -24,6 +24,9 @@
 
 ```text
 zdoc (master)
+├── assets/guides/                          # 新增（Phase 2）：Guides 统一源码图库（英文/中文/共用图放一处）
+│   ├── common/                             # 跨页共用架构图/流程图（中英共用一份，编译时各自上传对应图床）
+│   └── <page-id>/                          # 按页归档图片（如 billing.png；中文 UI 截图按文件名加 .zh-CN 后缀）
 ├── config/guides/                          # 新增（CD-WP0 收口）：Guides 手册级唯一共享资产
 │   ├── en/
 │   │   ├── Variables.json                  # 英文 Guides 唯一变量表（shared-docs 与 cloud-docs 共用）
@@ -33,13 +36,11 @@ zdoc (master)
 │       ├── Variables.json                  # 中文 Guides 唯一变量表（共源 / Cloud-only / zh_only 共用）
 │       └── fragments/                      # 中文 Guides 公共复用片段（按需创建；暂无 product-names.yaml，沿用 config/translation/zh-CN-common.json）
 ├── shared-docs/guides/                     # 已有（Phase 1）：Milvus 共源英文配方（pages/、source.yaml、links.yaml）
-├── cloud-docs/guides/                      # 新增（Phase 2）：Cloud-only 英文源稿（不自建 Variables.json）
-│   ├── assets/                             # 新增或替换的源码图片（沿用 sharedImageUploader 上传至 S3 shared/ 前缀）
+├── cloud-docs/guides/                      # 新增（Phase 2）：Cloud-only 英文源稿（不自建 Variables.json 或 assets/）
 │   └── pages/<page-id>/
 │       ├── page.yaml                       # 页面编译属性（对齐 shared-docs 方言：publish、metadata、legacy_feishu）
 │       └── source.md                       # pre-md2md 英文源稿（支持变量、片段、<UI>、<include>/<exclude>、过渡期沿用 <NextChannel>）
-└── localized-docs/zh-CN/guides/            # 复用并扩展：全部中文 Guides 页面（不自建 Variables.json）
-    ├── assets/                             # 新增（按需）：中文新增或替换源码图片（经 OSS 条件上传适配器上传至阿里云图床）
+└── localized-docs/zh-CN/guides/            # 复用并扩展：全部中文 Guides 页面（不自建 Variables.json 或 assets/）
     └── pages/<page-id>/
         ├── page.yaml                       # mode: incremental | manual | paused | zh_only；en_source 支持 shared_page | cloud_page；可选 bilingual_sync
         ├── source.md                       # pre-md2md 中文源稿
@@ -195,10 +196,11 @@ Billing is managed through your cloud provider marketplace subscription.
 2. **SaaS / BYOC 自动比对**：逐段比对双目标页面的现网 MDX；仅产品名/变量不同的自动归一化为 `{{var.*}}`，存在实质段落差异的自动包裹 `<include target="saas">` / `<include target="paas">` 候选并在导入报告标红交人工复核，禁止静默以 SaaS 覆盖 BYOC。
 3. **飞书互链自动改写**：依据快照 `doc_token → slug` 映射表，批量将正文残留的 `feishu.cn` 链接改写为规范站内链接；无法解析的链接显式阻塞（`IMPORT_UNRESOLVED_FEISHU_LINK`），不生成断链。
 4. **存量 `<NextChannel>` 原样保留**：Phase 2 迁入期原样保留既有 `<NextChannel>` 并经 `validateChannelTags` 校验，确保迁前迁后 0 漂移且不强行绑定 Phase 4 改造。
-5. **存量图片零搬迁 + 中英文双图床条件上传**：
+5. **存量图片零搬迁 + 统一图库 `assets/guides/` 双图床条件上传**：
    - **历史存量图**：英文与中文现网稳定图床 URL 保持原样并记录校验清单，不做批量重搬。
-   - **英文新增/换图**：放入 `cloud-docs/guides/assets/`，直接复用 `packages/docs-tooling/src/lark/sharedImageUploader.js`（`If-None-Match: *` + SHA-256 回读校验）上传至 AWS S3 既有 **`shared/<sha256>.<ext>`** 前缀，与 `shared-docs` 共享内容去重及既定公开读/防过期策略，无需新增 S3 前缀权限验证。
-   - **中文新增/换图**：放入 `localized-docs/zh-CN/guides/assets/`，在 `CD-WP4` 新增面向阿里云 OSS（`ZH_CN_IMAGE_BED_URL` / `OSS_*`）的条件上传适配器，采用同样的内容寻址（SHA-256 哈希键 + 存在性跳过 + 回读校验），支撑 15 篇原生中文页与中文本地化截图更新。
+   - **统一图库存放与命名**：全部新增/替换的 Guides 源码图片统一放入顶层 `assets/guides/`（按 `common/` 或 `<page-id>/` 归档，不拆分 `cloud-docs/assets/` 与 `localized-docs/assets/`）。中英共用流程图/架构图只存 1 份，中英文 `source.md` 引用同一路径；中文界面截图需要本地化替换时，在同目录按文件名加 `.zh-CN` 后缀区分（如 `billing.png` 与 `billing.zh-CN.png`）。
+   - **英文编译上传（AWS S3）**：英文编译引用 `assets/guides/` 图片时，直接复用 `packages/docs-tooling/src/lark/sharedImageUploader.js`（`If-None-Match: *` + SHA-256 回读校验）上传至 AWS S3 既有 **`shared/<sha256>.<ext>`** 前缀，与 `shared-docs` 共享内容去重及既定公开读/防过期策略，无需新增 S3 前缀权限验证。
+   - **中文编译上传（阿里云 OSS）**：中文编译引用 `assets/guides/` 图片（包括复用英文架构图与 `.zh-CN` 本地化截图）时，在 `CD-WP4` 通过面向阿里云 OSS（`ZH_CN_IMAGE_BED_URL` / `OSS_*`）的条件上传适配器自动完成内容寻址上传（SHA-256 哈希键 + 存在性跳过 + 回读校验），确保国内访问直连且仓库零重复二进制。
 6. **零回归 Diff 门禁**：每个迁移 PR 自动比对 `cloud-docs build` 产出与 `origin/dev` 现网 MDX（正文文本、标题锚点集合、`<NextChannel>` 边界、SaaS/BYOC 双输出、图片 URL），确认 0 意外漂移才允许合入。
 
 ### 4.2 过渡期混源路由（按 `page_url` 绑定）与 WP14 守卫
