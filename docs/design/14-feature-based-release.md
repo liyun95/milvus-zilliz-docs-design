@@ -129,17 +129,14 @@ sites: [en, zh-CN]                                         # 可选：默认全�
 
 ### 3.3 `toc/` 整页级特性绑定与推导规则
 
-扩展 Phase 3 的 `toc/{en,zh-CN}/guides/*.yaml` 节点（`canonical` / `section` / `ref` / `link`），新增可选字段 `feature` 与 `retired_by`：
+扩展 Phase 3 的 `toc/{en,zh-CN}/guides/*.yaml` 节点（页面 / `group` / `link`），新增可选字段 `feature` 与 `retired_by`：
 
 ```yaml
-- type: section
-  id: access-control
-  key: category:tutorials/management/access-control
-  label: Access Control
-  items:
-    - { type: canonical, page: platform-privileges }
-    - { type: canonical, page: service-accounts-v2,    feature: service-account }
-    - { type: canonical, page: custom-api-keys-legacy, retired_by: service-account }
+- group: Access Control
+  pages:
+    - platform-privileges
+    - { page: service-accounts-v2,    feature: service-account }
+    - { page: custom-api-keys-legacy, retired_by: service-account }
 ```
 
 - **通道互斥**：同一节点禁止同时手写 `channel` 与 `feature`/`retired_by`（`TOC_CHANNEL_AMBIGUOUS`）。
