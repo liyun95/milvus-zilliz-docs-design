@@ -56,77 +56,64 @@ zdoc (master)
 
 ### 2.1 `index.yaml`（一级分区控制与安全改名）
 
-`index.yaml` 只负责**一级分区**的顺序、显示名（`label`）、稳定标识与对应子文件名（`file`），以及独立输出 `releasesSidebar` 的入口；二级及以下子模块全部写在各分区 YAML 内部的 `type: section` 嵌套结构中。
+`index.yaml` 只负责**一级分区**的顺序、显示名（`group`）与对应子文件名（`file`），以及独立输出 `releasesSidebar` 的入口；站点（`en`/`zh-CN`）与手册（`guides`）由目录路径 `toc/<site>/guides/index.yaml` 唯一确定，无需在文件头重复声明（`schema_version` 缺省为 `1`）。二级及以下子模块全部写在各分区 YAML 内部的 `group` + `pages` 嵌套结构中。
 
-- **自由改名、零断链**：一级分区改名只需改 `label`；若同时重命名子文件（如 `development.yaml` → `build-and-query.yaml`），在同一 PR 同步更新 `index.yaml` 的 `file:` 即可。`toc/` 文件名纯属源码组织，不影响扁平网址 `/docs/<page-id>` 或 `page.yaml` 的 `publish[].path`。
+- **自由改名、零断链**：一级分区改名只需改 `group`；若同时重命名子文件（如 `development.yaml` → `build-and-query.yaml`），在同一 PR 同步更新 `index.yaml` 的 `file` 即可。`toc/` 文件名纯属源码组织，不影响扁平网址 `/docs/<page-id>` 或 `page.yaml` 的 `publish[].path`；存量一级分区由迁移脚本自动保留可选稳定 `key`，改名或改文件名不破坏既有日文侧边栏翻译。
 - **严格一一对应**：`toc-validate` 校验 `index.yaml` 引用的全部 `file` 必须存在，且同目录下不存在未被 `index.yaml` 引用的游离 YAML 文件（`TOC_INDEX_FILE_MISMATCH`）。
 
 ```yaml
-schema_version: 1
-site: en                            # en | zh-CN
-manual: guides
+# toc/en/guides/index.yaml
 sections:
-  - { file: get-started.yaml,      id: get-started,      label: Get Started }
-  - { file: development.yaml,      id: development,      label: Development }
-  - { file: management.yaml,       id: management,       label: Management }
-  - { file: deployment.yaml,       id: deployment,       label: Deployment }
-  - { file: tools.yaml,            id: tools,            label: Tools }
-  - { file: architecture.yaml,     id: architecture,     label: Architecture }
-  - { file: ai-models.yaml,        id: ai-models,        label: AI Models }
-  - { file: solution.yaml,         id: solution,         label: Solution }
-  - { file: client-libraries.yaml, id: client-libraries, label: Client Libraries }
+  - { group: Get Started,      file: get-started.yaml }
+  - { group: Development,      file: development.yaml }
+  - { group: Management,       file: management.yaml }
+  - { group: Deployment,       file: deployment.yaml }
+  - { group: Tools,            file: tools.yaml }
+  - { group: Architecture,     file: architecture.yaml }
+  - { group: AI Models,        file: ai-models.yaml }
+  - { group: Solution,         file: solution.yaml }
+  - { group: Client Libraries, file: client-libraries.yaml }
 extra_sidebars:
   releasesSidebar:
     file: releases.yaml             # 显式输出独立 releasesSidebar（替代 transformReleaseNotes）
 ```
 
-### 2.2 分区节点契约（覆写 `guidesBaseRecordSemantics.js` 4 类节点与现网侧边栏特性）
+### 2.2 分区节点契约（简写优先、零 `type:` 样板的 3 形态设计）
 
-与 `zdoc` 全仓目标命名保持一致：目录目标统一使用 **`saas`**（对应 `guides`）与 **`paas`**（对应 `guides-byoc`），不使用 `byoc` 作为目标枚举值。严守**单一真相源**原则：
+遵循 Mintlify / Redocly / Docusaurus 业界最佳实践，分区文件**不引入 `type: canonical | section | ref | link` 枚举样板**，按字段形状自然区分 **3 种直观形态**（`pages` 顶层列表，`schema_version` 缺省为 `1`），覆盖现网 `guidesBaseRecordSemantics.js` 与 Docusaurus 侧边栏的全部能力。目录目标统一使用 **`saas`**（对应 `guides`）与 **`paas`**（对应 `guides-byoc`），严守**单一真相源**原则：
 
-- **`canonical` 节点**：默认发布手册与 `beta` 标签**直接继承页面 `page.yaml`**（英文 `shared-docs`/`cloud-docs` 与中文 `localized-docs` 均在 `page.yaml` 声明 `publish` 与 `metadata.beta`），不在 `toc/` 重复填写 `beta`；侧边栏引用 `docId`（即 `page.yaml` 的 `publish[].path`），重排 `toc/` 分组或顺序**无需挪动文件**，不影响 URL 与日文翻译路径追踪。仅当收窄某导航入口所属手册时，可选填 `targets: [saas]` 或 `[paas]`（CI 强校验必须为 `page.yaml` `publish` 的子集，`TOC_TARGET_EXCEEDS_PAGE`）。
-- **`section` 节点（补齐现网结构与日文稳定 `key`）**：
-  - 保留现网必需的可选属性：`icon`（对应原 `sidebar-overrides` 的 `customProps.icon`）、`collapsed`（布尔折叠态）、`landing_page`（点击分类本身跳转的 `<page-id>`，对应 `link: { type: 'doc' }`）；
-  - **日文侧边栏稳定 `key`（存量自动保留、新建可省略）**：现网 `scripts/docs-workflow/generate-ja-sidebar-labels.js` 按 `item.key ?? item.label` 查 `config/translation/ja-JP-sidebar-labels.json`，而现网分类 `key` 全量为 `category:tutorials/<section>/<subsection>`。存量导出工具自动为已有分类写出稳定 **`key`** 字段（修改 `label` 不改 `key`，避免既有 80+ 条日文侧边栏标签失配）；作者日常**新建**分组时无需手写 `key`（缺省由 `id` 路径自动派生）。
-- **隐藏态命名**：暂不产出路由的已登记条目使用 `status: hidden`（默认 `publish` 可省略；**不使用 `draft`**，避免与飞书 `PUBLISHABLE_PROGRESS` 将 `draft` 视为可发布的历史语义撞车）。
-- **整页通道**：Phase 3 原生使用 `channel: current | next | retire-in-next`（默认 `current` 可省）；Phase 4 上线后扩展支持可选 `feature` / `retired_by`（与 `channel` 互斥，见[设计 14](./14-feature-based-release.md)）。
+1. **页面节点（字符串简写 或 `{ page: <page-id>, ... }`）**：正文页在侧边栏的唯一归属位（全站每篇正文至多出现 1 次，CI 拦重复）。
+   - **简写（占现网 95%+）**：直接写 `<page-id>` 字符串（如 `- platform-privileges`）。标题自动取页面 `title`，目标手册与 `beta` 标签**直接继承页面 `page.yaml`**（英文 `shared-docs`/`cloud-docs` 与中文 `localized-docs` 均在 `page.yaml` 声明 `publish` 与 `metadata.beta`），不在 `toc/` 重复填写 `beta`；侧边栏按 `docId` 绑定，重排目录**无需挪动文件**，不影响 URL 与日文翻译路径追踪。
+   - **展开写法（仅带特殊选项时）**：写为 `{ page: <page-id>, ... }`，可选字段：`label`（覆写侧边栏标题，承接原 `sidebarLables.json`）、`targets: [saas]` 或 `[paas]`（收窄手册，CI 强校验为 `page.yaml` `publish` 子集，`TOC_TARGET_EXCEEDS_PAGE`）、`status: hidden`（已登记但暂不产出路由，**不使用 `draft`** 以避免与飞书 `PUBLISHABLE_PROGRESS` 历史语义撞车）、`channel: current | next | retire-in-next`（默认 `current` 可省；Phase 4 扩展支持与 `channel` 互斥的 `feature` / `retired_by`，见[设计 14](./14-feature-based-release.md)）。
+2. **分组节点（`group` + `pages`）**：可折叠的二级/三级导航目录（支持继续嵌套）。
+   - 保留现网必需的可选属性：`index`（点击分类本身跳转的概览 `<page-id>`，对应 Docusaurus `link: { type: 'doc' }`）、`icon`（对应原 `sidebar-overrides` 的 `customProps.icon`）、`collapsed`（布尔折叠态）、`targets`、`channel`（或 Phase 4 `feature` / `retired_by`）。
+   - **日文侧边栏稳定 `key`（存量自动保留、新建可省略）**：现网 `scripts/docs-workflow/generate-ja-sidebar-labels.js` 按 `item.key ?? item.label` 查 `config/translation/ja-JP-sidebar-labels.json`，而现网分类 `key` 全量为 `category:tutorials/<section>/<subsection>`。存量导出工具自动为已有分类写出稳定 **`key`** 字段（修改 `group` 名称不改 `key`，避免既有 80+ 条日文侧边栏标签失配）；作者日常**新建**分组时无需手写 `key`（缺省由分组路径 slug 自动派生）。
+3. **链接节点（`label` + `link`）**：跨目录快捷入口、站内锚点跳转或跨手册/外链（可出现任意次，不占正文唯一归属位），可选 `targets`、`channel`（或 Phase 4 `feature` / `retired_by`）。
+   - **智能目标解析**：`link` 不以 `/` 或 `https://` 开头时（如 `database` 或 `filtered-search#iterative-filtering`），识别为**站内页面/锚点快捷入口**——编译时按手册自动拼接 `/docs/<page>` 或 `/docs/byoc/<page>`（加 `#anchor`），PR 门禁强校验目标页与锚点实测存在（`TOC_LINK_TARGET_UNRESOLVED`）；以 `/` 或 `https://` 开头时（如 `/reference/python`、`/docs/changelogs` 或外部 URL），识别为**跨手册或外链**原样输出。
 
 ```yaml
-schema_version: 1
-items:
-  # 1. canonical：正文页（按 page 自动解析到 shared-docs / cloud-docs / localized-docs）
-  - type: canonical
-    page: delete-entities
-    label: Delete Entities                  # 可选：缺省取页面 title
-    # targets: [saas]                       # 可选：缺省继承 page.yaml publish（saas | paas）
-    # status: hidden                        # 可选：publish（默认）| hidden
-    # channel: next                         # 可选：current（默认）| next | retire-in-next
+# toc/en/guides/management.yaml
+pages:
+  # 1. 页面节点：95% 直接写一行 page-id；有特殊选项时展开为 { page, ... }
+  - delete-entities
+  # - { page: delete-entities, label: Delete Entities, targets: [saas], status: hidden, channel: next }
 
-  # 2. section：导航分组目录（支持嵌套 items、稳定 key、icon、collapsed、landing_page）
-  - type: section
-    id: access-control
-    key: category:tutorials/management/access-control   # 稳定 key：锚定 ja-JP-sidebar-labels.json，改 label 不改 key
-    label: Access Control
-    # icon: shield                          # 可选：原 sidebar-overrides customProps.icon
-    # collapsed: true                       # 可选：默认折叠态
-    # landing_page: access-control-overview # 可选：点击分类跳转的 landing doc
-    items:
-      - { type: canonical, page: access-control-overview }
-      - { type: canonical, page: platform-privileges }
-      - { type: canonical, page: service-accounts-v2,    channel: next }
-      - { type: canonical, page: custom-api-keys-legacy, channel: retire-in-next }
+  # 2. 分组节点：group + pages（存量分类由导出脚本自动保留可选 key / icon / collapsed）
+  - group: Access Control
+    key: category:tutorials/management/access-control   # 存量自动保留，日常新建分组可省略
+    # index: access-control-overview                    # 可选：点分组标题打开的概览页
+    # icon: shield                                      # 可选：原 sidebar-overrides customProps.icon
+    # collapsed: true                                   # 可选：默认折叠态
+    pages:
+      - access-control-overview
+      - platform-privileges
+      - { page: service-accounts-v2,    channel: next }
+      - { page: custom-api-keys-legacy, channel: retire-in-next }
 
-  # 3. ref：站内跨目录/锚点引用（PR 阶段强校验目标页与锚点存在）
-  - type: ref
-    ref_page: filtered-search
-    anchor: iterative-filtering             # 可选
-    label: Iterative Filtering
-
-  # 4. link：外链或跨手册入口（含原 sidebar-overrides inject 的 /docs/changelogs 等）
-  - type: link
-    label: Python
-    href: /reference/python/python
-    targets: [saas, paas]                   # 可选，默认 [saas, paas]
+  # 3. 链接节点：不以 / 或 https:// 开头 → 站内页/锚点快捷入口（BYOC 自动换路径并校验存在）；否则 → 跨手册/外链
+  - { label: Database in Serving Clusters, link: database }
+  - { label: Iterative Filtering,          link: filtered-search#iterative-filtering }
+  - { label: Python,                       link: /reference/python }
 ```
 
 ### 2.3 历史补丁收编、`shared-docs/adapters/` 迁改与契约清理映射
@@ -134,7 +121,7 @@ items:
 | 既有历史文件 / 模块 | 原职责 | Phase 3 收编与迁改方式 |
 |---|---|---|
 | `sidebar-overrides/en/guides.json` & `guides-byoc.json` | 事后覆写英文侧边栏顺序、icon、collapsed、hideCategoriesDeep、inject（`/docs/changelogs`） | `toc export-feishu` 一次性折叠进 `toc/en/guides/*.yaml`；Step 4 删除并更新 `master-tooling-sync.json` |
-| `packages/docs-tooling/src/lark/meta/sidebarLables.json` | 7 篇英文文档的硬编码侧边栏标题覆写 | 导出时折叠为对应 `canonical` 节点的 `label`；Step 4 删除 |
+| `packages/docs-tooling/src/lark/meta/sidebarLables.json` | 7 篇英文文档的硬编码侧边栏标题覆写 | 导出时折叠为对应页面节点的 `{ page, label }` 覆写；Step 4 删除 |
 | `packages/site-config/src/sidebars/zh-CN/guides-layout.ts` 及 `guides.legacy.ts` / `zh-CN/guides.ts` 中的 `transformReleaseNotes` | 中文“工具”插槽补丁与中英文 `releasesSidebar` 抽离补丁 | 分别收编进 `toc/zh-CN/guides/index.yaml`、`tools.yaml` 与 `releases.yaml`；Step 4 移除硬编码补丁 |
 | `packages/docs-tooling/src/shared-docs/adapters/`（`build-page.ts`、`promotion.ts`、`updates/batch-collection-contract.ts`）与 `shared-docs-promote-guides.yml` | 现网强依赖 `guides-uat-last-success.json`、`active.json` 与飞书 `record_id` / `tableId` 获取 `release_channel` 并核验 WP13 UAT 证据 | **`TOC-WP3`/`TOC-WP5` 显式改造**：将 Guides 控制面数据源从飞书快照/`record_id` 切换为 Git `toc/` + `shared-pages/` 发布凭据（按 `page_id` 验签，不改 `shared-docs/core/` 与 `lock.yaml` 语义） |
 | `deploy/contracts/master-tooling-sync.json` | 声明 `devOwnedPaths`（含 `sidebar-overrides/en` 与 `lark/meta/{assembly,reports,snapshots}`） | Step 4 同步收窄/移除已退役的 Guides 覆盖与飞书快照路径，保持 `master`/`dev` 所有权契约与实际文件一致 |
@@ -143,27 +130,27 @@ items:
 
 - **通道路由约束**：有效通道为 `retire-in-next` 的页面禁止包含块级 `<NextChannel>`（Phase 4 起同步禁止 `<Feature>`），否则报 `RETIRE_IN_NEXT_WITH_NEXT_CHANNEL`。
 - **全局完整性检查**：
-  1. 来源唯一性：每个 `canonical.page` 在对应站点合法源目录中有且仅有 1 个所有者（英文：`shared-docs` XOR `cloud-docs`；中文：`localized-docs`）。
-  2. 目标子集校验：`canonical.targets` 若显式声明，必须是该页 `page.yaml` `publish` 集合的子集（`TOC_TARGET_EXCEEDS_PAGE`）。
+  1. 来源唯一性：每个页面节点引用的 `page` 在对应站点合法源目录中有且仅有 1 个所有者（英文：`shared-docs` XOR `cloud-docs`；中文：`localized-docs`），且全站 `toc/` 至多出现 1 个页面归属位（跨目录复用一律走 `link` 快捷入口）。
+  2. 目标子集校验：页面节点若显式声明 `targets`，必须是该页 `page.yaml` `publish` 集合的子集（`TOC_TARGET_EXCEEDS_PAGE`）。
   3. 孤儿页与死引用：目录指向不存在的 `page` 报 `TOC_PAGE_NOT_FOUND`；源目录存在但未挂目录（且未显式标 `unlisted: true`，亦未被 Phase 4 `retired_by: <current-feature>` 豁免）报 `TOC_ORPHAN_PAGE`。
-  4. 路由唯一与 `ref` 锚点：同站点同手册同有效通道下禁止重复 `slug`；所有 `ref` 的目标页与 `#anchor` 须实测存在。
+  4. 路由唯一与站内链接锚点：同站点同手册同有效通道下禁止重复 `slug`；所有站内 `link`（`<page-id>` 或 `<page-id>#<anchor>`）的目标页与锚点须实测存在（`TOC_LINK_TARGET_UNRESOLVED`）。
   5. **索引与文件一一对应**：`index.yaml` 列出的 `file` 与同目录分区 YAML 文件严格一一对应（`TOC_INDEX_FILE_MISMATCH`）。
-  6. **EN↔ZH 交叉巡检与日文标签提示（非阻断报告）**：英文目录增删页面时输出中文目录状态对照表；新增分类 `key` 或修改英文 `label` 时提醒核对 `config/translation/ja-JP-sidebar-labels.json`。
+  6. **EN↔ZH 交叉巡检与日文标签提示（非阻断报告）**：英文目录增删页面时输出中文目录状态对照表；新增分组或修改英文 `group` 显示名时提醒核对 `config/translation/ja-JP-sidebar-labels.json`。
 
 ---
 
 ## 3. 真实复杂变更端到端走读（页面拆分 + 目录调整 + 301 顺序）
 
-假设需要将旧页 `manage-api-keys` 拆分为 `manage-personal-api-keys` 与 `manage-service-accounts`，并在 `AI Models` 分区下增加一条 `ref` 指向新页的 `#create-key` 锚点：
+假设需要将旧页 `manage-api-keys` 拆分为 `manage-personal-api-keys` 与 `manage-service-accounts`，并在 `AI Models` 分区下增加一条站内快捷链接指向新页的 `#create-key` 锚点：
 
 1. **阶段 A（预演 PR，1 次原子提交）**：
    - 新增两篇 `cloud-docs/guides/pages/{manage-personal-api-keys,manage-service-accounts}/`；
    - 在 `toc/en/guides/management.yaml` 挂入两篇新页并标 `channel: next`，同时给旧页 `manage-api-keys` 标 `channel: retire-in-next`；
-   - 在 `toc/en/guides/ai-models.yaml` 增加 `type: ref, ref_page: manage-service-accounts, anchor: create-key, channel: next`。
-   - **效果**：合入后数分钟内自动发布到 `dev`：UAT（`next`）完整呈现拆分后的新目录与新 `ref` 入口、隐藏旧页；Prod（`current`）100% 保持原样，且新页面自动进入 `release-channel-routes.txt` 屏蔽。
+   - 在 `toc/en/guides/ai-models.yaml` 增加 `{ label: Create Key, link: manage-service-accounts#create-key, channel: next }`。
+   - **效果**：合入后数分钟内自动发布到 `dev`：UAT（`next`）完整呈现拆分后的新目录与新快捷入口、隐藏旧页；Prod（`current`）100% 保持原样，且新页面自动进入 `release-channel-routes.txt` 屏蔽。
 2. **阶段 B（发版 PR，1 次原子提交切换）**：
-   - 文档负责人提 1 个 PR 在 `toc/` 中将两篇新页与 `ref` 改为 `current`（省去 `channel`），同时移除旧页条目与源目录。
-   - **效果**：单次纯 Git 增量发布同步删除旧页路由（并联动淘汰 `dev` 中对应 `i18n/ja-JP` 与翻译缓存条目）并放开两篇新页与 `ref` 入口，彻底根除飞书时代“改两步中间撞 Fetch 产生坏站”的历史事故。（Phase 4 上线后，阶段 A/B 进一步升级为绑定同一 `feature` ID、改 1 行 YAML 切换。）
+   - 文档负责人提 1 个 PR 在 `toc/` 中将两篇新页恢复为简写一行、去掉快捷链接上的 `channel: next`，同时移除旧页条目与源目录。
+   - **效果**：单次纯 Git 增量发布同步删除旧页路由（并联动淘汰 `dev` 中对应 `i18n/ja-JP` 与翻译缓存条目）并放开两篇新页与快捷入口，彻底根除飞书时代“改两步中间撞 Fetch 产生坏站”的历史事故。（Phase 4 上线后，阶段 A/B 进一步升级为绑定同一 `feature` ID、改 1 行 YAML 切换。）
 3. **阶段 C（301 跳转 PR，严守既有先后顺序）**：
    - 待阶段 B 的 `dev` 产物在 Prod 部署完成后，再提 PR 在 `deploy/{en,zh-CN}/nginx.conf` 添加 `location = /docs/manage-api-keys { return 301 /docs/manage-personal-api-keys; }`（切勿早于阶段 B 部署，避免把线上访问者重定向到尚未放开的 `NEXT` 404 页面）。
 
@@ -173,13 +160,13 @@ items:
 
 在 Phase 2 Wave 2 期间即可启动 Shadow Mode 提前排雷：
 
-1. **导出基线**：`pnpm docs-tooling toc export-feishu --site <en|zh-CN>` 从 `origin/dev` Bitable 快照 + 英文 `sidebar-overrides/en/guides*.json` + `lark/meta/sidebarLables.json` + 中文 `guides-layout.ts` + `transformReleaseNotes` 生成初始 `toc/` YAML（含稳定 `key`、`icon`、`collapsed`、`landing_page` 与 `releases.yaml`），并补齐存量 `localized-docs` `page.yaml` 的 `publish`/`metadata.beta`。
+1. **导出基线**：`pnpm docs-tooling toc export-feishu --site <en|zh-CN>` 从 `origin/dev` Bitable 快照 + 英文 `sidebar-overrides/en/guides*.json` + `lark/meta/sidebarLables.json` + 中文 `guides-layout.ts` + `transformReleaseNotes` 生成初始 `toc/` YAML（含存量稳定 `key`、`icon`、`collapsed`、`index` 与 `releases.yaml`），并补齐存量 `localized-docs` `page.yaml` 的 `publish`/`metadata.beta`。
 2. **旁路比对 6 项规范化产物**（在 Fetch 组装阶段执行，只读告警不阻断发布）：
    - `guides.sidebar.js`、`guides-byoc.sidebar.js` 与 `releasesSidebar` 的规范化节点树（层级、顺序、`key`、`label`、`icon`、`collapsed`、`link`/`docId`/`href`、`customProps.channel`）；
    - SaaS 与 BYOC 有效发布页面集合（slug 集合与目标归属）；
    - `release-channel-routes.txt`（全部 `NEXT` 路由）与 `release-channel-retired-routes.txt`（全部 `RETIRE-IN-NEXT` 路由）；
-   - 所有 `ref` 节点的解析后 URL 与锚点；
-   - `canonical` 页面与源目录（`shared-docs` / `cloud-docs` / `localized-docs`）的绑定映射；
+   - 所有站内快捷 `link` 节点的解析后 URL（SaaS/BYOC）与锚点；
+   - 页面节点与源目录（`shared-docs` / `cloud-docs` / `localized-docs`）的绑定映射；
    - 日文侧边栏标签翻译映射（核对 `config/translation/ja-JP-sidebar-labels.json` 对 `toc/en/guides/` 全部 `key` 的覆盖与构建一致性）。
 3. **达标门槛**：连续 **3–5 天**真实生产 Fetch 的 `toc-shadow-diff.json` 差异数为 **0**（期间至少覆盖 1 次真实目录调整或通道切换）。
 
@@ -236,12 +223,12 @@ items:
 | 错误码 | 触发环节 | 说明 |
 |---|---|---|
 | `TOC_INDEX_FILE_MISMATCH` | PR 校验 / 构建 | `index.yaml` 引用的分区文件不存在，或目录下存在未被 `index.yaml` 引用的游离 YAML 文件 |
-| `TOC_PAGE_NOT_FOUND` | PR 校验 / 构建 | `canonical` 节点引用的 `page` 在对应站点合法源目录中不存在 |
+| `TOC_PAGE_NOT_FOUND` | PR 校验 / 构建 | 页面节点引用的 `page` 在对应站点合法源目录中不存在 |
 | `TOC_PAGE_AMBIGUOUS_OWNER` | PR 校验 / 构建 | 同一个 `page` 同时存在于 `shared-docs` 与 `cloud-docs` |
-| `TOC_TARGET_EXCEEDS_PAGE` | PR 校验 / 构建 | `canonical` 节点显式声明的 `targets` 超出其 `page.yaml` 的 `publish` 手册集合 |
+| `TOC_TARGET_EXCEEDS_PAGE` | PR 校验 / 构建 | 页面节点显式声明的 `targets` 超出其 `page.yaml` 的 `publish` 手册集合 |
 | `TOC_ORPHAN_PAGE` | PR 校验 / 构建 | 源目录存在页面但未在 `toc/` 挂入且未声明 `unlisted: true`（Phase 4 豁免已标 `retired_by` 待清理旧页） |
-| `TOC_DUPLICATE_SLUG` | PR 校验 / 构建 | 同站点同手册同有效通道下出现重复 `slug` |
-| `TOC_REF_TARGET_UNRESOLVED` | PR 校验 / 构建 | `ref` 节点指向的目标 `ref_page` 或 `#anchor` 不存在 |
+| `TOC_DUPLICATE_SLUG` | PR 校验 / 构建 | 同站点同手册同有效通道下出现重复 `slug`（含同一页面在 `toc/` 重复挂作页面归属位） |
+| `TOC_LINK_TARGET_UNRESOLVED` | PR 校验 / 构建 | 站内快捷 `link` 指向的目标 `<page-id>` 或 `#anchor` 不存在 |
 | `RETIRE_IN_NEXT_WITH_NEXT_CHANNEL` | PR 校验 / 构建 | 有效通道为 `retire-in-next` 的页面包含 `<NextChannel>`（Phase 4 起同步包含 `<Feature>`）块 |
 | `TOC_SHADOW_DIFF_NONZERO` | Shadow Mode 旁路 | Git `toc/` 与 Bitable 生成产物存在结构、`key`、路由或日文标签差异 |
 
@@ -253,9 +240,9 @@ items:
 
 | 验收场景 | 通过条件 |
 |---|---|
-| **1. Shadow Mode 连续 0-diff** | EN 与 ZH 两站连续 3–5 天真实生产 Fetch 的 6 项规范化对比结果全部为 0 差异（含双侧边栏、`releasesSidebar`、分类 `key`、`ref`/`link`、通道路由清单与 `ja-JP` 标签映射） |
+| **1. Shadow Mode 连续 0-diff** | EN 与 ZH 两站连续 3–5 天真实生产 Fetch 的 6 项规范化对比结果全部为 0 差异（含双侧边栏、`releasesSidebar`、分类 `key`、站内/跨手册 `link`、通道路由清单与 `ja-JP` 标签映射） |
 | **2. 单 PR 新增页面与挂目录** | 同一 PR 提交正文与 `toc/` 节点，孤儿页/目标越界/重名 slug/断链静态拦截生效，合入后自动编译并同步刷新 `localization-inputs.inventory.json` 写入 `dev` |
-| **3. 原子页面拆分、侧边栏重构与模块改名** | 预演期 UAT/Prod 双视图严格隔离；单 PR 原子放开新页并移除旧页；重命名分区 `label`/文件不改 `key` 不挪磁盘文件、不丢 `ja-JP` 标签 |
+| **3. 原子页面拆分、侧边栏重构与模块改名** | 预演期 UAT/Prod 双视图严格隔离；单 PR 原子放开新页并移除旧页；重命名分区 `group`/文件不改 `key` 不挪磁盘文件、不丢 `ja-JP` 标签 |
 | **4. 单一入口分流、并发合批与 `ja-JP` 触发** | 连续合入 3–5 个文档 PR 自动合批为 ≤ 2 次执行，典型耗时 ≤ 10 分钟；混合 PR 与纯 Nginx/工具 PR 分流无竞态；英文检查点正确触发 `ja-JP` 增量翻译与 `publish-translation.yml` |
 | **5. 零飞书凭证全站发布、`shared-docs` 适配与隔离回放** | 移除 Guides 工作流全部飞书凭证后，通过 `shared-docs-promote-guides`（无飞书快照/`record_id`）、全站构建、隔离 bare remote 回放与真实发布 |
 | **6. 跨系统零回归** | `ja-JP` 翻译输入清单、`zh-CN` 08:00 增量翻译、`shared-guides-update` 上游更新与 SDK Reference（`python`/`java`/`go`/`cpp`）均零回归 |

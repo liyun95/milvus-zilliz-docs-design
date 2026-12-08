@@ -51,7 +51,7 @@ zdoc (master)
 
 这套目录有三条直观规则，日常维护零心智负担：
 - **一级模块看 `index.yaml`，二级及以下看分区文件**：`index.yaml` 只控制官网最顶层的大模块顺序、显示名称和指向哪个子文件；二级、三级子菜单全部嵌套写在对应分区文件里。
-- **模块改名、文件改名、调顺序都零风险**：一级模块想改显示名，改 `index.yaml` 里的 `label` 即可；想顺手改文件名，在同一 PR 同步重命名文件和 `index.yaml` 里的 `file:` 即可。因为对外网址是扁平的（`/docs/<page-id>`），文件名和侧边栏分组调整**既不会导致断链，也不需要挪动正文文件**，且分类保留稳定内部标识，不会破坏已有日文侧边栏翻译。
+- **模块改名、文件改名、调顺序都零风险**：一级模块想改显示名，改 `index.yaml` 里的 `group` 即可；想顺手改文件名，在同一 PR 同步重命名文件和 `index.yaml` 里的 `file` 即可。因为对外网址是扁平的（`/docs/<page-id>`），文件名和侧边栏分组调整**既不会导致断链，也不需要挪动正文文件**，且存量分类会自动保留内部翻译键，不会破坏已有日文侧边栏翻译。
 - **目录与页面配置各司其职**：页面“输出到哪几本手册（SaaS / BYOC）、带不带 Beta 标签”只写在页面自己的 `page.yaml`；`toc/` 只管“摆在侧边栏哪里、整页上不上线”，不重复填同一份配置。
 
 ### 2.2 角色与维护职责
@@ -72,60 +72,46 @@ zdoc (master)
 
 ### 3.1 总目录清单 `index.yaml` 长什么样
 
-只需列出官网一级模块的先后顺序、显示名称，以及对应的子文件名：
+只需按从上到下的顺序列出官网一级模块名称和对应的分区文件名（上下换一行就能调顺序）：
 
 ```yaml
 # toc/en/guides/index.yaml
-schema_version: 1
-site: en
-manual: guides
 sections:
-  - { file: get-started.yaml,  id: get-started,  label: Get Started }
-  - { file: development.yaml,  id: development,  label: Development }
-  - { file: management.yaml,   id: management,   label: Management }
-  - { file: tools.yaml,        id: tools,        label: Tools }
+  - { group: Get Started,  file: get-started.yaml }
+  - { group: Development,  file: development.yaml }
+  - { group: Management,   file: management.yaml }
+  - { group: Tools,        file: tools.yaml }
   # ... 其余一级模块
 ```
 
 ### 3.2 分区文件（如 `management.yaml`）长什么样
 
-分区文件承接原飞书表格里的全部 4 类导航项：**正文页（`canonical`）**、**子分组（`section`）**、**站内锚点引用（`ref`）**、**外链或跨手册入口（`link`）**。
+分区文件采用“**简写优先、零 `type:` 样板**”的写作大纲风格，作者只需记住 **3 个直白概念**：
+- **页面**：95% 的普通已上线页面，**直接写一行 `<page-id>`**（标题自动读正文，SaaS/BYOC 与 Beta 标签继承 `page.yaml`）；只有需要单独控制 UAT 预览、下线、收窄手册或隐藏时，才展开写成 `{ page: ... }`。
+- **分组（`group` + `pages`）**：可折叠的二级/三级子菜单，支持继续嵌套；如果点分组标题要直接打开概览页，加一行 `index: <page-id>` 即可。
+- **链接（`label` + `link`）**：跨目录快捷入口（写 `<page-id>` 或 `<page-id>#<锚点>`，BYOC 自动换路径且 CI 自动查断链），或跨手册/外链（以 `/` 或 `https://` 开头）。
 
 ```yaml
 # toc/en/guides/management.yaml
-schema_version: 1
-items:
-  - type: section                                          # 二级子分组（支持继续嵌套）
-    id: access-control
-    label: Access Control
-    items:
-      - type: canonical                                    # 1. 普通已上线正文页（默认双手册、默认 current）
-        page: platform-privileges
+pages:
+  - group: Access Control                                          # 二级子分组（支持继续嵌套）
+    pages:
+      - platform-privileges                                        # 1. 普通已上线页面：直接写一行 ID！
+      - roles
+      - { page: service-accounts-v2, channel: next }               # 2. 仅 UAT 预览的新页（Prod 自动隐藏 404）
+      - { page: custom-api-keys-legacy, channel: retire-in-next }  # 3. 准备下线的旧页（Prod 仍可见，UAT 已隐藏）
+      - { page: billing-draft, targets: [saas], status: hidden }   # 4. 收窄到单手册、或暂不公开的草稿登记
 
-      - type: canonical                                    # 2. 仅 UAT 预览的新页（Prod 自动隐藏 404）
-        page: service-accounts-v2
-        channel: next
-
-      - type: canonical                                    # 3. 准备下线的旧页（Prod 仍可见，UAT 已隐藏）
-        page: custom-api-keys-legacy
-        channel: retire-in-next
-
-      - type: canonical                                    # 4. 仅在 SaaS 显示、或暂不公开的草稿登记
-        page: billing-draft
-        targets: [saas]                                    # 可选：需要收窄到单手册时才写（saas | paas）
-        status: hidden                                     # 可选：已登记在目录，但暂不生成网页
-
-  - type: ref                                              # 站内跨目录引用（PR 自动校验目标页与锚点存在）
-    ref_page: filtered-search
-    anchor: iterative-filtering
-    label: Iterative Filtering
-
-  - type: link                                             # 外链或跨手册跳转入口
-    label: Python SDK
-    href: /reference/python/python
+  - group: Best Practices
+    index: schema-best-practices                                   # 可选：点分组名直接进入的概览页
+    pages:
+      - schema-design
+      - { label: Database in Serving Clusters, link: database }    # 跨目录快捷入口（自动适配 SaaS / BYOC）
+      - { label: Iterative Filtering, link: filtered-search#iterative-filtering }  # 站内锚点快捷入口
+      - { label: Python SDK, link: /reference/python }             # 跨手册或外部链接
 ```
 
-> 完整字段说明（如发版说明独立侧边栏、分类图标 `icon`、默认折叠 `collapsed`、分类首页 `landing_page` 及导出时自动保留的日文翻译键）与 PR 静态校验规则见[技术设计 13 §2](../design/13-git-toc-and-pure-git-fetch.md#2-toc-yaml-schema-与历史补丁收编)。
+> 完整字段说明（如发版说明独立侧边栏、自定义标题 `label`、分类图标 `icon`、默认折叠 `collapsed` 及导出时自动保留的日文翻译键）与 PR 静态校验规则见[技术设计 13 §2](../design/13-git-toc-and-pure-git-fetch.md#2-toc-yaml-schema-与历史补丁收编)。
 
 ### 3.3 高频操作前后对比
 
