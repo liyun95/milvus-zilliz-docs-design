@@ -1,10 +1,10 @@
 # CD-WP2 PR 图片自动上云剥离 Bot（方案 B2）、校验门禁与权限治理
 
-**仓库**：[zdoc](https://github.com/zilliztech/zdoc)　**阶段**：Phase 2 · 波次 2（工作流、自动化与门禁 · 可与 CD-WP3/CD-WP5 并行）　**依赖**：[CD-WP1](./CD-WP1-cloud-docs-core-and-image-upload.md)　**状态**：待启动
+**仓库**：[zdoc](https://github.com/zilliztech/zdoc)　**阶段**：Phase 2 · 波次 2a（工作流、自动化与门禁 · 可与 CD-WP3/CD-WP5 并行）　**依赖**：[CD-WP1](./CD-WP1-cloud-docs-core-and-image-upload.md)　**状态**：待启动
 
 ## 目标
 
-落地 Phase 2 的**零图片入库（方案 B2）完整作者体验与强制门禁**：提交 `.vscode/settings.json` 预置 VS Code / Cursor 原生 `Cmd+V` 贴图至临时 `assets/` 目录；新增 `.github/workflows/cloud-docs-image-offload.yml` PR Bot（仅当 PR 携带本地图片时触发：按 EN/ZH 分流上传至 S3/OSS、原地改写 `source.md` 为不可变 HTTPS URL、删图、`--force-with-lease` 单 commit 重写分支、自动评论图片预览与 `git pull --rebase` 提示，并触发必过校验）；新增 `.github/workflows/cloud-docs-validate.yml` 必过 PR 检查工作流（无 `paths` 过滤、含零图片入库硬门禁、双通道预览与 `publish[].path` 变更强提示）；更新 `.github/CODEOWNERS` 与 `scripts/validate-workflow-policy.js` 策略守卫。
+落地 Phase 2 的**零图片入库（方案 B2）完整作者体验与强制门禁**：提交 `.vscode/settings.json` 预置 VS Code / Cursor 原生 `Cmd+V` 贴图至临时 `assets/` 目录；新增**两阶段受信任隔离的** PR 图片上云剥离流水线（`.github/workflows/cloud-docs-image-offload-prepare.yml` 无 Secrets 打包阶段 + `.github/workflows/cloud-docs-image-offload.yml` `workflow_run` 受信任 `master` 上下文上传 S3/OSS、改写 URL、删图、`--force-with-lease` 单 commit 重写、PR 评论与原生重触必过检查）；新增 `.github/workflows/cloud-docs-validate.yml` 必过 PR 检查工作流（无 `paths` 过滤、含零图片入库硬门禁、双通道预览与 `publish[].path` 变更强提示）；更新 `.github/CODEOWNERS` 与 `scripts/validate-workflow-policy.js` 策略守卫（含对 `TOP_LEVEL_DIRECT_PUSH_JOBS` 与 `containsForcePush` 的精准窄化放行）。
 
 ## 要读的
 
@@ -25,10 +25,10 @@
 | `packages/docs-tooling/src/cloud-docs/commands/{pr-check,offload-images}.ts`（新增） | `.github/workflows/localized-docs-validate.yml`（中文校验接入留给 `CD-WP4`） |
 | `packages/docs-tooling/src/cloud-docs/testing/{image-offload,offload-images,pr-check,detect-changes}.test.ts`（新增） | `devOwnedPaths` |
 | `packages/docs-tooling/src/cli-main.ts`（注册 `cloud-docs pr-check` 与 `cloud-docs offload-images`） | |
-| `.github/workflows/cloud-docs-image-offload.yml`（新增） | |
+| `.github/workflows/cloud-docs-image-offload-prepare.yml` 与 `.github/workflows/cloud-docs-image-offload.yml`（新增：两阶段受信任隔离的 PR Bot） | |
 | `.github/workflows/cloud-docs-validate.yml`（新增） | |
-| `.github/CODEOWNERS`（补充 `/cloud-docs/guides/` 与 `/config/guides/` 团队归属） | |
-| `scripts/validate-workflow-policy.{js,test.js}`、`scripts/docs-workflow/test-matrix.json`、`.claude/specs/2026-08-31-docs-workflow-code-test-matrix.md` | |
+| `.github/CODEOWNERS`（补充 `/cloud-docs/guides/` 与 `/config/guides/` 归属：先核验 `@zilliztech/techcomms` 在仓内具备 Write 权限，否则试点期暂沿用 `@liyun95`） | |
+| `scripts/validate-workflow-policy.{js,test.js}`（含 `TOP_LEVEL_DIRECT_PUSH_JOBS` 与 `containsForcePush` 对 `cloud-docs-image-offload.yml` 的窄化放行）、`scripts/docs-workflow/test-matrix.json`、`.claude/specs/2026-08-31-docs-workflow-code-test-matrix.md` | |
 
 ## 接口与行为约定
 
@@ -38,7 +38,9 @@
      {
        "markdown.copyFiles.destination": {
          "cloud-docs/guides/pages/**": "assets/${fileName}",
-         "localized-docs/zh-CN/guides/pages/**": "assets/${fileName}"
+         "localized-docs/zh-CN/guides/pages/**": "assets/${fileName}",
+         "config/guides/en/fragments/**": "assets/${fileName}",
+         "config/guides/zh-CN/fragments/**": "assets/${fileName}"
        }
      }
      ```
@@ -46,27 +48,28 @@
 2. **本地图片上云改写核心与 CLI（`core/image-offload.ts`、`commands/offload-images.ts`）**：
    - `pnpm docs-tooling cloud-docs offload-images --base <sha> --head <sha> [--site-map auto] [--dry-run] [--summary-out <file>]`
    - 作用域路由：
-     - `cloud-docs/guides/**` 下 `source.md` 引用的本地图片 → 经 `CD-WP1` `image upload --site en` 上传至 AWS S3 (`IMAGE_BED_URL/shared/<sha256>.<ext>`)；
-     - `localized-docs/zh-CN/guides/**` 下 `source.md` 引用的本地图片 → 经 `CD-WP1` `image upload --site zh-CN` 上传至阿里云 OSS (`ZH_CN_IMAGE_BED_URL/shared/<sha256>.<ext>`)；
+     - `cloud-docs/guides/**` 与 `config/guides/en/fragments/**` 下引用的本地图片 → 经 `CD-WP1` `image upload --site en` 上传至 AWS S3 (`IMAGE_BED_URL/shared/<sha256>.<ext>`)；
+     - `localized-docs/zh-CN/guides/**` 与 `config/guides/zh-CN/fragments/**` 下引用的本地图片 → 经 `CD-WP1` `image upload --site zh-CN` 上传至阿里云 OSS (`ZH_CN_IMAGE_BED_URL/shared/<sha256>.<ext>`)；
    - 安全与原子性：
      - 拒绝符号链接与仓库边界外路径穿越；
      - 精准替换 Markdown `![]()`（保留 alt text 与可选 title）与 HTML `<img src="...">`（忽略代码块与行内反引号）；
-     - 全部图片上传并 SHA-256 回读成功后，才原地改写 `source.md` 并删除对应本地图片文件（以及变成空的 `assets/` 目录）；**任一图片上传失败（`PUBLISH_IMAGE_UPLOAD_FAILED`）立即中止，不提交、不改写分支**；
-     - 产出 PR 评论摘要 Markdown（包含本次每张图片的原文件名、目标图床 URL、Markdown 图片缩略预览，以及复制即用的本地同步命令 `git fetch origin && git rebase origin/<branch>`）。
-3. **PR Bot 工作流（`.github/workflows/cloud-docs-image-offload.yml`）**：
-   - 触发：`pull_request`（`branches: [master]`，`types: [opened, synchronize, reopened]`）；**绝不持有 `docs-production-dev` 锁**，使用独立并发组 `cloud-docs-image-offload-${{ github.event.pull_request.number }}`（`cancel-in-progress: false` 避免并发重写打架）；
-   - **快速前置判断（零无谓安装）**：检出不可变 `github.event.pull_request.head.sha` 后，先用无依赖 Node 脚本检查 `merge-base..HEAD` 在 `cloud-docs/guides/**` 与 `localized-docs/zh-CN/guides/**` 下是否新增/修改了本地图片文件或存在本地图片引用：
-     - **纯文字修改 / 无本地图片** → 直接退出 0，打印跳过摘要，**不安装依赖、不触发上传、永不改写提交历史**；
-   - **Fork PR 明确拦截**：当 `github.event.pull_request.head.repo.full_name != github.repository` 且检测到本地图片时，输出清晰错误 `CLOUD_FORK_IMAGE_OFFLOAD_UNSUPPORTED` 并快速失败（指引作者改用同仓分支或预贴图床 URL）；
-   - **上传、单 commit 剥离与原子 `--force-with-lease` 写回**：
-     - 注入英文 S3（`vars.IMAGE_BED_URL`/`vars.AWS_BUCKET`/`vars.AWS_REGION`/`secrets.AWS_ACCESS_KEY_ID`/`secrets.AWS_SECRET_ACCESS_KEY`）与中文 OSS（`vars.ZH_CN_IMAGE_BED_URL`/`vars.OSS_REGION`/`vars.OSS_BUCKET`/`vars.OSS_ENDPOINT`/`secrets.OSS_ACCESS_KEY_ID`/`secrets.OSS_ACCESS_KEY_SECRET`）；
-     - 执行 `pnpm docs-tooling cloud-docs offload-images` 后，确保变更仅涉及预期 `source.md` 改写与本地图片删除（复刻 `shared-docs-lock.yml` 的 staged-paths 白名单自检）；
-     - 以 `comparison_base=$(git merge-base "$BASE_SHA" "$SOURCE_SHA")` 为父提交（`git reset --soft "$comparison_base"` + `git commit`），把本 PR 整理为 **1 个零二进制图片的干净 commit**（保留清晰 commit message，附原 PR 标题与已上云图片数）；
-     - 使用原子 CAS 推送 `git push --force-with-lease="refs/heads/$PR_HEAD_BRANCH:$SOURCE_SHA"`（使用专用 Bot Token `secrets.CLOUD_DOCS_IMAGE_BOT_TOKEN || github.token`）；若作者恰好在此期间推了新提交，`--force-with-lease` 自动拒绝，绝不覆盖作者新代码；
-     - **必过检查重触发保证**：
-       - 若配置了专用 Bot App / PAT Token（`secrets.CLOUD_DOCS_IMAGE_BOT_TOKEN`），推送原生触发 `pull_request: synchronize`，自动重跑所有必过检查；
-       - 若回退使用 `github.token`，仿照 `shared-docs-lock.yml` 显式调用 `gh workflow run cloud-docs-validate.yml`（及命中中文改动时 `localized-docs-validate.yml`）传入精确 `source_sha`/`base_sha`/`pr_number`/`request_id`；
-     - 使用 `gh pr comment` 自动贴出图片预览清单与 `git pull --rebase` 同步提示。
+     - **孤立未引用图片处理**：扫描 PR 变更树内所有图片二进制文件，若存在未在任何 `source.md`/fragment 中引用的孤立图片文件，显式报错列出文件清单（拒绝悄悄漏删导致后续 `CLOUD_LOCAL_IMAGE_FORBIDDEN` 卡死）；
+     - 全部图片上传并 SHA-256 回读成功后，才原地改写 `source.md`/fragment 并删除对应本地图片文件（以及变成空的 `assets/` 目录）；**任一图片上传失败（`PUBLISH_IMAGE_UPLOAD_FAILED`）立即中止，不提交、不改写分支**；
+     - 产出 PR 评论摘要 Markdown（包含本次每张图片的原文件名、目标图床 URL、Markdown 图片缩略预览、复制即用的本地同步命令 `git fetch origin && git rebase origin/<branch>`，以及**醒目提示：本 PR 已基于 `merge-base` 整理为单 commit，若此前有多轮 Review 需重新对照整张 PR diff**）。
+3. **两阶段受信任隔离 PR Bot 工作流（防 PR 密钥投毒 + 严守 Workflow Policy）**：
+   - **阶段 A（`.github/workflows/cloud-docs-image-offload-prepare.yml`，无 Secrets）**：
+     - 触发：`pull_request`（`branches: [master]`，`types: [opened, synchronize, reopened]`）；`permissions: { contents: read }`；**零 Secrets 注入、绝不安装依赖、绝不执行 PR 分支代码**；
+     - 检出不可变 `github.event.pull_request.head.sha` 后，仅用内联无依赖只读 Node 脚本检测 `merge-base..HEAD` 在 `cloud-docs/guides/**`、`localized-docs/zh-CN/guides/**`、`config/guides/{en,zh-CN}/fragments/**` 下是否携带本地图片文件或本地图片引用：
+       - **纯文字修改 / 无本地图片** → 直接退出 0（不上传 artifact，不触发阶段 B，永不改写历史）；
+       - **Fork PR 携带本地图片**（`head.repo.full_name != github.repository`）→ 输出 `CLOUD_FORK_IMAGE_OFFLOAD_UNSUPPORTED` 快速失败；
+       - **同仓分支 PR 携带本地图片** → 输出仅含纯数据的只读元数据 artifact（`pr_number`、`head_ref`、`head_sha`、`base_sha`、`changed_image_paths`），绝不打包任何可执行脚本。
+   - **阶段 B（`.github/workflows/cloud-docs-image-offload.yml`，受信任 `master` 上下文）**：
+     - 触发：`workflow_run`（`workflows: ['cloud-docs-image-offload-prepare']`，`types: [completed]`，`branches: [master]`）；独立并发组 `cloud-docs-image-offload-${{ github.event.workflow_run.id }}`（绝不持有 `docs-production-dev` 锁）；
+     - **受信任工具链隔离**：在工作目录检出**受信任的 `master` 默认分支**并运行 `master` 锁定的 `pnpm install --frozen-lockfile`（绝不在持有图床 Secrets 或写仓 Token 的环境运行 PR 分支的 `package.json` 或 `offload-images.ts`！）；从阶段 A 下载纯数据元数据后，校验目标 PR 仍处于 `open`、确为同仓非受保护分支（正则校验且硬拒 `master`/`dev`）且远端 `refs/heads/<branch>` 仍严格等于 `head_sha`；
+     - 将 PR 内容作为**纯数据工作树**检出到隔离临时目录（不执行其内任何脚本），用受信任 `master` 工具链执行 `offload-images` 上传英文 S3 / 中文 OSS、改写纯文本并删除本地图片，复刻 `shared-docs-lock.yml` 的 staged-paths 白名单自检（仅允许改写预期 `.md` 与删除本地图片）；
+     - 以 `comparison_base=$(git merge-base "$BASE_SHA" "$SOURCE_SHA")` 为父提交（`git reset --soft "$comparison_base"` + `git commit`）整理为 **1 个零二进制图片的干净 commit**；
+     - **必配专用 Bot Token（取消 `github.token` 伪兜底）**：要求配置 `secrets.CLOUD_DOCS_IMAGE_BOT_TOKEN`（GitHub App / 专用 Bot Token）；若未配置则 fail-fast 报错提示管理员配置（或指引作者本地运行 `docs-tooling image upload` 贴 URL），**绝不使用 `github.token` + `workflow_dispatch` 伪回退**（因 `Site validation gate` 的 `workflow_dispatch` 无法满足 PR 必过检查，且事件名不同的并发组无法取消旧失败运行）；
+     - 用 `CLOUD_DOCS_IMAGE_BOT_TOKEN` 执行原子 CAS 推送 `git push --force-with-lease="refs/heads/$PR_HEAD_BRANCH:$SOURCE_SHA"`（并发推送自动中止绝不覆盖作者新提交），原生触发 `pull_request: synchronize` 让 `Site validation gate`、`cloud-docs-validate`、`localized-docs-validate` 同步重跑并自动取消旧 commit 的失败运行；随后用 `gh pr comment` 贴出图片预览、`git pull --rebase` 与单 commit 整理说明。
 4. **必过 PR 校验工作流（`.github/workflows/cloud-docs-validate.yml`）与 `cloud-docs pr-check`**：
    - 触发：`pull_request`（`branches: [master]`，`types: [opened, synchronize, reopened, ready_for_review]`，**严禁配置 `paths:` 过滤**，确保分支保护必过检查永远不会卡在 Expected）+ `workflow_dispatch`（`pr_number`、`source_sha`、`base_sha`、`request_id`，与 `localized-docs-validate.yml` 对齐）；
    - `permissions: { contents: read }`；独立并发组 `cloud-docs-validate-${{ github.event.pull_request.number || inputs.pr_number }}-${{ github.event_name }}`；稳定 job 名 `cloud-docs-validate`；
@@ -77,8 +80,11 @@
      3. `publish[].path` 变更检测：若变更了已有页面的 `publish[].path`，在 `$GITHUB_STEP_SUMMARY` 输出醒目警告（提示核对 `ja-JP` 译文路径）；
      4. 输出只读双手册 × 双通道预览产物 artifact（`retention-days: 14`）。
 5. **权限与策略守卫**：
-   - `.github/CODEOWNERS` 追加 `/cloud-docs/guides/ @zilliztech/techcomms` 与 `/config/guides/ @zilliztech/techcomms`（保留既有条目不动）；
-   - `scripts/validate-workflow-policy.js` 新增对 `cloud-docs-validate.yml`（无 `paths` 过滤、只读权限、不可变 SHA、稳定 job 名、不持 `docs-production-dev`）与 `cloud-docs-image-offload.yml`（独立并发、不持 `docs-production-dev`、仅同仓写回、`--force-with-lease` 原子校验、仅修改允许路径）的策略校验与变异测试。
+   - `.github/CODEOWNERS` 追加 `/cloud-docs/guides/` 与 `/config/guides/`（先核验 `@zilliztech/techcomms` 具备仓内 Write 权限，否则试点期暂沿用 `@liyun95`，避免 GitHub 解析 `Unknown owner` 导致保护失效）；
+   - `scripts/validate-workflow-policy.js` 同步更新：
+     - 将 `cloud-docs-image-offload.yml` 显式加入 `TOP_LEVEL_DIRECT_PUSH_JOBS`；
+     - 在 `containsForcePush` 仅对 `cloud-docs-image-offload.yml` 窄化放行带精确预期 SHA 的 `--force-with-lease="refs/heads/$PR_HEAD_BRANCH:$SOURCE_SHA"`（同时硬断言前置校验禁止推往 `master`/`dev` 且不允许裸 `--force`/`-f`）；
+     - 新增对 `cloud-docs-image-offload-prepare.yml`（无 Secrets、只读权限、不跑 `pnpm install`）、`cloud-docs-image-offload.yml`（`workflow_run` 受信任 `master` 检出、独立并发、不持 `docs-production-dev`、仅同仓写回、staged-paths 自检、使用 `CLOUD_DOCS_IMAGE_BOT_TOKEN`）及 `cloud-docs-validate.yml`（无 `paths` 过滤、只读权限、不可变 SHA、稳定 job 名、不持 `docs-production-dev`）的策略校验与变异测试。
 
 ## 完成的定义
 
@@ -101,6 +107,7 @@
 ## 已知的坑
 
 - **必过检查工作流严禁加 `on.pull_request.paths`**：`scripts/validate-workflow-policy.js` 与 GitHub Branch Protection 均要求必过检查对所有 `master` PR 汇报状态；必须用 `detect-changes.cjs` 在 job 内秒级短路跳过。
-- **GitHub `GITHUB_TOKEN` 推送不触发 `pull_request` 事件**：必须设计好双保险——优先使用 `secrets.CLOUD_DOCS_IMAGE_BOT_TOKEN`（GitHub App / Bot PAT，原生触发 `synchronize`），无该 secret 时自动通过 `gh workflow run ... -f source_sha=...` 精确回触发 `cloud-docs-validate.yml` / `localized-docs-validate.yml`（与 `shared-docs-lock.yml` 一致）。
-- **防止无限循环触发**：Bot 重写后 PR 中已 0 本地图片，新触发的 `cloud-docs-image-offload.yml` 在 `detect-changes` 阶段立即判定 `has_local_images=false` 并 0 秒退出，且工作流同样可额外守卫 `github.actor != 'github-actions[bot]'`（但不妨碍作者在 Bot 跑完后继续补图再触发）。
+- **严禁在 `pull_request` job 内混放 PR 代码与图床 Secrets**：切勿把 `offload-images` 塞回 `pull_request` 事件的同一个 job，否则任何同仓 PR 改 `package.json`（`postinstall`）即可在合并前窃取 AWS/OSS Secrets；必须坚持「无 Secrets 收集阶段 → `workflow_run` 受信任 `master` 执行阶段」两阶段隔离。
+- **严禁用 `github.token` + `workflow_dispatch` 充当 Bot Token 回退**：`site-validation.yml` 的 `Site validation gate` 不认 `workflow_dispatch` 且不同 `event_name` 并发组无法取消旧失败运行；必须要求配置 `CLOUD_DOCS_IMAGE_BOT_TOKEN` 原生触发 `pull_request: synchronize`。
+- **防止无限循环触发与多 commit squash 提示**：Bot 重写后 PR 中已 0 本地图片，新触发的 `cloud-docs-image-offload-prepare.yml` 在 0 秒内判定 `has_local_images=false` 并退出不产出 artifact；同时在 PR 评论醒目提醒多 commit 已被整理为单 commit。
 - **空 `assets/` 目录清理**：`git rm` 删光 `assets/` 下的图片后，Git 自动移除空目录，但在本地工作区清理阶段须同步检查并移除空目录残留，避免影响 `pr-check` 扫描。

@@ -1,6 +1,6 @@
 # CD-WP5 飞书存量导出（`cloud-docs import-feishu`）与零回归等价 Diff CLI
 
-**仓库**：[zdoc](https://github.com/zilliztech/zdoc)　**阶段**：Phase 2 · 波次 2（批量迁移引擎 · 可与 CD-WP2/CD-WP3 并行）　**依赖**：[CD-WP1](./CD-WP1-cloud-docs-core-and-image-upload.md)　**状态**：待启动
+**仓库**：[zdoc](https://github.com/zilliztech/zdoc)　**阶段**：Phase 2 · 波次 2a（批量迁移引擎 · 可与 CD-WP2/CD-WP3 并行）　**依赖**：[CD-WP1](./CD-WP1-cloud-docs-core-and-image-upload.md)　**状态**：待启动
 
 ## 目标
 
@@ -12,7 +12,7 @@
 |---|---|---|
 | Phase 2 技术设计 | [12 §4.1、§5、§6](../../design/12-cloud-only-guides.md#41-飞书存量导出-clicloud-docs-import-feishu) | 存量导出 6 步规则、双图床策略、`IMPORT_UNRESOLVED_FEISHU_LINK` 与零回归 Diff 门禁 |
 | 现有中文飞书底稿导入 CLI 范式 | `zdoc:packages/docs-tooling/src/localized-docs/core/{strip-en,bootstrap}.ts`、`commands/bootstrap.ts` | 参照剥壳、报告输出与确定性分段比对实现风格 |
-| 现网 `faqs` H2 拆页与飞书快照结构 | `zdoc:packages/docs-tooling/src/lark/larkDocWriter.js`（`write_faqs`、`L1330–L1415`）、`zdoc:packages/docs-tooling/src/lark/sourceSnapshot.js`、`zdoc:packages/docs-tooling/src/shared-docs/adapters/guides-snapshot.ts` | 确认 `guides-uat-last-success.json` 字段与 `faqs` 现网拆页后的标题、slug、`## Contents` 与 `###` 锚点规则 |
+| 现网 `faqs` H2 拆页与飞书快照/Token 别名 | `zdoc:packages/docs-tooling/src/lark/larkDocWriter.js`（`write_faqs`、`L1330–L1415` 与 `L853–L868` 锚点替换）、`zdoc:packages/docs-tooling/src/lark/sourceSnapshot.js`、`zdoc:scripts/validate-guides-source-contract.js`（`recordTokenAliases`、`L58–L60` 及 `faqs` 特判 `L161–L172`）、`zdoc:packages/docs-tooling/src/shared-docs/adapters/guides-snapshot.ts` | 确认 `guides-uat-last-success.json` 4 类飞书 token 别名、`#<block_id>` 锚点映射、`faqs` 整组展开契约与 ` | Cloud`/` | BYOC` 标题后缀规则 |
 | `CD-WP1` 编译与校验引擎 | `zdoc:packages/docs-tooling/src/cloud-docs/core/{compile,config,links,images}.ts`、`commands/build.ts` | 导入后立即自跑编译并与 `origin/dev` 现网 MDX 做零回归等价比对 |
 
 ## 范围
@@ -34,6 +34,7 @@
    - 自动排除已归属 `shared-docs/guides/pages/` 的页面（防止误导共源页），若用户显式指定共源页则报错拦截。
 2. **剥壳与 `page.yaml` 生成（`core/import-feishu.ts`）**：
    - 剥离发布态导航 front matter（`slug`、`sidebar_label`、`sidebar_position`、`token`、`custom_edit_url`、`type`、`displayed_sidebar`、`beta`、`added_since`、`last_modified`、`deprecate_since`、`notebook`）与自动注入的 Docusaurus `import` 行；保留作者元数据（`title`、`description`/`summary`、`keywords`）与正文；
+   - **剥离末尾站点后缀防二次拼接**：现网 `dev` MDX 的 `title` 与 `description` 末尾已带 `" | Cloud"` / `" | BYOC"` / `" | PRIVATE"`（见 `front-matter.ts` 与 `larkDocWriter.js`）；剥壳时必须按所属手册剥除末尾站点后缀后再写入 `source.md`（否则 `cloud-docs build` 会二次拼接成 `"| Cloud | Cloud"`）；
    - 生成严格对齐 `CD-WP1` Schema 的 `page.yaml`：
      - `schema_version: 1`
      - `publish`（精确列出该页实际在现网 `guides` 与/或 `guides-byoc` 的相对输出路径）
@@ -42,15 +43,16 @@
    - **存量 `<NextChannel>` 原样保留**：不做语法改写，确保 Phase 2 迁入期 0 漂移。
 3. **SaaS / BYOC 自动逐段比对（`core/saas-byoc-diff.ts`）**：
    - 当同一页面同时存在 `content/en/guides/...` 与 `content/en/byoc/...` 现网产物时：
-     - 先利用 `config/guides/en/Variables.json`（及已知 SaaS/BYOC 常见产品名变量对）做反向变量归一化比对；若差异 100% 可由 `{{var.*}}` 解释，自动归一化为单一共享段落（无 `<include>` 噪音）；
+     - 先利用 `config/guides/en/Variables.json` 做**安全上下文反向变量归一化**（**严禁做全篇暴力子串替换**：仅在两侧对应差异片段精确匹配已知 SaaS/BYOC 变量值对且不在代码块、行内代码、URL 或 `<UI>` 标签内时归一为 `{{var.*}}`）；若差异 100% 可由 `{{var.*}}` 解释，自动归一化为单一共享段落（无 `<include>` 噪音）；
      - 若存在实质内容差异（新增/删除/不同段落、表格行或代码块），**绝不静默以 SaaS 覆盖 BYOC**，而是自动包裹 `<include target="saas">` 与 `<include target="paas">` 候选块，并在导入报告（`--report-out`）中按页标红 `needs_manual_review: true` 列出差异行号交人工复核。
-4. **`faqs` 拆页导出（`core/faq-splitter.ts`）**：
-   - 识别现网由 `larkDocWriter.js` `write_faqs` 按 H2 自动拆分的 `faqs` 容器记录；
-   - 直接将每个现网已生成的独立子 FAQ 页面（排除 `faqs.md` 聚合容器本身）拆分为独立的 `cloud-docs/guides/pages/<faq-page-id>/{page.yaml,source.md}`，保留每个子页原有的标题、slug、问题 `### ...{#anchor}` 锚点与 `publish` 路径，避免 Phase 3 仍需保留 `write_faqs` 特殊黑盒逻辑。
+4. **`faqs` 整组原子拆页导出（`core/faq-splitter.ts`）**：
+   - 识别现网由 `larkDocWriter.js` `write_faqs` 按 H2 自动拆分的单一 `faqs` 容器记录（`validate-guides-source-contract.js` 将其作为整体校验，Phase 2 **不支持只切其中 1 篇子页**）；
+   - 一键将全部现网子 FAQ 页面（排除 `faqs.md` 聚合容器本身）**整组原子导出**为多篇独立的 `cloud-docs/guides/pages/<faq-page-id>/{page.yaml,source.md}`，并输出配套飞书表格切流清单（指引将原 `faqs` 记录转为无 `Docs` 的 `Placement Type = section`，在其下新增 N 条指向各 `<faq-page-id>` 的独立 `canonical` 记录）；
+   - **显式自定义问题锚点保护**：若现网 `### Q{#qslug}` 带有自定义 `{#qslug}` 且与 `cloudAnchor(Q)` 不同，配合 `CD-WP1` 的显式锚点保留能力（或同步校验 `## Contents` 页内链接与 `###` 锚点 100% 对齐），严禁 `adaptPage` 静默重写锚点导致顶部目录自链全断。
 5. **飞书内部互链批量改写（`core/feishu-link-rewriter.ts`）**：
-   - 从 `guides-uat-last-success.json` 构建完整 `doc_token → canonical_slug / site_path`（含已知锚点映射与可选 `--link-overrides` 人工补充表）；
-   - 扫描导出的 `source.md`（忽略代码块与行内代码），将所有 `https://*.feishu.cn/(wiki|doc|docs|docx)/<token>(#...)?` 与 `larksuite.com` 内部链接改写为规范站内路径（`/docs/<slug>` 或相对路径）；
-   - 若遇到快照与 `--link-overrides` 均无法解析的飞书链接，**显式阻断并报 `IMPORT_UNRESOLVED_FEISHU_LINK`**（列出文件、行号、原 URL 与 `doc_token`），禁止产出半成品断链。
+   - 参照 `validate-guides-source-contract.js` 的 `recordTokenAliases`，从 `guides-uat-last-success.json` 为每条记录建立**全部 4 类 token 别名索引**（`doc_token`、`node_token`、`origin_node_token`、`obj_token` → `canonical_slug / site_path`），并结合快照/已有 `active.json` 的 `block_id → heading_slug` 映射（处理 `#<block_id>` 锚点）以及可选 `--link-overrides` 人工补充表；
+   - 扫描导出的 `source.md`（忽略代码块与行内代码），将所有 `https://*.feishu.cn/(wiki|doc|docs|docx)/<token>(#...)?` 与 `larksuite.com` 内部链接改写为规范站内路径（`/docs/<slug>` 或相对路径）及对应标题 slug 锚点；
+   - 若遇到快照与 `--link-overrides` 均无法解析的飞书链接，**显式阻断并报 `IMPORT_UNRESOLVED_FEISHU_LINK`**（列出文件、行号、原 URL 与 `token`），禁止产出半成品断链。
 6. **存量图片零搬迁清单与零回归等价 Diff 门禁（`core/equivalence-diff.ts`、`commands/verify-migration.ts`）**：
    - 存量历史图片 URL 保持原样不搬迁，输出每页图片 URL 清单供审计，同时确保导入目录零本地图片二进制；
    - `verify-migration` 对每个导出页立即调用 `CD-WP1` 编译输出 SaaS 与/或 BYOC MDX，并与 `origin/dev` 现网 MDX 执行结构化零回归比对：
@@ -64,10 +66,10 @@
 ## 完成的定义
 
 - [ ] Vitest 单测覆盖：
-  - 普通单手册页与双手册零差异页剥壳导出 + `verify-migration` 0 漂移通过；
-  - 实质 SaaS/BYOC 差异页：变量级差异自动归一为 `{{var.*}}`，实质段落差异生成 `<include target="saas|paas">` 并在报告中标红，绝不以 SaaS 覆盖 BYOC；
-  - `faqs` 容器记录准确拆为多篇独立 `page-id` 页面且问题 `###` 锚点 0 漂移；
-  - 飞书互链改写：已知 `doc_token` 准确改写（保留 fragment），未知 `doc_token` 报 `IMPORT_UNRESOLVED_FEISHU_LINK`，通过 `--link-overrides` 补齐后通过；
+  - 普通单手册页与双手册零差异页剥壳导出（确认 `" | Cloud"`/`" | BYOC"` 后缀被正确剥离，二次编译不出现双后缀）+ `verify-migration` 0 漂移通过；
+  - 实质 SaaS/BYOC 差异页：变量级差异仅在安全正文位置归一为 `{{var.*}}`（不误伤代码块/URL/`<UI>`），实质段落差异生成 `<include target="saas|paas">` 并在报告中标红，绝不以 SaaS 覆盖 BYOC；
+  - `faqs` 容器记录**整组原子拆页**为全部独立 `page-id` 页面且显式自定义 `{#qslug}` 锚点与 `## Contents` 链接 0 漂移；
+  - 飞书互链改写：4 类 token 别名（`doc_token`/`node_token`/`origin_node_token`/`obj_token`）与 `#<block_id>` 锚点均准确改写，未知 token 报 `IMPORT_UNRESOLVED_FEISHU_LINK`，通过 `--link-overrides` 补齐后通过；
   - 含 `<NextChannel>` 同名标题页原样保留并经双路编译与等价 Diff 0 漂移通过；
   - 试图导入已归属 `shared-docs` 的页面被拒绝；
   - 故意篡改一行正文、删掉一个锚点或漏掉 BYOC 差异时，`verify-migration` 准确失败并定位差异。

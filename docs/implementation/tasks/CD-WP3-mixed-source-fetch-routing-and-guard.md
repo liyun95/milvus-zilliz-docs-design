@@ -1,6 +1,6 @@
 # CD-WP3 过渡期 Fetch 混源路由（按 `page_url` 绑定、`publish` 接管）与 WP14 守卫扩展
 
-**仓库**：[zdoc](https://github.com/zilliztech/zdoc)　**阶段**：Phase 2 · 波次 2（Fetch 接入 · 可与 CD-WP2/CD-WP5 并行）　**依赖**：[CD-WP1](./CD-WP1-cloud-docs-core-and-image-upload.md)　**状态**：待启动
+**仓库**：[zdoc](https://github.com/zilliztech/zdoc)　**阶段**：Phase 2 · 波次 2a（Fetch 接入 · 可与 CD-WP2/CD-WP5 并行，先于 CD-WP4 共享编排接线合入）　**依赖**：[CD-WP1](./CD-WP1-cloud-docs-core-and-image-upload.md)　**状态**：待启动
 
 ## 目标
 
@@ -13,7 +13,7 @@
 | Phase 2 技术设计 | [12 §2.1、§2.3、§4.2、§5](../../design/12-cloud-only-guides.md#42-过渡期混源路由按-page_url-绑定防双源重名与-wp14-守卫) | `page_url` 绑定、`page.yaml` `publish` 接管 `targets`、`CLOUD_FEISHU_DUPLICATE`、WP14 守卫扩展 |
 | 现有英文共享页路由与 WP14 守卫 | `zdoc:packages/docs-tooling/src/lark/sharedPageRouting.js`、`zdoc:packages/docs-tooling/src/shared-docs/core/handoff/source-state.ts` | 确认 `classifySourceRoute`、`checkFeishuWriteOwnership`、`active.json` 与 `OWNERSHIP_REVERTED`/`OWNERSHIP_PATH_MISMATCH` 实现 |
 | 现有中文 `page_url` 绑定范式 | `zdoc:packages/docs-tooling/src/lark/localizedPageRouting.js`、`zdoc:packages/docs-tooling/src/localized-docs/core/handoff/{routing,source-state}.ts`、`zdoc:packages/docs-tooling/src/localized-docs/adapters/handoff/fetch-build.ts` | 直接复用已验证的按 `page_url` 解耦 `record_id` 与固定 `masterCommit` Git 对象读取模式 |
-| 现有 Guides Fetch 与源准备脚本 | `zdoc:scripts/docs-workflow/{guides-shared-sources,guides-localized-sources,render-guides-table}.js`、`zdoc:.github/workflows/{_fetch-guides-sources,_assemble-guides}.yml` | 确认源准备、缓存身份、单页回退与 `dev` 检查点原子提交接线点 |
+| 现有 Guides Fetch、Checkpoint、Preflight、Table 与契约脚本 | `zdoc:packages/docs-tooling/src/workflows/groups.ts`、`zdoc:packages/docs-tooling/src/lark/{sourceSnapshot,sourceCompleteness,incrementalFetchPlanner,guidesBasePreflight,larkDocWriter,sharedPageBundle}.js`、`zdoc:scripts/docs-workflow/{guides-shared-sources,guides-localized-sources,guides-stage-artifact,guides-assembly-identity,guides-cache-save-decision,guides-tables,render-guides-table}.js`、`zdoc:scripts/validate-guides-source-contract.js`、`zdoc:.github/workflows/{_fetch-guides-sources,_assemble-guides}.yml` | 逐一核对 `GUIDES_CHECKPOINT_PATHS`、`isGitSourced`、`source_kind` 判别式、Table 目标归属、Writer 三路 Bundle 与 `validate-guides-source-contract.js` 对账逻辑 |
 | `zdoc` 发布安全契约 | `zdoc:AGENTS.md`（Publication workflow safety） | 严禁可复用工作流重入 `docs-production-dev` 并发锁 |
 
 ## 范围
@@ -22,9 +22,11 @@
 |---|---|
 | `packages/docs-tooling/src/cloud-docs/core/handoff/{source-state,routing,receipt}.ts`（新增：纯计算——`cloud-page` 路由分类、`page_url` 身份绑定、`CLOUD_FEISHU_DUPLICATE` 检测、`active.json` 与凭据校验、WP14 写保护扩展） | `packages/docs-tooling/src/shared-docs/core/**`（不破坏既有 `shared-page` 路由与凭据语义） |
 | `packages/docs-tooling/src/cloud-docs/adapters/handoff/{routing,fetch-build}.ts`（新增：从固定 `masterCommit` 读取 `cloud-docs/guides/` 与 `config/guides/en/` 并调用 `CD-WP1` 编译生成双手册 MDX 与凭据） | `packages/docs-tooling/src/localized-docs/**`（中文逻辑归属 `CD-WP4`） |
-| `packages/docs-tooling/src/lark/sharedPageRouting.js`（及 `.test.js`：接入 `cloud-page` 分流、双源防重、WP14 守卫、`site=zh-CN` 互斥拦截） | `.github/workflows/fetch-docs.yml`、`translate-codex.yml`、`publish-translation.yml` |
-| `packages/docs-tooling/src/lark/sharedPageAliases.js` / `sharedPagePublication.js` / `guidesBaseRecordSemantics.js`（仅对接 `cloud-page` 的旧飞书 token 桥接与 `publish` 接管，保持 `shared-page` 与纯飞书页零回归） | `devOwnedPaths` |
-| `scripts/docs-workflow/guides-cloud-sources.js` 与 `.test.js`（新增，对称于 `guides-shared-sources.js` / `guides-localized-sources.js`） | |
+| `packages/docs-tooling/src/workflows/groups.ts`（将 `generated/en/manifests/cloud-pages/guides` 加入 `GUIDES_CHECKPOINT_PATHS`） | `devOwnedPaths` |
+| `packages/docs-tooling/src/lark/{sharedPageRouting,sharedPageAliases,sharedPagePublication,guidesBaseRecordSemantics,sourceSnapshot,sourceCompleteness,incrementalFetchPlanner,guidesBasePreflight,larkDocWriter}.js`（及对应 `.test.js`：接入 `cloud-page` 判别式、`cloudPageBundle.js`、按 `page_url` 绑定、`publish` 接管、`isGitSourced` 与 WP14 守卫，保持 `shared-page`/`localized-page`/纯飞书页零回归） | |
+| `packages/docs-tooling/src/lark/cloudPageBundle.js` 与 `.test.js`（新增，对称于 `sharedPageBundle.js`/`localizedPageBundle.js`，支持按 `page.yaml` `publish[].path` 输出而不强绑飞书表路径） | |
+| `scripts/docs-workflow/guides-cloud-sources.js` 与 `.test.js`（新增，经 `scripts/lib/load-typescript.js` 加载 `.ts` 适配器） | |
+| `scripts/docs-workflow/{guides-stage-artifact,guides-assembly-identity,guides-cache-save-decision,guides-tables,render-guides-table}.js`、`scripts/validate-guides-source-contract.js`（及对应单测：纳入 `cloud-page` 打包、语义/缓存身份、按 `publish` 覆盖 Table 目标与按 `page_url`/`cloud-<page-id>` 契约对账） | |
 | `.github/workflows/{_fetch-guides-sources,_assemble-guides}.yml`（仅在 `site == 'en'` 传递并合入 `cloud-pages` 源产物与凭据，绝不改动并发锁） | |
 | `scripts/validate-workflow-policy.{js,test.js}`、`scripts/docs-workflow/test-matrix.json`、`.claude/specs/2026-08-31-docs-workflow-code-test-matrix.md` | |
 
@@ -36,7 +38,12 @@
    - 在 `site=zh-CN` 下误填 `cloud-docs/...` URL 时，fail-closed 报 `OWNERSHIP_PATH_MISMATCH`（与英文站拦截 `localized-docs/...` 对称）。
 2. **`page_url` 主键绑定与 `page.yaml` `publish` 接管飞书 `targets`**：
    - 对所有 `cloud-page` 采用规范化 `page_url`（与 `localizedPageRouting.js` 相同的层级推导与显式 `Page URL` 规则）作为唯一激活与回退主键，彻底解耦易漂移的飞书 `record_id`（重构飞书目录导致 `record_id` 变化但 `page_url` 不变时零断链、零误报）；
-   - **目标手册权威切换**：页面一旦切换为 `kind: 'cloud-page'`，输出目标手册集合（`guides` / `guides-byoc`）与各手册落盘路径**完全以 `cloud-docs/guides/pages/<page-id>/page.yaml` 的 `publish` 为唯一真相源**，忽略飞书多维表格中该记录的 `targets` 列；飞书多维表格仅继续提供侧边栏目录树结构（父子顺序、`sidebar_label`、`sidebar_position`）与整页 `current / next` 通道；
+   - **目标手册权威切换（贯穿 Preflight / Table 调度 / Writer / Contract 全链路）**：页面一旦切换为 `kind: 'cloud-page'`，输出目标手册集合（`guides` / `guides-byoc`）与各手册落盘路径**完全以 `cloud-docs/guides/pages/<page-id>/page.yaml` 的 `publish` 为唯一真相源**，忽略飞书多维表格中该记录的 `targets` 列；飞书多维表格仅继续提供侧边栏目录树结构（父子顺序、`sidebar_label`、`sidebar_position`）与整页 `current / next` 通道。具体必须贯通以下 5 处现网硬检查：
+     1. `guidesBasePreflight.js`：识别 `cloud-page` 不再强制要求飞书 `doc_token`/`doc_link`，按 `publish` 构造 `buildCanonicalPathClaims`；
+     2. `scripts/docs-workflow/guides-tables.js`：`currentOwnership` 对 `source_kind === 'cloud-page'` 按 `publish` 推导目标（`guides` → `zilliz.saas`，`guides-byoc` → `zilliz.paas`），防止飞书表仅勾选 SaaS 时漏调度 BYOC table render job；
+     3. `cloudPageBundle.js` + `larkDocWriter.js` + `render-guides-table.js`：为 Writer 接入第三路 `this.cloudBundle`（与 `sharedBundle`/`localizedBundle` 并列），支持写出、旧飞书互链解析、WP14 写入检查与单页回退，且**允许按 `publish[].path` 输出而不像 `sharedPageBundle.js` 强绑飞书表路径**；
+     4. `scripts/validate-guides-source-contract.js`：对 `cloud-page` 改用 `page_url` + `cloud-pages/guides/active.json` + `publish` 目标集 + `cloud-<page-id>` token（含旧 `feishu_aliases`）对账，不再按 `record_id` 或飞书 `Targets` 误拦；
+     5. `packages/docs-tooling/src/workflows/groups.ts`（`GUIDES_CHECKPOINT_PATHS`）、`guides-stage-artifact.js`、`sourceSnapshot.js`、`sourceCompleteness.js`、`guides-assembly-identity.js`、`guides-cache-save-decision.js`、`incrementalFetchPlanner.js`（`isGitSourced`）：全部纳入 `'cloud-page'` 与 `generated/en/manifests/cloud-pages/guides`，确保 Checkpoint 白名单不拒收、且切换后的 Cloud-only 页不再误计入飞书 `fullFetchThreshold` 触发全量抓取；
    - 输出路径严格隔离在 `content/en/guides/...` 与 `content/en/byoc/...`（禁止写入 `home.md`、`reference/`、`content/zh-CN/`、`i18n/`）。
 3. **双源冲突 fail-closed 阻断（`CLOUD_FEISHU_DUPLICATE`）**：
    - 在路由预检阶段，检测任意规范化 `page_url` 或 `slug` 是否同时命中一条 `cloud-page`（或 `cloud-docs/guides/pages/` 中对应 `publish` 路径）与一条未切流的飞书源记录（或双 `cloud-page` 冲突）；命中即 fail-closed 阻断并报错 `CLOUD_FEISHU_DUPLICATE`，列出冲突双方的 `page_id` / `record_id` / `page_url`，杜绝静默覆盖或双源并存。
@@ -55,7 +62,7 @@
 - [ ] Vitest 与 Node 测试覆盖：
   - `cloud-docs/core/handoff/**` 纯核心单测 + `core-boundary.test.ts` 通过；
   - `sharedPageRouting.test.js` 覆盖：`cloud-page` 识别、保留名 `active` / 路径穿越拦截、`site=zh-CN` 互斥拦截、`page_url` 绑定在 `record_id` 变化时保持稳定、`page.yaml` `publish` 接管飞书 `targets` 列、`CLOUD_FEISHU_DUPLICATE` 双源重名阻断、`OWNERSHIP_REVERTED` 与 `OWNERSHIP_WRITE_DENIED` 拦截；
-  - `guides-cloud-sources.test.js` 覆盖：固定 `masterCommit` 构建、飞书记录未变而 Git 源码变更命中重生成、单页失败回退保留旧产物、`active.json` 飞书 token 桥接解析未迁出飞书页互链；
+  - `guides-cloud-sources.test.js`、`cloudPageBundle.test.js`、`guides-tables.test.js` 与 `validate-guides-source-contract` 相关测试覆盖：固定 `masterCommit` 构建、飞书记录未变而 Git 源码变更命中重生成、`GUIDES_CHECKPOINT_PATHS` 放行 `cloud-pages/guides`、`incrementalFetchPlanner` 将 `cloud-page` 计为 `isGitSourced` 不触发全量抓取、飞书 `Targets` 仅勾 SaaS 但 `page.yaml` 声明双手册时成功调度并产出 `guides` + `byoc`、单页失败回退保留旧产物、`active.json` 飞书 token 桥接解析未迁出飞书页互链；
   - 既有 `shared-page` 与 `localized-page` 路由/回放测试零回归。
 - [ ] 运行并全绿：
   - `pnpm exec vitest run packages/docs-tooling/src/cloud-docs --pool=forks --isolate --maxWorkers=1`

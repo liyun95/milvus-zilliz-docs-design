@@ -24,7 +24,7 @@
 | `scripts/docs-workflow/replay-cloud-pages.js` 与 `scripts/docs-workflow/replay-cloud-pages.test.js`（新增回放套件） | 真实 `origin` / `dev` 分支（回放严禁指向真实远端；切流仅通过正式受控 Fetch 工作流写入 `dev`） |
 | `package.json`（新增 `test:replay:cloud-pages` 并按规范接入 `test:replay`） | `translate-codex.yml` / `publish-translation.yml`（严禁为补验证证据触发付费翻译） |
 | `scripts/docs-workflow/replay-harness-contract.test.js`（登记 `test:replay:cloud-pages`） | `devOwnedPaths` |
-| `scripts/docs-workflow/test-matrix.json`、`.claude/specs/2026-08-31-docs-workflow-code-test-matrix.md`、`README.md`、`runbook/replay-harnesses.md` | |
+| `scripts/docs-workflow/test-matrix.json`、`.claude/specs/2026-08-31-docs-workflow-code-test-matrix.md`、`AGENTS.md`、`README.md`、`runbook/replay-harnesses.md`（`replay-harness-contract.test.js` 强校验 `AGENTS.md` 与 `README.md` 同步登记新回放命令） | |
 | （Wave 0 内容建仓 PR）`cloud-docs/guides/pages/<wave0-en-pages>/{page.yaml,source.md}` 与 `localized-docs/zh-CN/guides/pages/<wave0-zh-pages>/{page.yaml,source.md}`（纯文本，零图片入库） | |
 
 ## 接口与行为约定
@@ -46,14 +46,14 @@
      - 用例 C（纯文字修改）：再提 1 个纯文字修改 commit → `cloud-docs-image-offload` 0 秒跳过、不改写提交历史；
      - 用例 D（负向门禁）：演练非法外部域名 / 残留本地图片路径 → 精准拦截报 `CLOUD_UNTRUSTED_IMAGE_URL` / `CLOUD_LOCAL_IMAGE_FORBIDDEN`。
 3. **Wave 0 样本页清单（6–8 篇，全部在确定性 Cloud-only 池内，不依赖 Phase 1 收尾）**：
-   - 选页覆盖以下 6 类英文形态 + 1 篇 `zh_only` 原生中文页（具体 slug 在建仓前对照当前 `origin/dev` 快照最终确认）：
+   - 开工前先执行 `git fetch origin dev` 读取最新 `origin/dev:packages/docs-tooling/src/lark/meta/snapshots/guides-uat-last-success.json` 核定具体可用 slug（注：勿以 `origin/master` 历史占位快照为准），覆盖以下形态：
      1. 普通双手册页（SaaS + BYOC 仅变量差异）；
      2. 含 `<NextChannel>` 且双通道存在同名标题（如 `## Prerequisites`）的页面；
      3. 存在实质 SaaS / BYOC 段落差异的页面（验证 `<include target="saas|paas">`）；
-     4. 复杂表格页（优先 `platform-privileges`，也为 Phase 4 表格整行特性发布打好底稿）；
-     5. 现网由 `write_faqs` 拆页的 `faqs` 子页样本；
-     6. 含无后缀相对链接（`./...`）与飞书旧互链改写的页面；
-     7. 1 篇中国站原生 `mode: zh_only` 页面（如 `aliyun-marketplace`）+ 1 篇 `en_source.cloud_page` 增量翻译中文页。
+     4. 复杂表格页（在 `origin/dev` 快照核验 `platform-privileges` 或同等复杂权限/配额表格页，同时为 Phase 4 表格整行特性发布打好底稿）；
+     5. 含无后缀相对链接（`./...`）与飞书旧互链（含 `obj_token`/`#<block_id>`）改写的页面；
+     6. 1 篇中国站原生 `mode: zh_only` 页面（如 `aliyun-marketplace`）+ 1 篇 `en_source.cloud_page` 增量翻译中文页；
+     7. **`faqs` 整组原子拆页验证**：因现网 `faqs`（`recvm1ciybqkvR`）为单条容器记录且被 `validate-guides-source-contract.js` 整组校验，**严禁只切其中 1 篇子页**；可在隔离回放套件中验证完整 `faqs` 整组拆页切流，并在 Wave 0 或 Wave 1 首批按“原 `faqs` 转为 `Placement Type = section` + 挂接全部独立 `canonical` FAQ 子页”原子切流。
 4. **切流发布与全站构建验证顺序**：
    - Wave 0 PR 合入 `master` 并经 master-to-dev 同步后，在飞书多维表格将对应样本页 `Docs` 链接切换为 `https://github.com/zilliztech/zdoc/tree/master/cloud-docs/guides/pages/<page-id>`（中文页切至 `localized-docs/zh-CN/guides/pages/<page-id>`）；
    - 先跑只读 Fetch（`group=guides, publish=false, run_translations=false`）核验产物 0 意外漂移；
@@ -62,7 +62,7 @@
 
 ## 完成的定义
 
-- [ ] `pnpm test:replay:cloud-pages` 新增并接入 `pnpm test:replay` 与 `replay-harness-contract.test.js`，`README.md` / `runbook/replay-harnesses.md` / `test-matrix.json` 同步更新。
+- [ ] `pnpm test:replay:cloud-pages` 新增并接入 `pnpm test:replay` 与 `replay-harness-contract.test.js`，`AGENTS.md` / `README.md` / `runbook/replay-harnesses.md` / `test-matrix.json` 同步更新。
 - [ ] 运行并全绿（保留真实回放输出根目录并在 PR 报告记录精确命令、保留产物身份与结果计数）：
   - `pnpm test:replay:cloud-pages`
   - `pnpm test:replay:all`
@@ -70,7 +70,7 @@
   - `pnpm test:workflow-policy`、`pnpm test:workflow-matrix`、`pnpm test:typescript-runtime-boundary`、`pnpm typecheck`、`git diff --check`
   - `test -e apps/docs/node_modules/jiti && pnpm build:en && pnpm build:zh-CN`
 - [ ] 设计 12 §6 全部 **7 类试点场景**均产出可核验的实跑证据（PR 链接、Actions Run ID、`dev` commit SHA 与 UAT 验收记录）。
-- [ ] `master` 分支保护已确认登记 `cloud-docs-validate` 必过检查，`.github/CODEOWNERS` 审批归属生效。
+- [ ] `master` 分支保护已确认登记 `cloud-docs-validate` 必过检查，`.github/CODEOWNERS` 审批归属已按实际权限核验生效（`@zilliztech/techcomms` 已具备 Write 权限或试点期暂保持 `@liyun95`），且 `CLOUD_DOCS_IMAGE_BOT_TOKEN` 已就位。
 
 ## 不做
 
