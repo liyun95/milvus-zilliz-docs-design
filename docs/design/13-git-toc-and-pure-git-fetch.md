@@ -180,9 +180,8 @@ pages:
 
 | 改动路径 | 受影响编译范围 | 预计耗时 |
 |---|---|---:|
-| `cloud-docs/guides/pages/<id>/**` 或 `shared-docs/guides/pages/<id>/**` | 仅重编对应 `<id>` 的英文 SaaS/BYOC + 增量 S3 上传 + 增量链接校验 | **3–5 min** |
-| `localized-docs/zh-CN/guides/pages/<id>/**` | 仅重编对应 `<id>` 的中文 SaaS/BYOC + 增量 OSS 上传 + 校验 | **3–5 min** |
-| `assets/guides/**` | 仅重编引用该图片路径的 EN/ZH 页面并触发对应图床（S3/OSS）条件上传 | **3–5 min** |
+| `cloud-docs/guides/pages/<id>/**` 或 `shared-docs/guides/pages/<id>/**` | 仅重编对应 `<id>` 的英文 SaaS/BYOC + 增量链接校验（`cloud-docs` 图片已在 PR 阶段上云，`shared-docs` 沿用上游 S3 条件上传） | **3–5 min** |
+| `localized-docs/zh-CN/guides/pages/<id>/**` | 仅重编对应 `<id>` 的中文 SaaS/BYOC + 增量校验（图片已在 PR 阶段上传阿里云 OSS） | **3–5 min** |
 | `toc/{en,zh-CN}/guides/*.yaml` | 重算对应站点双侧边栏（含 `releasesSidebar`）、通道路由清单、刷新 `localization-inputs.inventory.json` 及受 `channel`/`targets` 变化的页面 front matter | **4–6 min** |
 | `config/guides/<site>/**` 或 `packages/docs-tooling/**` 编译内核改动 | 重编对应站点的受影响组全量 Guides 页面（安全兜底） | **8–12 min** |
 
@@ -194,7 +193,7 @@ pages:
 
 | `master` 合入 PR 改动类型 | 执行路径（统一持 `docs-production-dev` 串行锁） | 动作与产物契约 |
 |---|---|---|
-| **仅文档/目录/图库/手册变量**（`assets/guides/`、`config/guides/`、`shared-docs/`、`cloud-docs/`、`localized-docs/`、`toc/`，及 Phase 4 的 `releases/`） | 纯 Git Guides 增量发布路径 | 拉取最新 `origin/master` HEAD（并发合批）→ 增量编译 `content/` + `generated/` → **重跑 `pnpm generate:localization-input-inventory` 并 `git add` 新增侧边栏与 `deploy/contracts/localization-inputs.inventory.json`** → 站点校验 → 原子写入 `dev` |
+| **仅文档/目录/手册变量**（`config/guides/`、`shared-docs/`、`cloud-docs/`、`localized-docs/`、`toc/`，及 Phase 4 的 `releases/`） | 纯 Git Guides 增量发布路径 | 拉取最新 `origin/master` HEAD（并发合批）→ 增量编译 `content/` + `generated/` → **重跑 `pnpm generate:localization-input-inventory` 并 `git add` 新增侧边栏与 `deploy/contracts/localization-inputs.inventory.json`** → 站点校验 → 原子写入 `dev` |
 | **仅工具/前端/站点配置/部署规则**（`deploy/` 含 Nginx 301 PR、`packages/site-config/`、`apps/docs/`、`packages/docs-ui/`、REST/CLI OpenAPI 等） | 既有 `master-tooling-sync` 路径 | 照常执行 `masterAuthoritativePaths` 与 `candidateDerivedPaths`（REST/CLI + `localization-inputs.inventory.json`）同步与站点验证 PR 合入 `dev` |
 | **混合改动**（如 `packages/docs-tooling/` 编译内核 + 文档源） | 先 sync 工具/候选推导，再串联 Guides 增量发布 | 严格遵守 `master-tooling-sync` 契约同步工具与 REST/CLI 推导，随后按安全兜底重编受影响 Guides 并原子写入 `dev` |
 

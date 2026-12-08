@@ -17,8 +17,8 @@ Phase 1 已完成与 `milvus-docs` 共源文档的迁移以及对应的中文翻
 
 | 目标 | 改完后是什么体验 | 详见 |
 |---|---|---|
-| **1. 统一仓库布局与图片收口** | Cloud-only 英文落入 `cloud-docs/guides/`，中文统一落入 `localized-docs/zh-CN/guides/`，全 Guides 新增图片统一放 `assets/guides/`（不强制分子目录，中文 UI 截图按 `.zh-CN` 后缀区分） | [第 2 节](#2-全局仓库布局与职责分工) |
-| **2. 一份源稿输出 SaaS 与 BYOC 两本手册** | 每页只需 1 份简洁的 `page.yaml` 与 1 份 `source.md`，通过变量与既有 `<include target="saas\|paas">` 标签自动编出双手册，无需重复维护两份页面 | [第 3 节](#3-一篇-cloud-only-文档怎么写) |
+| **1. 统一仓库布局与零图片入库** | Cloud-only 英文落入 `cloud-docs/guides/`，中文统一落入 `localized-docs/zh-CN/guides/`；写稿时可直接在编辑器 `Cmd+V` 贴图，提 PR 后由 Bot 自动上传 S3/OSS、替换绝对 URL 并剥离本地图片，确保 `master` 与 PR 历史零图片残留 | [第 2 节](#2-全局仓库布局与职责分工) |
+| **2. 一份源稿输出 SaaS 与 BYOC 两本手册** | 每页只需 1 份简洁的 `page.yaml` 与 1 份 `source.md`，由 `page.yaml` 的 `publish` 接管飞书表格的 `targets` 列，通过变量与既有 `<include target="saas\|paas">` 标签自动编出双手册 | [第 3 节](#3-一篇-cloud-only-文档怎么写) |
 | **3. 英文汇流、中文两类路径无缝承接** | Cloud-only 与共源英文在 `dev` 汇合为完全同构的英文成品；英译中页直接复用 Phase 1 增量翻译，中文站原生独有页（`mode: zh_only`）通过 Git PR 直接维护 | [第 4 节](#4-怎样接入现有中英文工具链) |
 | **4. 存量平滑迁移，直奔退役飞书** | 飞书存量页经工具自动导出、逐页零漂移对比后分批切换；过渡期直接沿用既有 `<NextChannel>` 零新语法成本，最快完成全量正文上 Git 并解锁 Phase 3 | [第 5 节](#5-存量页怎么平滑迁过来与推进路线) |
 
@@ -32,10 +32,9 @@ Phase 1 已完成与 `milvus-docs` 共源文档的迁移以及对应的中文翻
 
 ```text
 zdoc (master)
-├── assets/guides/                  # [Phase 2 新增] Guides 统一源码图库（扁平或按需建目录，中文换 UI 图加 .zh-CN 后缀）
 ├── config/guides/                  # [Phase 2 前置收口] Guides 手册级唯一共享配置（英文与中文各 1 份 Variables.json 等）
 ├── shared-docs/guides/             # [Phase 1 已有] Milvus 共源英文配方（pages/、source.yaml、links.yaml）
-├── cloud-docs/guides/              # [Phase 2 新增] Cloud-only 英文源稿
+├── cloud-docs/guides/              # [Phase 2 新增] Cloud-only 英文源稿（纯文本，零二进制图片入库）
 │   └── pages/<page-id>/            #   按页隔离：page.yaml + source.md
 └── localized-docs/zh-CN/guides/    # [Phase 1 已有 · Phase 2 扩展] 全部中文源稿（共源译文 + Cloud-only 译文 + 原生中文）
     └── pages/<page-id>/            #   按页隔离：page.yaml + source.md（原生中文页 mode: zh_only，无 .baseline.json）
@@ -43,15 +42,16 @@ zdoc (master)
 
 > **前置收口备注**：为避免 `cloud-docs` 复制出第二份 `Variables.json`，本期顺手将 Phase 1 原本放在 `shared-docs/guides/` 与 `localized-docs/zh-CN/guides/` 的共用变量表和英文产品名规则提升到 `config/guides/{en,zh-CN}/`（上游专属的 `source.yaml`/`links.yaml` 仍留在 `shared-docs/guides/`；中文继续沿用 `config/translation/zh-CN-common.json`，具体兼容细则见[技术设计 12 §1.2](../design/12-cloud-only-guides.md#12-master-目录结构与-cd-wp0-前置共享资产收口)）。
 
-图片管理遵循极简约定：
-- **不强制分子目录**：新增或替换的源码图片直接放 `assets/guides/` 下即可（扁平放或作者按需分组均可，工具递归解析）；正文统一写规范路径 `assets/guides/...`，不写多层 `../`。
-- **靠命名区分，不重存共用图**：换图使用新文件名；中英共用的流程图/架构图在仓库只存 1 份，仅当中文需要本地化 UI 截图时，同目录加 `.zh-CN` 后缀（如 `billing-console.png` 与 `billing-console.zh-CN.png`）。编译时英文链自动传 AWS S3（沿用 `shared/` 前缀），中文链自动传阿里云 OSS。
+图片采用**“本地无感贴图 + PR Bot 自动上云剥离 + 零图片入库”**机制（避免高频截图导致 `zdoc` 仓库持续膨胀）：
+- **写作体验接近飞书**：仓库预置 `.vscode/settings.json`，文档工程师在 VS Code / Cursor 里写 `source.md` 时直接 **`Cmd+V` 粘贴截图**（自动暂存至 `assets/` 并正常本地预览），1 张或 10 张图都照常提交到 `zilliztech/zdoc` 同仓分支提 PR（`assets/` 不放进 `.gitignore`，否则无法随 PR 传给 Bot）。
+- **PR Bot 自动上传与历史清理**：PR 只要检测到本地图片，GitHub Action Bot 在 10–20 秒内自动完成 4 件事：① 英文图上传 AWS S3（`shared/<sha256>.<ext>`），中文换 UI 截图上传阿里云 OSS；② 将 `source.md` 中所有本地路径原地替换为不可变 HTTPS 绝对 URL；③ 删除 PR 里的本地图片文件；④ 通过 `--force-with-lease` 将 PR 重写为不含任何图片的干净提交，并在 PR 评论区贴出图片预览与同步提示（后续纯文字审校修改不再触发 Bot，不打断评审）。
+- **合并硬门禁**：`cloud-docs-validate` 强制拦截任何含本地图片文件、本地相对图片路径或非官方图床 URL 的 PR 合入 `master`，保证 `master` 与 PR 历史均为 0 图片残留。
 
 ### 2.2 角色与文件维护职责
 
 | 目录 / 文件 | 谁来写 | 谁来审批 | 什么时候改 |
 |---|---|---|---|
-| `assets/guides/` | 文档工程师 | 文档团队 `CODEOWNERS` | 新增或换图时（存量图片保留现网 URL 不重搬；共用图只存 1 份，中文 UI 截图加 `.zh-CN` 后缀） |
+| 临时截图（写作期 `assets/`） | 文档工程师本地暂存 / PR Bot 自动剥离 | CI 零入库门禁自动把关 | 新增或换图时随同仓 PR 提交，Bot 自动上传 S3/OSS 并删除（存量图片保留现网 URL 不重搬） |
 | `config/guides/{en,zh-CN}/` | 文档工程师 | 文档团队 `CODEOWNERS` | 新增公共变量、产品名放行项或跨页片段时（低频） |
 | `cloud-docs/guides/pages/<page-id>/` | 文档工程师 | 文档团队 `CODEOWNERS` | 日常新增或修订 Cloud-only 英文文档时 |
 | `localized-docs/zh-CN/guides/pages/<page-id>/`（英译中） | 08:00 翻译工具起草 / 文档工程师修订 | 文档团队 `CODEOWNERS` | 英文更新触发滚动 PR 时，或人工直接润色时 |
@@ -66,7 +66,7 @@ zdoc (master)
 
 ### 3.1 页面配置 `page.yaml` 长什么样
 
-英文 Cloud-only 页面沿用 `shared-docs` 的配置风格，只需声明输出到哪几本手册及路径（标题写在 `source.md` 一级标题内，目录名即 `page_id`，无需重复手填）：
+英文 Cloud-only 页面沿用 `shared-docs` 的配置风格，只需声明输出到哪几本手册及路径（标题写在 `source.md` 一级标题内，目录名即 `page_id`，无需重复手填）。**页面迁入 `cloud-docs` 后，以 `page.yaml` 的 `publish` 接管飞书多维表格里的 `targets` 列**；Phase 2 过渡期飞书表格只保留侧边栏目录结构与整页 `current / next` 通道控制：
 
 ```yaml
 # cloud-docs/guides/pages/billing-overview/page.yaml
@@ -112,7 +112,7 @@ publish:
 
 You can review invoices and usage metrics for {{var.product_name}} at any time.
 
-![Billing console](assets/guides/billing-console.png)
+![Billing console](https://zdoc-images.s3.us-west-2.amazonaws.com/shared/9f86d081...a4c2.png)
 
 <include target="saas">
 Manage payment methods and invoices in the **Billing** tab of the Zilliz Cloud console.
@@ -123,6 +123,7 @@ Billing is settled through your cloud provider marketplace subscription.
 </include>
 ```
 
+- **插图写法**：写作时在 VS Code / Cursor 里直接 `Cmd+V` 贴本地截图预览，提交同仓 PR 后由 Bot 自动上传 S3/OSS 并替换为上面的 HTTPS 绝对路径，无需手工填写或管理图床 URL；若使用自动截图 Agent，也可以直接调用统一上传命令写入绝对路径。
 - **待发内容过渡方式**：Phase 2 专注完成全量正文迁仓，待发差异直接沿用既有的 `<NextChannel>`（编译期拆双通道校验锚点与链接后再合并输出，零新语法学习负担）；待 Phase 3 完成 `toc/` 上 Git 与飞书退役后，在 [Phase 4：按特性发布](./feature-based-release.md) 统一升级为覆盖段落级与整页级的 `<Feature>` 开关。
 
 > 完整 `page.yaml` 字段枚举、`bilingual_sync` 开关、`<include>/<exclude>` 规则与 PR 校验见[技术设计 12 §2–§3](../design/12-cloud-only-guides.md#2-数据契约)。
@@ -146,7 +147,7 @@ Phase 2 复用 Phase 1 已验证的编译与翻译底座，关键在于让两路
 | 改造分类 | 涉及范围 |
 |---|---|
 | **沿用** | `shared-docs` 产品过滤（`<include>/<exclude>`）/站点适配/两版合并器/产品名检查、英文 `shared/` S3 图片条件上传、`@zilliz/mdtomd`、08:00 中文增量翻译底座、Docusaurus 运行时、Nginx 屏蔽路由、同镜像部署及日文翻译链。 |
-| **新增** | `assets/guides/` 统一源码图库、`config/guides/{en,zh-CN}/` 手册级共享目录、`cloud-docs/guides/` 源码目录、`zdoc` 站内互链/锚点校验与 `cloud-docs-validate` 门禁、中文图片提取与阿里云 OSS 上传重写链、飞书存量自动导出与零回归 Diff CLI。 |
+| **新增** | `config/guides/{en,zh-CN}/` 手册级共享目录、`cloud-docs/guides/` 源码目录、`cloud-docs-image-offload` PR 自动上云剥离 Bot 与统一 `image upload` 模块、`zdoc` 站内互链/锚点校验与 `cloud-docs-validate` 门禁（含零图片入库校验）、飞书存量自动导出与零回归 Diff CLI。 |
 | **扩展** | 前置收口将 `shared-docs` 与 `localized-docs` 的共用变量/规则路径迁至 `config/guides/`（兼容旧历史凭据）；`localized-docs` 扩展支持 `en_source.cloud_page`、`mode: zh_only`、`publish`/BYOC 过滤与可选 `bilingual_sync`；过渡期英文 `cloud-docs` 路由升级为按 `page_url` 绑定、防双源重名并扩展飞书防误改守卫。 |
 | **不动** | 不搬迁 `shared-docs/guides/pages/` 与 `localized-docs/zh-CN/guides/pages/` 页面目录；不改 `milvus-docs`、`md2md` 本体、外部 Jenkins 接口及 SDK Reference 既有流程。 |
 
@@ -171,7 +172,7 @@ Phase 2 复用 Phase 1 已验证的编译与翻译底座，关键在于让两路
 
 ### 5.3 完成定义（DoD）
 
-1. Guides 手册级共享资产已收口至 `config/guides/{en,zh-CN}/`，全站英文与中文 Guides 各自仅维护唯一 1 份 `Variables.json`，新增源码图片统一收口至 `assets/guides/`。
+1. Guides 手册级共享资产已收口至 `config/guides/{en,zh-CN}/`，全站英文与中文 Guides 各自仅维护唯一 1 份 `Variables.json`，并上线 PR 图片自动上云剥离 Bot 与零图片入库硬门禁。
 2. 全部确认归属 Cloud-only 的英文与中文 Guides（含中国站原生中文页）已完成迁仓与切流，飞书正文编辑权 100% 退役。
 3. 全站 URL、标题锚点、SaaS/BYOC 双手册产出、图片可访问性与日文翻译输入清单 0 回归。
 
