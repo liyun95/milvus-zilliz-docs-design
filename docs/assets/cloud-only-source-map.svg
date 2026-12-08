@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1160" height="730" viewBox="0 0 1160 730" role="img" aria-labelledby="title desc">
 <title id="title">Phase 2 目标工具链与全数据流（英文 Cloud-only + 中文翻译与原生）</title>
-<desc id="desc">分为三条泳道。泳道一为英文生产：左侧沿用 milvus-docs 与 shared-docs，橙色虚线框内新增手册级共享配置 config/guides/en/、cloud-docs/guides/ 与既有产品过滤/md2md 校验链路；两路英文最终在英文 Fetch 汇合输出同构的 dev 英文成品（SaaS 与 BYOC）。泳道二为中文源码：英译中页统一消费 dev 英文成品走既有 08:00 增量起草；15 篇原生中文页（mode: zh_only）直接人工 PR 维护；两路中文均写入 localized-docs/zh-CN/guides/ 并共用 config/guides/zh-CN/。泳道三为双语站点发布：完全沿用既有 UAT/Prod 同镜像部署与日文翻译链，飞书存量仅用于一次性导入（虚线）。</desc>
+<desc id="desc">分为三条泳道。泳道一为英文生产：左侧沿用 milvus-docs 与 shared-docs，橙色虚线框内新增手册级共享配置 config/guides/en/、cloud-docs/guides/ 与既有产品过滤/md2md 校验链路；两路英文最终在英文 Fetch 汇合输出同构的 dev 英文成品（SaaS 与 BYOC）。泳道二为中文源码：英译中页（共源与 Cloud-only）统一消费 dev 英文成品走既有 08:00 增量起草；中文站原生独有页（mode: zh_only）直接人工 PR 维护；两路中文均写入 localized-docs/zh-CN/guides/ 并共用 config/guides/zh-CN/。泳道三为双语站点发布：完全沿用既有 UAT/Prod 同镜像部署与日文翻译链，飞书存量仅用于一次性导入（虚线）。</desc>
 <defs>
   <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker>
   <marker id="arr-dash" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#94a3b8"/></marker>
@@ -78,14 +78,14 @@
 
 <!-- Orange dashed extension box in Lane 2 -->
 <rect x="386" y="298" width="746" height="184" rx="10" fill="#fffaf5" stroke="#c2410c" stroke-dasharray="7 5"/>
-<text x="820" y="320" class="change" style="font-size:14.5px">Phase 2 扩展 · Cloud-only 英译中接入 + 15 篇中文原生页（zh_only）</text>
+<text x="820" y="320" class="change" style="font-size:14.5px">Phase 2 扩展 · 英译中增量翻译（共源 + Cloud-only）与原生中文（zh_only）</text>
 
 <rect x="400" y="332" width="220" height="66" rx="10" fill="#ddd6fe" stroke="#6d28d9"/>
 <text x="510" y="358" class="head" style="font-size:15.5px">08:00 增量翻译（复用）</text>
-<text x="510" y="380" class="note">消费 dev 英文，按段起草 PR</text>
+<text x="510" y="380" class="note">共源 + Cloud-only 英译中</text>
 
 <rect x="400" y="408" width="220" height="60" rx="10" fill="#dbeafe" stroke="#2563eb"/>
-<text x="510" y="434" class="head" style="font-size:15.5px">15 篇原生中文（zh_only）</text>
+<text x="510" y="434" class="head" style="font-size:15.5px">原生中文独有页（zh_only）</text>
 <text x="510" y="454" class="note">人工直接 PR，无英文基线</text>
 
 <rect x="654" y="356" width="174" height="84" rx="10" fill="#dbeafe" stroke="#2563eb"/>

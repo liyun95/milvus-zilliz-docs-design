@@ -39,9 +39,9 @@
 |---|---|---|---|
 | **Cloud-only 英文正文** | `cloud-docs/guides/` | **段落级 `<Feature>`**（含表格整行） | 全面取代 `<NextChannel>`，支持同页多特性并行、独立挑发、撤回与急修提醒 |
 | **日常英译中正文（~95%）** | `localized-docs/zh-CN/guides/`（`mode: incremental`） | **消费 `dev` 英文成品 + 自动拆壳** | 恪守设计 11 边界，不要求在英译中 `source.md` 手写 `<Feature>`；英文按特性发布后，中文走既有 08:00 调度与 `handoff/promote` 自动拆壳并复用已译段落，零重复翻译 |
-| **原生中文与双语强同发页** | `localized-docs/zh-CN/guides/`（`mode: zh_only` 或 `bilingual_sync: true`） | **段落级 `<Feature>`** | 15 篇原生中文页与极少数双语同发页直接使用 `<Feature>` 标签，与英文共享同一套编译与 `cleanup-feature` 清理能力 |
+| **原生中文与双语强同发页** | `localized-docs/zh-CN/guides/`（`mode: zh_only` 或 `bilingual_sync: true`） | **段落级 `<Feature>`** | 中国站原生中文页与极少数双语同发页直接使用 `<Feature>` 标签，与英文共享同一套编译与 `cleanup-feature` 清理能力 |
 | **任意整页新增与下线** | `toc/{en,zh-CN}/guides/*.yaml` | **整页级 `feature` / `retired_by`** | 无论页面来自 `cloud-docs` 还是 `shared-docs`，均可在 `toc/` 绑定特性 ID（与手写 `channel` 互斥），改 1 行特性状态跨正文与目录原子上线/下线 |
-| **Milvus 上游老页版本推进** | `shared-docs/guides/pages/*/lock.yaml` | **完全沿用 Phase 1 `lock.yaml` + WP13 Promote** | 不进 `releases/features/`，不改 `shared-docs` 编译内核与 UAT 证据链，零回归风险 |
+| **Milvus 上游老页版本推进** | `shared-docs/guides/pages/*/lock.yaml` | **完全沿用 `lock.yaml` + WP13 Promote** | 不进 `releases/features/`，Phase 4 特性发布不改动 `shared-docs` 核心编译与 `lock.yaml` 语义，零回归风险 |
 
 ### 速查：Milvus 3.0.7 上游更新（Cloud 线上 3.0.6）要不要写特性 YAML？
 
@@ -120,7 +120,7 @@ summary: "Replace Custom API Key with Service Account"   # 英文简述，用于
 
 为保持可读性与编译确定性，**V1 明确四条克制边界**：
 1. 禁止 `<Feature>` 嵌套，禁止 `A && !B || C` 复杂布尔表达式。
-2. 同一段落若同时涉及两个特性，只支持显式声明先后依赖（`depends_on`）的线性演进；两个无依赖特性改动同一段时，CI 直接拦截并要求作者拆分区域或显式合写。
+2. 同一段落（或同一张 Markdown 表格内）若同时涉及两个特性，只支持显式声明先后依赖（`depends_on`）的线性演进；两个无依赖特性改动同一段或同一张表时，CI 直接拦截并要求作者拆分区域或显式合写。
 3. 与 [Phase 2](./cloud-only-guides.md) 的产品过滤标签（`<include target="saas|paas">` / `<exclude>`）组合时遵守固定顺序：**`<Feature>` 在外、`<include>/<exclude>` 在内**。
 4. 所有 `<Feature>` 标签在编译期即投影消解，最终复用既有两版合并器输出标准 `<NextChannel>` MDX（表格由既有合并器整表包裹，无需逐单元格贴标签），**网站运行时、Nginx 屏蔽与同镜像部署零改造**。
 
@@ -186,7 +186,7 @@ Phase 4 引擎上线时，提供一键转换 CLI（`features migrate-legacy-next
 | **1. `releases/features/` 的审批权限** | **分级审批（方案 A）** | 新增 `stage: next` 文件由文档团队审批（日常立项低摩擦）；修改 `stage: next → current` 或删除文件由文档负责人审批（正式发版强把关） |
 | **2. Hotfix 过期提醒的门禁强度** | **非阻断警告 + 人工确认（方案 A）** | 优先保障线上急修时效，CI 精准定位行号与特性 ID 提醒，不因无关待发特性卡死线上急修 |
 | **3. 存量 `<NextChannel>` 的特性归类** | **默认归 `legacy-next` + 大特性顺手具名（方案 A）** | 一键转换 CLI 零漂移切换，已知大特性直接具名，其余默认归 `legacy-next` 随日常发版自然清零 |
-| **4. 与 `shared-docs` 的边界** | **清晰解耦，V1 不侵入 `shared-docs` 内核（路线 1 + 选项 A）** | `shared-docs` 上游版本推进继续走 `lock.yaml` + WP13 Promote；仅新增共源页在 `toc/` 可按需绑定 `feature` 控制整页可见性 |
+| **4. 与 `shared-docs` 的边界** | **清晰解耦，Phase 4 不侵入 `shared-docs` 内核（路线 1 + 选项 A）** | `shared-docs` 上游版本推进继续走 `lock.yaml` + WP13 Promote；仅新增共源页在 `toc/` 可按需绑定 `feature` 控制整页可见性 |
 
 ---
 

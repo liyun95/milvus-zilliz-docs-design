@@ -30,7 +30,7 @@ Phase 2 完成后，中英文 Guides 的导航目录与整页通道仍绑定在�
 
 ### 2.1 `master:toc/` 分区目录结构
 
-`toc/` 在定位上对应 `milvus-docs` 的 `menuStructure`，并额外承接 Zilliz Cloud 的双手册投影（SaaS/BYOC）与整页可见性控制。英文与中文 Guides 客观存在 81 篇 EN-only 与 15 篇 ZH-only 且顶层分组命名不同，因此各自维护独立目录树，按顶层分区拆为多个小 YAML 文件（避免单文件合并冲突）：
+`toc/` 在定位上对应 `milvus-docs` 的 `menuStructure`，并额外承接 Zilliz Cloud 的双手册投影（SaaS/BYOC）与整页可见性控制。英文与中文 Guides 客观存在各自的独有页面（EN-only 与 ZH-only）且顶层分组命名不同，因此各自维护独立目录树，按顶层分区拆为多个小 YAML 文件（避免单文件合并冲突）：
 
 ```text
 zdoc (master)
@@ -50,7 +50,7 @@ zdoc (master)
 
 为了彻底消灭 `page.yaml` 与 `toc/` 之间的重复字段与漂移风险，并保证模块重命名安全无痛，`toc/` 遵循三条清晰规则：
 - **一级分区 vs 二级及以下子模块**：`index.yaml` 只控制**一级分区**的顺序、显示名称（`label`）及对应的子文件名（`file`）；**二级、三级乃至更深层模块**全部写在对应分区 YAML 文件内部的 `type: section` 嵌套结构中，与文件名无关。
-- **一级模块改名与文件重命名零风险**：若一级模块改名（如将 `Development` 改为 `Build & Query`），仅改名称只需修改 `index.yaml` 中的 `label`；若同时想把 `development.yaml` 重命名为 `build-and-query.yaml`，在同一 PR 同步改文件名与 `index.yaml` 的 `file:` 即可。因为 `toc/` 文件名只用于源码分文件组织，**既不影响网站 URL（URL 扁平为 `/docs/<page-id>`），也不影响磁盘上的 `.md` 文件路径**；`toc-validate` 会校验 `index.yaml` 与目录下 YAML 文件严格一一对应，修改英文侧边栏 `label` 时也会自动提醒核对 `ja-JP-sidebar-labels.json`。
+- **一级模块改名与文件重命名零风险**：若一级模块改名（如将 `Development` 改为 `Build & Query`），仅改名称只需修改 `index.yaml` 中的 `label`；若同时想把 `development.yaml` 重命名为 `build-and-query.yaml`，在同一 PR 同步改文件名与 `index.yaml` 的 `file:` 即可。因为 `toc/` 文件名只用于源码分文件组织，**既不影响网站 URL（URL 扁平为 `/docs/<page-id>`），也不影响磁盘上的 `.md` 文件路径**；同时各分类保留稳定的内部 `key`，修改显示 `label` 不会导致既有的日文侧边栏翻译表失配，`toc-validate` 也会校验 `index.yaml` 与目录下 YAML 文件严格一一对应。
 - **与 `page.yaml` 单一真相源分工**：`page.yaml` 只管编译属性（`publish` 与 `metadata.beta`）；`toc/` 只管导航结构、整页通道（`channel: current | next | retire-in-next`）与隐藏态（`status: hidden`，不沿用飞书旧字段 `draft`）。`canonical` 节点默认继承 `page.yaml` 的发布手册，不在 `toc/` 重复手写 `beta`；仅需收窄单手册入口时才选填 `targets: [saas]` 或 `[paas]`（CI 校验须为 `page.yaml` 子集）。调整侧边栏分组或顺序无需挪动任何文档文件，也不会打断日文翻译路径追踪。
 - **面向 Phase 4 的自然扩展**：Phase 4 上线后，`toc/` 节点支持按需将手动 `channel` 升级为绑定 `releases/features/<id>.yaml` 的 `feature` / `retired_by`，实现跨正文段落与整页目录的统一按特性发布。
 
@@ -90,7 +90,7 @@ zdoc (master)
 |---|---|
 | **沿用** | `docs-production-dev` 串行并发组、`dev` 发布产物契约、站点构建校验、Nginx 路由屏蔽与 301 规则、外部 Jenkins 同镜像部署、08:00 中文增量翻译调度、`shared-guides-update` 上游更新与日文翻译链。 |
 | **新增** | ① `master:toc/{en,zh-CN}/guides/` 声明式目录树与 `toc-validate` PR 门禁（含孤儿页、目标子集、死引用、重名 slug、锚点及 EN↔ZH 交叉巡检）；<br/>② `toc export-feishu` 无损导出工具与 `toc shadow-compare` 影子比对器；<br/>③ 纯 Git 增量自动发布流水线（按 `git diff` 依赖图精准重编 + 并发合批）。 |
-| **扩展** | `sync-master-tooling-to-dev.yml` 与发布流按改动路径分流（纯工具改动走原同步流，文档/目录改动走融合增量发布一次落 `dev`）；`fetch-docs.yml` 降级为每日低频一致性巡检与 SDK Reference 抓取；同步更新 `deploy/contracts/master-tooling-sync.json`。 |
+| **扩展** | 将 `push: master` 收口为单一路径分流入口（纯工具/前端/Nginx 改动走原同步流，文档/目录/图库改动走纯 Git 增量发布并同步刷新 `localization-inputs.inventory.json` 与英文检查点）；改造 `shared-docs/adapters/` 与 `shared-docs-promote-guides` 从飞书快照/`record_id` 切至 Git `toc/`；`fetch-docs.yml` 降级为每日低频一致性巡检与 SDK Reference 抓取；同步更新 `deploy/contracts/master-tooling-sync.json`。 |
 | **下线** | 退役 EN/ZH Guides 飞书多维表格（只读归档）、`sidebar-overrides/en/guides*.json`、`lark/meta/sidebarLables.json`、`guides-layout.ts` 补丁、`_render-guides-table.yml`、`fetch-guides-requested.yml`、`active.json` 旧飞书 token 桥接及 Guides 对飞书 API 凭证的依赖。 |
 
 ---

@@ -34,12 +34,12 @@ CD-WP2 (PR 校验门禁 +         CD-WP3 (Fetch 混源路由 +        CD-WP4 (lo
 
 | 编号 | 名称 | 核心交付范围 | 依赖 | 验收重点 |
 |---|---|---|---|---|
-| **CD-WP0** | 手册级共享资产收口 | 新建 `config/guides/{en,zh-CN}/` 统一承载 Guides 唯一 `Variables.json`、`product-names.yaml`（英文）与按需公共 `fragments/`；迁移 `shared-docs` 与 `localized-docs` 读取路径并保持旧 `dev` 凭据向下兼容 | 无 | `pnpm test:for-change` 全绿 + 只读 Fetch 验证 95 篇 EN/ZH 零漂移 |
-| **CD-WP1** | `cloud-docs` 核心与编译 | `cloud-docs/guides/` Schema（对齐 `shared-docs` `publish`/`metadata` 方言，只管编译属性、不写 `feature`/`retired_by`）、统一顶层图库 `assets/guides/` 引用解析、复用 `validateSourceShell`、`validateChannelTags`（过渡期沿用 `<NextChannel>`）、`shared-docs/core/transforms/filter.ts`（`<include target="saas\|paas">` / `<exclude>`）与 `shared/` S3 上传、`@zilliz/mdtomd` 组装与 `check`/`build` CLI | CD-WP0 | 单源双手册产物与 `cloud-pages/<id>.json` 凭据格式达标 |
-| **CD-WP2** | `cloud-docs` PR 门禁与权限 | `cloud-docs-validate.yml`（双手册检查、统一图库 `assets/guides/` 图片校验）、`master` 分支保护登记与 `CODEOWNERS`（`@zilliztech/techcomms`） | CD-WP1 | 必过检查拦截全部错误码，审批归属生效 |
-| **CD-WP3** | Fetch 混源路由与 WP14 守卫 | 扩展 `sharedPageRouting.js` 识别 `git:cloud-docs` 并升级按 `page_url` 绑定（对齐中文 `localizedPageRouting.js`）、`active.json` 旧飞书 token 桥接、WP14 防误改守卫覆盖 `cloud-page` | CD-WP1 | 混源渲染、历史互链解析与飞书误改拦截全通过 |
-| **CD-WP4** | `localized-docs` 扩展与中文 OSS 上传 | `page.yaml` 支持 `en_source.cloud_page`（扩展 `adapters/en-reader.ts` 读 `cloud-pages/` 凭据）、`mode: zh_only`（15 篇原生中文，禁 `en_source`/`.baseline.json`）、可选 `bilingual_sync`（向后兼容旧 `sync_policy`）；新增面向统一图库 `assets/guides/`（含共用图与 `.zh-CN` 本地化截图）的阿里云 OSS 条件上传适配器 | CD-WP1 | 英译中自动起草、原生中文 PR 校验、旧 95 篇兼容与 OSS 上传全通 |
-| **CD-WP5** | 飞书存量导出与等价 Diff CLI | `cloud-docs import-feishu`（快照剥壳、SaaS/BYOC 差异提取为 `<include target="saas\|paas">`、飞书互链改写、原样保留存量 `<NextChannel>`、迁前迁后零回归 Diff） | CD-WP1 | 不可解析互链阻塞、大差异标红、0 漂移门禁生效 |
+| **CD-WP0** | 手册级共享资产收口 | 新建 `config/guides/{en,zh-CN}/` 统一承载共用 `Variables.json`、英文 `product-names.yaml` 与按需 `fragments/`（上游专属 `source.yaml`/`links.yaml`/`cloud-sdk-tabs.yaml` 留守 `shared-docs/guides/`）；迁移读取路径并保持旧 `dev` 凭据与 `guides-shared-regeneration.js` 向下兼容 | 无 | `pnpm test:for-change` 全绿 + 只读 Fetch 验证既有共源 EN/ZH 零漂移 |
+| **CD-WP1** | `cloud-docs` 核心与双路编译 | `cloud-docs/guides/` Schema（对齐 `shared-docs` `publish`/`metadata` 方言、`publish[].path` 变更告警与 `custom_edit_url`）、统一顶层图库 `assets/guides/` 提取器（规范路径 `assets/guides/...`）、`zdoc` 站内互链/锚点校验器（仅复用 `references.ts`/`anchors.ts`）、`projectCurrentNext` 轻量双路投影 + `filter.ts` + `@zilliz/mdtomd` + `site` + `shared-docs/core/merge` 与 `check`/`build` CLI | CD-WP0 | 单源双手册产物、双通道无同名标题锚点冲突与 `cloud-pages/<id>.json` 凭据达标 |
+| **CD-WP2** | `cloud-docs` PR 门禁与权限 | `cloud-docs-validate.yml`（双手册/双通道检查、统一图库 `assets/guides/` 校验）、`master` 分支保护登记与 `CODEOWNERS`（`@zilliztech/techcomms`） | CD-WP1 | 必过检查拦截全部错误码，审批归属生效 |
+| **CD-WP3** | Fetch 混源路由与 WP14 守卫 | 扩展 `sharedPageRouting.js` 识别 `git:cloud-docs` 并升级按 `page_url` 绑定、增加双源重名 fail-closed 拦截（`CLOUD_FEISHU_DUPLICATE`）、`active.json` 旧飞书 token 桥接、WP14 防误改守卫覆盖 `cloud-page` | CD-WP1 | 混源渲染、重名阻断、历史互链解析与飞书误改拦截全通过 |
+| **CD-WP4** | `localized-docs` 扩展与中文 OSS 链 | 中文 `page.yaml` 补齐 `publish`/`metadata.beta`、`en_source.cloud_page`（`manual` 默认 `guides` 并放开 `guides-byoc`，扩展 `adapters/en-reader.ts`）、`mode: zh_only`、可选 `bilingual_sync`；`assemble.ts` 接入 `filter.ts` 并放开 `content/zh-CN/byoc/` 输出；新建面向 `assets/guides/` 的中文图片提取与阿里云 OSS 上传重写链（复用 `aliyun-oss-validator.mjs`） | CD-WP1 | 英译中自动起草、中文 BYOC 双手册、原生中文 PR 校验、旧配置兼容与 OSS 重写全通 |
+| **CD-WP5** | 飞书存量导出与等价 Diff CLI | `cloud-docs import-feishu`（快照剥壳、SaaS/BYOC 差异提取为 `<include target="saas\|paas">`、`faqs` 拆为独立页、飞书互链改写、原样保留存量 `<NextChannel>`、迁前迁后零回归 Diff） | CD-WP1 | 不可解析互链阻塞、大差异标红、0 漂移门禁生效 |
 | **CD-WP6** | 隔离回放与 Wave 0 试点 | 真实保留产物隔离 bare remote 回放；6–8 篇样本页（含复杂表格页与 1 篇 `zh_only`）通过 7 类试点场景并完成切流 | 全部前置 WP | 7 类试点验收全绿，发布证据闭环 |
 
 - **工程周期预估（并行模式）**：7 个 WP 约 **5–7 天**完成代码合入与 Wave 0 验收；随后进入 Wave 1–3 分波次迁移。
@@ -52,10 +52,10 @@ CD-WP2 (PR 校验门禁 +         CD-WP3 (Fetch 混源路由 +        CD-WP4 (lo
 
 | 编号 | 名称 | 核心交付范围 | 依赖 | 退出门槛 |
 |---|---|---|---|---|
-| **TOC-WP1** | `toc/` Schema、校验与导出 CLI | `toc/{en,zh-CN}/guides/` Schema（4 类节点 + `saas`/`paas` 目标、继承 `page.yaml` 的 `publish`/`beta`、`status: hidden`、`channel` + 收编英文 `sidebar-overrides/en/guides*.json`、`lark/meta/sidebarLables.json` 与中文 `guides-layout.ts`）、`toc-validate`（含 EN↔ZH 交叉巡检）、`toc export-feishu` | CD-WP1 | EN/ZH 初始 `toc/` 导出完成，静态校验全绿 |
-| **TOC-WP2** | Shadow Mode 影子比对 | 在 Fetch 组装阶段接入旁路 `toc shadow-compare`，比对 6 项规范化产物（含 `ja-JP` 侧边栏标签映射校验） | TOC-WP1 | 连续 **3–5 天**真实生产 Fetch 的 **Shadow Diff = 0** |
-| **TOC-WP3** | 控制面权威切流与 Bitable 冻结 | 切换 `GUIDES_TOC_SOURCE=git` + 1–2 周只读回退开关；只读预检 + 正式发布验收；冻结 EN/ZH Guides Bitable 为只读归档 | TOC-WP2 + 全量正文上 Git | 生产站点 100% 由 Git `toc/` 驱动，Bitable 只读归档 |
-| **TOC-WP4** | 纯 Git 增量自动发布与 `master→dev` 融合 | 基于 `git diff` 依赖图的精准增量编译；`master` 文档 PR 合入自动触发 + `docs-production-dev` 并发合批（无人工防抖延迟）；融合 `sync-master-tooling-to-dev.yml` 路径分流；退役 `_render-guides-table.yml` 与 `fetch-guides-requested.yml` | TOC-WP3 | 典型文档 PR 合入到写入 `dev` **≤ 10 分钟**；并发合批、失败自愈与中/日文翻译回归全绿 |
+| **TOC-WP1** | `toc/` Schema、校验与导出 CLI | `toc/{en,zh-CN}/guides/` Schema（4 类节点 + `saas`/`paas` 目标、继承 `page.yaml` 的 `publish`/`beta`、`section` 的稳定 `key`/`icon`/`collapsed`/`landing_page`、`releases.yaml` 独立侧边栏、`status: hidden`、`channel` + 收编英文 `sidebar-overrides/en/guides*.json`、`sidebarLables.json` 与中文 `guides-layout.ts`/`transformReleaseNotes`）、`toc-validate`、`toc export-feishu`（并补齐存量中文 `page.yaml` `publish`） | CD-WP1, CD-WP4 | EN/ZH 初始 `toc/` 导出完成，静态校验全绿 |
+| **TOC-WP2** | Shadow Mode 影子比对 | 在 Fetch 组装阶段接入旁路 `toc shadow-compare`，比对 6 项规范化产物（含 `releasesSidebar`、分类稳定 `key` 与 `ja-JP` 侧边栏标签映射校验） | TOC-WP1 | 连续 **3–5 天**真实生产 Fetch 的 **Shadow Diff = 0** |
+| **TOC-WP3** | 控制面权威切流、`shared-docs` 适配与 Bitable 冻结 | 切换 `GUIDES_TOC_SOURCE=git` + 1–2 周只读回退开关；将 `shared-docs/adapters/`（`build-page.ts`/`promotion.ts`/`batch-collection-contract.ts`）与 `shared-docs-promote-guides` 从飞书快照/`record_id` 切至 Git `toc/` + 凭据；只读预检 + 正式发布验收；冻结 EN/ZH Guides Bitable 为只读归档 | TOC-WP2 + 全量正文上 Git | 生产站点与 `shared-docs` Promotion 100% 由 Git `toc/` 驱动，Bitable 只读归档 |
+| **TOC-WP4** | 单一 `push: master` 分流与纯 Git 增量自动发布 | 收口唯一 `push: master` 路由入口（不与旧 `sync-master-tooling-to-dev.yml` 竞态）；按 `git diff` 依赖图增量编译 + 并发合批；同提交刷新 `localization-inputs.inventory.json` 并保留英文 Guides 检查点签名驱动 `ja-JP` 增量翻译；退役 `_render-guides-table.yml` 与 `fetch-guides-requested.yml` | TOC-WP3 | 典型文档 PR 写入 `dev` **≤ 10 分钟**；`check:localization-input-inventory`、`ja-JP` 派发与并发自愈全绿 |
 | **TOC-WP5** | 历史桥接与 Lark Guides 代码清理 | 全仓 0 残留 `feishu.cn` 互链验证；下线 `active.json` 飞书 token 桥接、Guides 飞书 API 凭证依赖、历史侧边栏补丁及 `lark/` Guides 专用代码；同步更新 `deploy/contracts/master-tooling-sync.json`（保留 SDK Reference Drive 最小路径） | TOC-WP4 | Guides 在**零飞书 API 凭证**下完成全站构建、隔离回放与生产发布 |
 
 ---
@@ -66,8 +66,8 @@ CD-WP2 (PR 校验门禁 +         CD-WP3 (Fetch 混源路由 +        CD-WP4 (lo
 
 | 编号 | 名称 | 核心交付范围 | 依赖 | 退出门槛 |
 |---|---|---|---|---|
-| **FF-WP1** | Feature Flags 纯内核与 `cloud-docs`/`toc/` 接入 | `releases/features/<id>.yaml` Schema（必填 3 行 `id`/`stage`/`summary` + 可选 `depends_on`/`sites`）、唯一 `<Feature>` 标签解析（含 `<Current>`/`<Next>` 与表格整行替换）、投影引擎接入 `cloud-docs`（与既有 `shared-docs/core/merge` 衔接）、`toc/` 扩展 `feature`/`retired_by` 绑定（与 `channel` 互斥）、分级 `CODEOWNERS` 与纯 Git 发布依赖图纳入 `releases/features/` | TOC-WP4 | `platform-privileges` 表格整行替换、`toc/` 整页联动、冲突/嵌套/外内序/倒序全拦 |
-| **FF-WP2** | Hotfix 检测、存量转换与一键清理 CLI | PR `base`/`head` `<Current>`/`<Next>` SHA-256 哈希对比非阻断警告；`features migrate-legacy-next` 存量零漂移转换并开启 `CLOUD_SOURCE_RAW_NEXT_CHANNEL_FORBIDDEN`；`features cleanup <id>` 自动折叠正文、清理 `toc/`、删除特性 YAML 与 100% 字节等价门禁 | FF-WP1 | Hotfix 不阻断急修；存量清零后禁原始 `<NextChannel>` 生效；清理 0 字节漂移 |
-| **FF-WP3** | 中文两类路径防噪音联动 | 守住设计 11 `dev` 英文单向消费边界：日常英译中复用 `handoff/promote.ts` 并增强 `diff.ts` 支持同页多特性（发 A 留 B）复用已有译文零重译；`zh_only` 与 `bilingual_sync` 页直接支持 `<Feature>` 投影与 `cleanup-feature` 折叠 | FF-WP1 | 通道提升与清理 0 误触重译 PR；原生中文 `<Feature>` 全通；`shared-docs` 零回归 |
+| **FF-WP1** | Feature Flags 纯内核与 `cloud-docs`/`toc/` 接入 | `releases/features/<id>.yaml` Schema（必填 3 行 + 可选 `depends_on`/`sites`）、唯一 `<Feature>` 标签解析（含同表并发拦截）、以 `features/project.ts` 替换 Phase 2 `projectCurrentNext`、`toc/` 扩展 `feature`/`retired_by` 绑定（含观察期 `TOC_ORPHAN_PAGE` 豁免）、分级 `CODEOWNERS` 与发布依赖图纳入 `releases/features/` | TOC-WP4 | `platform-privileges` 表格整行替换、`toc/` 整页联动、冲突/同表/嵌套/外内序/倒序全拦 |
+| **FF-WP2** | Hotfix 检测、存量转换与一键清理 CLI | `hotfix.ts`（按 `section anchor + <Next> 相似度` 对比 `base`/`head` 哈希，覆盖所有未发 `<Next id="...">` 分支）；`features migrate-legacy-next` 存量零漂移转换并开启 `CLOUD_SOURCE_RAW_NEXT_CHANNEL_FORBIDDEN`；`features cleanup <id>` 折叠正文（含 `depends_on` 后继外层 ID 重绑定）、清理 `toc/` 与旧页 `ja-JP` 缓存、删除特性 YAML 与 100% 字节等价门禁 | FF-WP1 | Hotfix 不阻断急修；存量清零后禁原始 `<NextChannel>` 生效；清理 0 字节漂移 |
+| **FF-WP3** | 中文两类路径防噪音联动 | 守住设计 11 `dev` 英文单向消费边界：日常英译中复用 `handoff/promote.ts` 并增强 `diff.ts` 支持同页多特性（发 A 留 B）复用已有译文零重译；`zh_only` 与 `bilingual_sync` 页直接支持 `<Feature>` 投影并接入 `mergeMarkdown` 合并双路与 `cleanup-feature` 折叠 | FF-WP1 | 通道提升与清理 0 误触重译 PR；原生中文 `<Feature>` 双路合并全通；`shared-docs` 零回归 |
 
 - **工程周期预估（并行模式）**：3 个 WP 约 **3–4 天**完成交付与全生命周期闭环验收。
