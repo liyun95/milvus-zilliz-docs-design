@@ -137,20 +137,24 @@ publish:
   "schema_version": 1,
   "page_id": "platform-privileges",
   "master_sha": "abc123...",
+  "dev_commit": "def456...",
+  "channel": null,
   "source_sha256": "45ef...7890",
   "shared_config_sha256": "1122...3344",
-  "outputs": {
-    "guides": {
-      "output_path": "content/en/guides/tutorials/management/access-control/privilege-reference/platform-privileges.md",
-      "file_sha256": "aa11...bb22",
+  "outputs": [
+    {
+      "manual": "guides",
+      "path": "content/en/guides/tutorials/management/access-control/privilege-reference/platform-privileges.md",
+      "sha256": "aa11...bb22",
       "channels": { "current_sha256": "cc33...dd44", "next_sha256": "ee55...ff66" }
     },
-    "guides-byoc": {
-      "output_path": "content/en/byoc/tutorials/management/access-control/privilege-reference/platform-privileges.md",
-      "file_sha256": "7788...9900",
+    {
+      "manual": "guides-byoc",
+      "path": "content/en/byoc/tutorials/management/access-control/privilege-reference/platform-privileges.md",
+      "sha256": "7788...9900",
       "channels": { "current_sha256": "1234...5678", "next_sha256": "9abc...def0" }
     }
-  },
+  ],
   "legacy_feishu_doc_token": "doxcnXXXXXXXX"
 }
 ```
@@ -188,17 +192,17 @@ publish:
 
 - **站内互链/锚点校验**：复用 `shared-docs/core/links/{references.ts,anchors.ts}`，新建 `zdoc` 站内路由校验器支持无后缀相对路径（`./cluster-privileges`）、`/docs/...` 与 `#anchor` 实测校验。
 - **写作期零摩擦贴图**：仓库 `.vscode/settings.json` 预置原生 `markdown.copyFiles.destination`，TW 在 VS Code / Cursor 里直接 **`Cmd+V` 贴图至临时 `assets/` 目录**（不加入 `.gitignore`，否则无法随 PR 推送；支持单图或多图并正常本地预览），照常提至 `zilliztech/zdoc` 同仓分支 PR。
-- **PR Bot 自动上云与单 commit 剥离（`.github/workflows/cloud-docs-image-offload.yml`）**：
-  1. **精准触发**：监听 `pull_request`（`opened` / `synchronize`）；仅当本 PR 变更文件或 `source.md` 引用中包含本地图片时执行，**纯文字审校修改直接跳过、永不改写历史**。
+- **PR Bot 自动上云与单 commit 剥离（`.github/workflows/cloud-docs-image-offload.yml`，受信任执行隔离）**：
+  1. **精准触发与安全隔离（防 PR 密钥投毒）**：采用两阶段隔离（`pull_request` 无 Secrets 阶段仅提取变更本地图片与元数据打包为只读 artifact → `workflow_run` 在受信任的 `master` 默认分支上下文运行 `master` 工具链执行上传与写回），绝不在持有图床 Secrets 与写仓 Token 的 job 中执行 PR 分支代码或 `pnpm install`；**纯文字审校修改在首阶段 0 秒跳过、永不触发写回、永不改写历史**。
   2. **按站点分流上传（复用统一 `docs-tooling image upload` 模块）**：
-     - 英文 `cloud-docs/` 引用的本地图片 → 调用既有 `sharedImageUploader.js` 条件上传至 AWS S3 **`IMAGE_BED_URL/shared/<sha256>.<ext>`**（SHA-256 去重与回读校验，不可覆盖）；
-     - 中文 `localized-docs/` 新增/替换的本地 UI 截图 → 条件上传至阿里云 OSS **`ZH_CN_IMAGE_BED_URL/shared/<sha256>.<ext>`**（复用 `OSS_ACCESS_KEY_*` 与 `packages/docs-tooling/providers/aliyun-oss-validator.mjs` 契约）；
+     - 英文 `cloud-docs/`（及 `config/guides/en/fragments/`）引用的本地图片 → 调用既有 `sharedImageUploader.js` 条件上传至 AWS S3 **`IMAGE_BED_URL/shared/<sha256>.<ext>`**（SHA-256 去重与回读校验，不可覆盖）；
+     - 中文 `localized-docs/`（及 `config/guides/zh-CN/fragments/`）新增/替换的本地 UI 截图 → 条件上传至阿里云 OSS **`ZH_CN_IMAGE_BED_URL/shared/<sha256>.<ext>`**（复用 `OSS_ACCESS_KEY_*` 与 `packages/docs-tooling/providers/aliyun-oss-validator.mjs` 契约）；
      - 同步暴露 `pnpm docs-tooling image upload <files...> --site <en|zh-CN> [--json]` 供后续自动截图 Agent Skill 复用。
   3. **改写、删图与 `--force-with-lease` 单 commit 重写**：
-     - 将 PR 中所有 `source.md` 引用的本地图片（Markdown `![]()` 与 HTML `<img>`）原地替换为返回的不可变 HTTPS 绝对 URL，并将 PR 中的本地图片文件全部 `git rm`；
-     - 基于 `merge-base` 将 PR 分支整理为 **1 个不含任何二进制图片的干净 commit**，使用专用 Bot App / PAT Token（确保写回后自动重新触发 `cloud-docs-validate` 检查）执行 **`git push --force-with-lease`** 推回 PR 分支（遇作者并发推送自动安全中止，绝不覆盖新提交）；
+     - 将 PR 中所有 `source.md` 引用的本地图片（Markdown `![]()` 与 HTML `<img>`）原地替换为返回的不可变 HTTPS 绝对 URL，并将 PR 中的本地图片文件全部 `git rm`（若存在未被引用的孤立图片文件则显式报错提示清理）；
+     - 基于 `merge-base` 将 PR 分支整理为 **1 个不含任何二进制图片的干净 commit**，使用**必配的专用 Bot App / PAT Token**（`CLOUD_DOCS_IMAGE_BOT_TOKEN`，确保原生触发 `pull_request: synchronize` 并让 `Site validation gate`、`cloud-docs-validate`、`localized-docs-validate` 同步重跑覆盖旧检查）执行原子 **`git push --force-with-lease="refs/heads/<branch>:<expected_sha>"`** 推回 PR 分支（遇作者并发推送自动安全中止，绝不覆盖新提交）；
      - 若 PR 来自个人 Fork 仓库（安全策略下无 Secrets 与写回权限），不强行执行，由门禁直接报错并指引切换至同仓分支或预贴图床 URL（`CLOUD_FORK_IMAGE_OFFLOAD_UNSUPPORTED`）。
-  4. **PR 自动评论反馈**：重写完成后自动在 PR 评论区贴出本次上云的图片预览清单，并附复制即用的同步提示（`git pull --rebase`）。
+  4. **PR 自动评论反馈**：重写完成后自动在 PR 评论区贴出本次上云的图片预览清单，并附复制即用的同步提示（`git pull --rebase`）及多 commit 已被整理为单 commit 的提示。
 - **合并硬门禁（`cloud-docs-validate` & `localized-docs-validate`）**：
   - 严禁 PR 最终文件树包含任何图片二进制文件，且严禁 `source.md` 残留本地相对图片路径（`CLOUD_LOCAL_IMAGE_FORBIDDEN`）；
   - 校验 `source.md` 中所有图片 URL 均属于受信任图床白名单域名（英文 S3 / 中文 OSS，`CLOUD_UNTRUSTED_IMAGE_URL`）；
@@ -212,7 +216,7 @@ publish:
 ### 4.1 飞书存量导出 CLI（`cloud-docs import-feishu`）
 
 直接读取 `origin/dev` 已认证快照（`guides-uat-last-success.json`）与现网 `content/en/{guides,byoc}/` MDX：
-1. **剥壳还原**：剥离发布态导航 front matter 与自动组件 `import`，输出纯净 `source.md` 与对齐 `shared-docs` 方言的 `page.yaml`（记录 `publish` 与原 `doc_token`）；现网由 `larkDocWriter.js` 按 H2 自动拆分的 `faqs` 在导出时直接拆为多篇独立 `page-id` 页面。
+1. **剥壳还原**：剥离发布态导航 front matter（并剥离末尾 ` | Cloud` / ` | BYOC` 站点后缀防二次拼接）与自动组件 `import`，输出纯净 `source.md` 与对齐 `shared-docs` 方言的 `page.yaml`（记录 `publish` 与原 `doc_token`）；现网由 `larkDocWriter.js` 按 H2 自动拆分的 `faqs` 容器记录在 Phase 2 须**整组原子导出与切流**（一次拆为全部独立 `page-id` 子页，同时将飞书表格原 `faqs` 转为 `Placement Type = section` 并在其下挂接对应独立 `canonical` 记录）。
 2. **SaaS / BYOC 自动比对**：逐段比对双目标页面的现网 MDX；仅产品名/变量不同的自动归一化为 `{{var.*}}`，存在实质段落差异的自动包裹 `<include target="saas">` / `<include target="paas">` 候选并在导入报告标红交人工复核，禁止静默以 SaaS 覆盖 BYOC。
 3. **飞书互链自动改写**：依据快照 `doc_token → slug` 映射表，批量将正文残留的 `feishu.cn` 链接改写为规范站内链接；无法解析的链接显式阻塞（`IMPORT_UNRESOLVED_FEISHU_LINK`），不生成断链。
 4. **存量 `<NextChannel>` 原样保留**：Phase 2 迁入期原样保留既有 `<NextChannel>` 并经双通道投影校验，确保迁前迁后 0 漂移且不强行绑定 Phase 4 改造。
