@@ -54,7 +54,7 @@
 
 <rect x="36" y="268" width="224" height="102" rx="10" fill="white" stroke="#15803d"/>
 <text x="148" y="296" class="head">文档 / 目录 PR 合入</text>
-<text x="148" y="320" class="note">同一 PR 含正文 + catalog/</text>
+<text x="148" y="320" class="note">同一 PR 含正文 + toc/</text>
 <text x="148" y="344" class="cap">合入 master 自动触发</text>
 
 <rect x="294" y="268" width="244" height="102" rx="10" fill="white" stroke="#15803d"/>

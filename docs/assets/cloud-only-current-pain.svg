@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1160" height="440" viewBox="0 0 1160 440" role="img" aria-labelledby="title desc">
-<title id="title">Cloud-only 文档现状与维护痛点</title>
-<desc id="desc">现状中，Cloud-only 英文与中文文档仍在飞书编写，缺少版本对比与自动化校验，且需在正文与表格单元格中手工维护 NextChannel 标签。现有机制仅有 current 和 next 两个通道，不同待发特性共享同一个 next 通道，缺少特性边界；线上急修不会提醒关联待发内容；发版时无法单独发布或撤回某一特性，同时正文未迁清导致飞书多维表格无法退役。</desc>
+<title id="title">Phase 4 前现状：双通道机制缺乏特性级管理能力</title>
+<desc id="desc">Phase 2 与 Phase 3 完成后，正文与 toc/ 目录均已全量上 Git，但待发控制仍仅有 current 和 next 两个通道：正文段落与表格单元格需手工维护 NextChannel 标签（platform-privileges 单页 41 处，11 列表格单行重复标记 11 次），整页则在 toc/ 手填 channel: next；不同待发特性共享同一个 next 通道无法区分归属，线上急修缺乏自动防漏提醒，发版时无法跨正文与目录按特性单独发布或撤回。</desc>
 <defs>
   <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker>
   <marker id="arr-red" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#dc2626"/></marker>
@@ -17,20 +17,20 @@
 </style>
 <rect width="1160" height="440" fill="white"/>
 
-<text x="580" y="38" class="title">现状：Cloud-only 正文留在飞书，且双通道机制缺乏特性级管理能力</text>
+<text x="580" y="38" class="title">Phase 4 前局限：正文与 toc/ 已上 Git，但双通道仍缺乏特性级管理</text>
 
-<!-- Col 1: Authoring in Feishu -->
+<!-- Col 1: Manual NextChannel & toc channel -->
 <rect x="24" y="64" width="320" height="296" rx="12" fill="#f8fafc" stroke="#94a3b8"/>
-<text x="184" y="96" class="head">① 正文仍在飞书维护</text>
+<text x="184" y="96" class="head">① 仍需手工贴通道标签</text>
 <rect x="44" y="114" width="280" height="72" rx="10" fill="#fef3c7" stroke="#b45309"/>
-<text x="184" y="144" class="head">飞书文档（Cloud-only）</text>
-<text x="184" y="170" class="note">缺少 Git PR 审校与自动校验</text>
+<text x="184" y="144" class="head">cloud-docs + toc/（Git）</text>
+<text x="184" y="170" class="note" style="font-size:13px">正文写 NextChannel，目录写 channel: next</text>
 
 <rect x="44" y="206" width="280" height="134" rx="10" fill="#fef2f2" stroke="#dc2626"/>
 <text x="184" y="234" class="bad">手工维护 &lt;NextChannel&gt; 成本高</text>
 <text x="184" y="262" class="note">platform-privileges 单页含 41 处标签</text>
 <text x="184" y="286" class="note">表格单行 11 列需重复标记 11 次</text>
-<text x="184" y="314" class="cap">同一特性改动散落多篇中英文页面</text>
+<text x="184" y="314" class="cap">同一特性改动散落多篇正文与目录条目</text>
 
 <!-- Col 2: Two Channels Only -->
 <rect x="410" y="64" width="340" height="296" rx="12" fill="#fffaf5" stroke="#c2410c" stroke-dasharray="7 5"/>
@@ -50,9 +50,9 @@
 <rect x="458" y="194" width="244" height="24" rx="5" fill="#fee2e2"/>
 <text x="580" y="211" class="bad" style="font-size:13px">急修 H 无联动提醒，下次发版易被覆盖</text>
 
-<!-- Col 3: Release & Retirement Blockers -->
+<!-- Col 3: Release Blockers -->
 <rect x="816" y="64" width="320" height="296" rx="12" fill="#f8fafc" stroke="#94a3b8"/>
-<text x="976" y="96" class="head">③ 发版受限且阻碍退役</text>
+<text x="976" y="96" class="head">③ 无法跨正文与目录按特性发版</text>
 
 <rect x="836" y="114" width="280" height="104" rx="10" fill="#fef2f2" stroke="#dc2626"/>
 <text x="976" y="144" class="bad">无法按特性单独发布或撤回</text>
@@ -60,9 +60,9 @@
 <text x="976" y="194" class="note">手工剥离多页标签极易遗漏或误删</text>
 
 <rect x="836" y="236" width="280" height="104" rx="10" fill="#fef3c7" stroke="#b45309"/>
-<text x="976" y="266" class="head">飞书多维表格无法退役</text>
-<text x="976" y="292" class="note">正文未完全迁出前，发布链仍需</text>
-<text x="976" y="316" class="note">依赖飞书抓取与表分片（约 70 min）</text>
+<text x="976" y="266" class="head">跨页正文与 toc/ 入口割裂</text>
+<text x="976" y="292" class="note">发版需逐处翻正文删标签并手改</text>
+<text x="976" y="316" class="note">多条 toc/ 通道，缺少统一开关</text>
 
 <!-- Arrows across columns -->
 <path class="edge" d="M344 212 H403"/>
@@ -72,12 +72,12 @@
 <g aria-label="图例" font-size="14.5">
   <text x="54" y="408" class="head">图例</text>
   <rect x="96" y="392" width="22" height="18" rx="4" fill="#fef3c7" stroke="#b45309"/>
-  <text x="126" y="407" style="text-anchor:start">飞书存量内容与依赖</text>
+  <text x="126" y="407" style="text-anchor:start">Git 源稿与 toc/ 目录</text>
   <rect x="296" y="392" width="22" height="18" rx="4" fill="#dbeafe" stroke="#2563eb"/>
   <text x="326" y="407" style="text-anchor:start">线上 Prod 通道</text>
   <rect x="462" y="392" width="22" height="18" rx="4" fill="#fef2f2" stroke="#dc2626"/>
-  <text x="492" y="407" style="text-anchor:start">现有机制局限 / 风险点</text>
-  <path class="edge-red" d="M686 401 h32"/>
-  <text x="728" y="407" style="text-anchor:start">缺少自动联动 / 易出错路径</text>
+  <text x="492" y="407" style="text-anchor:start">双通道机制局限 / 风险点</text>
+  <path class="edge-red" d="M696 401 h32"/>
+  <text x="738" y="407" style="text-anchor:start">缺少自动联动 / 易出错路径</text>
 </g>
 </svg>

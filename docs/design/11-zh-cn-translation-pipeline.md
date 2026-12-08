@@ -416,4 +416,4 @@ follow_up: "@zilliztech/techcomms"    # 临时跟进团队或责任人（仅 pau
    - 按 `deploy/contracts/master-tooling-sync.json`，`dev` 是机器人独占的部署产物分支（Fetch、日文/Reference 翻译、恢复脚本通过 `docs-production-dev` 队列直接写入，外部 Jenkins 直接拉取打镜像），`master` 才是受完整 Branch Protection、`CODEOWNERS` 与候选门禁保护的人工协作主线。
 2. **为什么过渡期显得多同步了一次（以及 Phase 3 的消除方案）**：
    - Phase 1/2 期间，由于飞书仍在生产链内，文档 PR 合入 `master` 后先触发 `sync-master-tooling-to-dev.yml` 同步源码到 `dev`（不重编 `content/`），随后还需等一次 `fetch-docs.yml` 才真正编译写入 `dev/content/`。
-   - **Phase 3 退役飞书 Bitable 后**（见 [14 Git 目录、飞书退役与纯 Git 发布](./14-git-catalog-and-pure-git-fetch.md)），Guides 转为纯 Git 驱动：文档 PR 合入 `master` 后直接触发带并发合批的增量编译流水线，一次原子输出最新 `content/` 与 `generated/` 到 `dev`，彻底消除“先同步源码、再等定时 Fetch”的两段等待。
+   - **Phase 3 退役飞书 Bitable 后**（见 [13 Git 目录（`toc/`）、飞书退役与纯 Git 发布](./13-git-toc-and-pure-git-fetch.md)），Guides 转为纯 Git 驱动：文档 PR 合入 `master` 后直接触发带并发合批的增量编译流水线，一次原子输出最新 `content/` 与 `generated/` 到 `dev`，彻底消除“先同步源码、再等定时 Fetch”的两段等待。

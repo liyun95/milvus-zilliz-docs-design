@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1160" height="730" viewBox="0 0 1160 730" role="img" aria-labelledby="title desc">
-<title id="title">Phase 2a 目标工具链与全数据流（英文 Cloud-only + 中文翻译与原生）</title>
+<title id="title">Phase 2 目标工具链与全数据流（英文 Cloud-only + 中文翻译与原生）</title>
 <desc id="desc">分为三条泳道。泳道一为英文生产：左侧沿用 milvus-docs 与 shared-docs，橙色虚线框内新增手册级共享配置 config/guides/en/、cloud-docs/guides/ 与既有产品过滤/md2md 校验链路；两路英文最终在英文 Fetch 汇合输出同构的 dev 英文成品（SaaS 与 BYOC）。泳道二为中文源码：英译中页统一消费 dev 英文成品走既有 08:00 增量起草；15 篇原生中文页（mode: zh_only）直接人工 PR 维护；两路中文均写入 localized-docs/zh-CN/guides/ 并共用 config/guides/zh-CN/。泳道三为双语站点发布：完全沿用既有 UAT/Prod 同镜像部署与日文翻译链，飞书存量仅用于一次性导入（虚线）。</desc>
 <defs>
   <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/></marker>
@@ -21,7 +21,7 @@
 <path d="M124 14 v232" stroke="#94a3b8"/>
 <text x="68" y="122" class="head">英文生产</text>
 <text x="68" y="148" class="cap">Phase 1 沿用</text>
-<text x="68" y="170" class="cap">+ Phase 2a 新增</text>
+<text x="68" y="170" class="cap">+ Phase 2 新增</text>
 
 <!-- Existing shared-docs path -->
 <rect x="144" y="28" width="296" height="64" rx="10" fill="#fef3c7" stroke="#b45309"/>
@@ -30,7 +30,7 @@
 
 <!-- Orange dashed new scope in Lane 1 -->
 <rect x="138" y="104" width="684" height="130" rx="10" fill="#fffaf5" stroke="#c2410c" stroke-dasharray="7 5"/>
-<text x="480" y="126" class="change">Phase 2a 新增 · 手册级共享配置与 Cloud-only 英文源码</text>
+<text x="480" y="126" class="change">Phase 2 新增 · 手册级共享配置与 Cloud-only 英文源码</text>
 
 <rect x="150" y="138" width="244" height="84" rx="10" fill="#fef3c7" stroke="#b45309"/>
 <text x="272" y="164" class="head" style="font-size:16px">master · Cloud-only 源</text>
@@ -78,7 +78,7 @@
 
 <!-- Orange dashed extension box in Lane 2 -->
 <rect x="386" y="298" width="746" height="184" rx="10" fill="#fffaf5" stroke="#c2410c" stroke-dasharray="7 5"/>
-<text x="820" y="320" class="change" style="font-size:14.5px">Phase 2a 扩展 · Cloud-only 英译中接入 + 15 篇中文原生页（zh_only）</text>
+<text x="820" y="320" class="change" style="font-size:14.5px">Phase 2 扩展 · Cloud-only 英译中接入 + 15 篇中文原生页（zh_only）</text>
 
 <rect x="400" y="332" width="220" height="66" rx="10" fill="#ddd6fe" stroke="#6d28d9"/>
 <text x="510" y="358" class="head" style="font-size:15.5px">08:00 增量翻译（复用）</text>
@@ -143,7 +143,7 @@
   <rect x="502" y="693" width="20" height="16" rx="4" fill="white" stroke="#64748b"/>
   <text x="530" y="707" style="text-anchor:start">发布站点</text>
   <rect x="608" y="693" width="20" height="16" rx="4" fill="#fffaf5" stroke="#c2410c" stroke-dasharray="5 3"/>
-  <text x="636" y="707" style="text-anchor:start">Phase 2a 新增 / 扩展</text>
+  <text x="636" y="707" style="text-anchor:start">Phase 2 新增 / 扩展</text>
   <path class="edge" d="M788 701 h28"/>
   <text x="824" y="707" style="text-anchor:start">日常流向</text>
   <path class="edge-dash" d="M902 701 h28"/>

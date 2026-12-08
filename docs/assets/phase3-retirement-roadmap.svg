@@ -25,7 +25,7 @@
 <rect x="22" y="62" width="258" height="162" rx="10" fill="#eff6ff" stroke="#2563eb"/>
 <text x="151" y="90" class="step">Step 1 · 导出与影子比对</text>
 <text x="151" y="112" class="sub" style="fill:#1d4ed8">可与 Phase 2 Wave 2 并行启动</text>
-<text x="40" y="142" class="item">• 无损导出 EN/ZH catalog/</text>
+<text x="40" y="142" class="item">• 无损导出 EN/ZH toc/</text>
 <text x="40" y="166" class="item">• 收编 overrides 与 layout 补丁</text>
 <text x="40" y="190" class="item">• 旁路跑 shadow-compare</text>
 <text x="40" y="212" class="item" style="fill:#64748b">（飞书仍为权威，零影响线上）</text>
