@@ -87,7 +87,7 @@ extra_sidebars:
 - **`canonical` 节点**：默认发布手册与 `beta` 标签**直接继承页面 `page.yaml`**（英文 `shared-docs`/`cloud-docs` 与中文 `localized-docs` 均在 `page.yaml` 声明 `publish` 与 `metadata.beta`），不在 `toc/` 重复填写 `beta`；侧边栏引用 `docId`（即 `page.yaml` 的 `publish[].path`），重排 `toc/` 分组或顺序**无需挪动文件**，不影响 URL 与日文翻译路径追踪。仅当收窄某导航入口所属手册时，可选填 `targets: [saas]` 或 `[paas]`（CI 强校验必须为 `page.yaml` `publish` 的子集，`TOC_TARGET_EXCEEDS_PAGE`）。
 - **`section` 节点（补齐现网结构与日文稳定 `key`）**：
   - 保留现网必需的可选属性：`icon`（对应原 `sidebar-overrides` 的 `customProps.icon`）、`collapsed`（布尔折叠态）、`landing_page`（点击分类本身跳转的 `<page-id>`，对应 `link: { type: 'doc' }`）；
-  - **日文侧边栏稳定 `key`**：现网 `scripts/docs-workflow/generate-ja-sidebar-labels.js` 按 `item.key ?? item.label` 查 `config/translation/ja-JP-sidebar-labels.json`，而现网分类 `key` 全量为 `category:tutorials/<section>/<subsection>`。导出工具在 `section` 中显式写出稳定 **`key`** 字段（修改 `label` 不改 `key`），确保重命名英文侧边栏标题不会令既有 80+ 条日文侧边栏标签瞬间失配回退为英文。
+  - **日文侧边栏稳定 `key`（存量自动保留、新建可省略）**：现网 `scripts/docs-workflow/generate-ja-sidebar-labels.js` 按 `item.key ?? item.label` 查 `config/translation/ja-JP-sidebar-labels.json`，而现网分类 `key` 全量为 `category:tutorials/<section>/<subsection>`。存量导出工具自动为已有分类写出稳定 **`key`** 字段（修改 `label` 不改 `key`，避免既有 80+ 条日文侧边栏标签失配）；作者日常**新建**分组时无需手写 `key`（缺省由 `id` 路径自动派生）。
 - **隐藏态命名**：暂不产出路由的已登记条目使用 `status: hidden`（默认 `publish` 可省略；**不使用 `draft`**，避免与飞书 `PUBLISHABLE_PROGRESS` 将 `draft` 视为可发布的历史语义撞车）。
 - **整页通道**：Phase 3 原生使用 `channel: current | next | retire-in-next`（默认 `current` 可省）；Phase 4 上线后扩展支持可选 `feature` / `retired_by`（与 `channel` 互斥，见[设计 14](./14-feature-based-release.md)）。
 

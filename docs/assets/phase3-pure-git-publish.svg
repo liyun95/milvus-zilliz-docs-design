@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1160" height="470" viewBox="0 0 1160 470" role="img" aria-labelledby="title desc">
 <title id="title">发布链路对比：飞书多维表格时代 vs 纯 Git 自动增量发布</title>
-<desc id="desc">上下对比两条发布链路。上方为现状：PR 合入 master 后需先跑约 15 分钟 sync-master-tooling-to-dev（不重编正文），再等待最长 8 小时定时窗口，最后跑约 69 分钟的 17+ 路飞书 API 抓取与表分片，全程 1.5 至 9 小时且强依赖飞书凭证。下方为 Phase 3：文档或目录 PR 合入 master 后自动触发纯 Git 增量发布，复用 docs-production-dev 串行锁与并发合批拉取最新 HEAD，按 git diff 仅重编改动页与侧边栏，一次原子写入 dev，耗时约 3 至 8 分钟且零飞书凭证。</desc>
+<desc id="desc">上下对比两条从 master 到 dev 的发布链路。上方为现状：PR 合入 master 后需先跑约 15 分钟 sync-master-tooling-to-dev（不重编正文），再等待最长 8 小时定时窗口，最后跑约 69 分钟的 17+ 路飞书 API 抓取与表分片，全程 1.5 至 9 小时才写入 dev 且强依赖飞书凭证。下方为 Phase 3：文档或目录 PR 合入 master 后自动触发纯 Git 增量发布，复用 docs-production-dev 串行锁与并发合批拉取最新 HEAD，按 git diff 仅重编改动页与侧边栏，一次原子写入 dev，耗时约 3 至 8 分钟且零飞书凭证；写入 dev 后照常由既有 Jenkins 部署至 UAT/Prod。</desc>
 <defs>
   <marker id="arr-red" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#dc2626"/></marker>
   <marker id="arr-green" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#15803d"/></marker>
@@ -22,7 +22,7 @@
 
 <!-- Top Panel: Current -->
 <rect x="16" y="58" width="1128" height="148" rx="12" fill="#fff5f5" stroke="#fca5a5"/>
-<text x="36" y="86" class="banner-red">现状：两段式冗余 + 飞书表分片抓取（PR 合入到 UAT 需 1.5–9 小时）</text>
+<text x="36" y="86" class="banner-red">现状：两段式冗余 + 飞书表分片抓取（PR 合入到写入 dev 需 1.5–9 小时）</text>
 
 <rect x="36" y="102" width="206" height="86" rx="10" fill="white" stroke="#dc2626"/>
 <text x="139" y="130" class="head">PR 合入 master</text>
@@ -50,7 +50,7 @@
 
 <!-- Bottom Panel: Phase 3 -->
 <rect x="16" y="224" width="1128" height="200" rx="12" fill="#f0fdf4" stroke="#86efac"/>
-<text x="36" y="252" class="banner-green">Phase 3：合并即发布 + 并发合批 + 精准增量（PR 合入到 UAT 约 3–8 分钟，零飞书凭证）</text>
+<text x="36" y="252" class="banner-green">Phase 3：合并即发布 + 并发合批 + 精准增量（PR 合入到写入 dev 约 3–8 分钟，零飞书凭证）</text>
 
 <rect x="36" y="268" width="224" height="102" rx="10" fill="white" stroke="#15803d"/>
 <text x="148" y="296" class="head">文档 / 目录 PR 合入</text>
@@ -78,5 +78,5 @@
 
 <text x="580" y="402" class="note" style="fill:#166534;font-weight:600">安全护栏：5 分钟连合多个 PR 自动合批为 ≤ 2 次执行；单次失败原子中止保 dev 基线，修复 PR 合入后自动补齐全部增量。</text>
 
-<text x="580" y="450" class="cap">纯工具/前端改动仍走 sync-master-tooling-to-dev.yml；每日低频定时任务仅作一致性巡检与未迁离 Lark Drive 的 SDK Reference 抓取。</text>
+<text x="580" y="450" class="cap">写入 dev 后照常由既有 Jenkins 部署至 UAT/Prod；纯工具/前端改动仍走 sync-master-tooling-to-dev.yml；每日低频巡检仅覆核一致性与 SDK Drive。</text>
 </svg>
