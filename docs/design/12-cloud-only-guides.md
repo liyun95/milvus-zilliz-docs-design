@@ -1,6 +1,6 @@
 # 12 Cloud-only 文档源码、共享资产收口与全量迁移
 
-本篇定义 Phase 2 的技术实现与验收契约：手册级共享资产收口（`config/guides/{en,zh-CN}/`）、统一顶层图库（`assets/guides/`）、Cloud-only 英文源码目录（`cloud-docs/guides/`）、SaaS/BYOC 双手册产品过滤（复用 `zdoc` 既有 `<include>/<exclude>`）与双通道投影合并编译链、中文 `localized-docs` 扩展（`publish`/BYOC 过滤、`metadata.beta`、`en_source.cloud_page`、`mode: zh_only`、可选 `bilingual_sync` 与阿里云 OSS 图片提取重写），以及飞书存量页自动化导出、零回归比对、按 `page_url` 绑定的过渡期混源路由与 WP14 守卫规则。
+本篇定义 Phase 2 的技术实现与验收契约：手册级共享资产收口（`config/guides/{en,zh-CN}/`）、**零图片入库架构**（`cloud-docs-image-offload.yml` PR Bot 自动上传 S3/OSS 并按需 `--force-with-lease` 剥离 + `image upload` 共享模块 + 合并门禁）、Cloud-only 英文源码目录（`cloud-docs/guides/`）、SaaS/BYOC 双手册产品过滤（复用 `zdoc` 既有 `<include>/<exclude>`）与双通道投影合并编译链、中文 `localized-docs` 扩展（`publish`/BYOC 过滤、`metadata.beta`、`en_source.cloud_page`、`mode: zh_only`、可选 `bilingual_sync`），以及飞书存量页自动化导出、零回归比对、按 `page_url` 绑定的过渡期混源路由与 WP14 守卫规则。
 
 对应产品需求见 [Phase 2 产品需求：Cloud-only Guides 上 Git](../prd/cloud-only-guides.md)；后续目录上 Git 见 [13 Git 目录（`toc/`）、飞书退役与纯 Git 发布](./13-git-toc-and-pure-git-fetch.md)，按特性发布升级见 [14 按特性发布](./14-feature-based-release.md)。
 
@@ -14,18 +14,17 @@
 
 ### 1.1 生产准入硬约束
 
-1. **分支与所有权**：`assets/guides/`、`config/guides/` 与 `cloud-docs/` 均位于 `zdoc` `master`（不在 `deploy/contracts/master-tooling-sync.json` 的 `devOwnedPaths` 内；`config/` 下仅 `config/generated` 归 `dev`）。所有发布态 MDX 与凭据由发布流水线原子写入 `dev`，禁止人工手改 `dev`。
-2. **`CODEOWNERS` 与分支保护**：`assets/guides/**`、`config/guides/**` 与 `cloud-docs/guides/**` 统一由文档团队 `@zilliztech/techcomms` 审校批准；`master` 分支保护必过检查新增 `cloud-docs-validate`（与 `shared-docs-validate`、`localized-docs-validate` 并列）。所有新增路径同步登记至 `scripts/docs-workflow/test-matrix.json`，PR 须通过 `pnpm test:for-change` 返回的全部测试集合。
+1. **分支与所有权（零二进制图片入库）**：`config/guides/` 与 `cloud-docs/` 均位于 `zdoc` `master`（不在 `deploy/contracts/master-tooling-sync.json` 的 `devOwnedPaths` 内；`config/` 下仅 `config/generated` 归 `dev`）。**`master` 与已合入的 PR 历史严禁保留文档图片二进制文件**；写作期临时图片由 PR Bot 自动上传图床并在合入前从分支历史剥离。所有发布态 MDX 与凭据由发布流水线原子写入 `dev`，禁止人工手改 `dev`。
+2. **`CODEOWNERS` 与分支保护**：`config/guides/**` 与 `cloud-docs/guides/**` 统一由文档团队 `@zilliztech/techcomms` 审校批准；`master` 分支保护必过检查新增 `cloud-docs-validate`（与 `shared-docs-validate`、`localized-docs-validate` 并列，内含零图片入库硬门禁）。所有新增路径同步登记至 `scripts/docs-workflow/test-matrix.json`，PR 须通过 `pnpm test:for-change` 返回的全部测试集合。
 3. **核心纯度**：`packages/docs-tooling/src/cloud-docs/core/` 不依赖 `lark/`、网络或宿主文件系统；飞书路由与对象存储上传只经过 `adapters/`，确保 Phase 3 删掉 `lark/` 时零牵连。
 
 ### 1.2 `master` 目录结构与 `CD-WP0` 前置共享资产收口
 
-同一部 Guides 手册按语种只维护唯一 1 份 `Variables.json`、产品名规则（英文）与按需创建的公共 `fragments/`，统一提升至 `config/guides/{en,zh-CN}/`；全 Guides 源码图片统一收口至顶层 `assets/guides/`（不强制分子目录）：
+同一部 Guides 手册按语种只维护唯一 1 份 `Variables.json`、产品名规则（英文）与按需创建的公共 `fragments/`，统一提升至 `config/guides/{en,zh-CN}/`；**仓库不设长期入库的图片目录**（写作期 `assets/` 仅作本地临时暂存，提 PR 后由 Bot 自动上云并剥离）：
 
 ```text
 zdoc (master)
-├── assets/guides/                          # 新增（Phase 2）：Guides 统一源码图库（扁平或按需分组，工具递归解析）
-│                                           #   中英共用图存 1 份；中文 UI 截图同名加 .zh-CN 后缀
+├── .vscode/settings.json                   # 预置 VS Code / Cursor 原生 Cmd+V 贴图至临时 assets/ 目录（不入 .gitignore）
 ├── config/guides/                          # 新增（CD-WP0 收口）：Guides 手册级唯一共享资产
 │   ├── en/
 │   │   ├── Variables.json                  # 英文 Guides 唯一变量表（shared-docs 与 cloud-docs 共用）
@@ -35,25 +34,25 @@ zdoc (master)
 │       ├── Variables.json                  # 中文 Guides 唯一变量表（共源 / Cloud-only / zh_only 共用）
 │       └── fragments/                      # 中文 Guides 公共复用片段（按需创建；暂无 product-names.yaml，沿用 config/translation/zh-CN-common.json）
 ├── shared-docs/guides/                     # 已有（Phase 1）：Milvus 上游共源专属配置留守于此（pages/、source.yaml、links.yaml、presentation/cloud-sdk-tabs.yaml）
-├── cloud-docs/guides/                      # 新增（Phase 2）：Cloud-only 英文源稿（不自建 Variables.json 或 assets/）
+├── cloud-docs/guides/                      # 新增（Phase 2）：Cloud-only 英文源稿（纯文本，零二进制图片入库）
 │   └── pages/<page-id>/
 │       ├── page.yaml                       # 页面编译属性（对齐 shared-docs 方言：publish、metadata、legacy_feishu）
-│       └── source.md                       # pre-md2md 英文源稿（支持变量、片段、<UI>、<include>/<exclude>、过渡期沿用 <NextChannel>）
-└── localized-docs/zh-CN/guides/            # 复用并扩展：全部中文 Guides 页面（不自建 Variables.json 或 assets/）
+│       └── source.md                       # pre-md2md 英文源稿（图片均为 S3 不可变 HTTPS URL；支持变量、片段、<UI>、<include>/<exclude>、过渡期 <NextChannel>）
+└── localized-docs/zh-CN/guides/            # 复用并扩展：全部中文 Guides 页面（纯文本，零二进制图片入库）
     └── pages/<page-id>/
         ├── page.yaml                       # mode + en_source + publish + metadata.beta + 可选 bilingual_sync
-        ├── source.md                       # pre-md2md 中文源稿（zh_only 同样直接存于此）
+        ├── source.md                       # pre-md2md 中文源稿（zh_only 同样直接存于此，换图由 PR Bot 自动上传阿里云 OSS）
         └── .baseline.json                  # 有 en_source 时必需；mode: zh_only 时禁止存在
 ```
 
 ```text
 packages/docs-tooling/src/
 ├── cloud-docs/
-│   ├── core/                               # page.yaml 校验、projectCurrentNext 轻量双路投影、zdoc 站内路由/锚点索引校验、assets/guides/ 图片提取、迁前迁后 diff
-│   ├── adapters/                           # 调 @zilliz/mdtomd、shared-docs/core/site、shared-docs/core/merge、沿用 sharedImageUploader
-│   └── commands/                           # check / build / import-feishu
-├── localized-docs/                         # 扩展：读取 config/guides/zh-CN/、publish/BYOC 过滤、adapters/en-reader 兼容 cloud-pages/、mode: zh_only、bilingual_sync、OSS 图片提取与上传重写
-└── lark/                                   # 过渡期：sharedPageRouting 识别 git:cloud-docs（按 page_url 绑定、防双源重名）、WP14 守卫扩展
+│   ├── core/                               # page.yaml 校验、projectCurrentNext 轻量双路投影、zdoc 站内路由/锚点索引与图床 URL 校验、迁前迁后 diff
+│   ├── adapters/                           # 调 @zilliz/mdtomd、shared-docs/core/site、shared-docs/core/merge、统一 image-upload（复用 sharedImageUploader + 阿里云 OSS）
+│   └── commands/                           # check / build / import-feishu / image-upload
+├── localized-docs/                         # 扩展：读取 config/guides/zh-CN/、publish/BYOC 过滤、adapters/en-reader 兼容 cloud-pages/、mode: zh_only、bilingual_sync
+└── lark/                                   # 过渡期：sharedPageRouting 识别 git:cloud-docs（按 page_url 绑定、防双源重名、page.yaml publish 接管表格 targets）、WP14 守卫扩展
 ```
 
 **`CD-WP0` 前置迁移与历史凭据兼容规则**：
@@ -67,7 +66,7 @@ packages/docs-tooling/src/
 
 ### 2.1 `cloud-docs/guides/pages/<page-id>/page.yaml`
 
-完全对齐 `shared-docs/core/config.ts` 既有方言（`page_id` 即目录名、页面标题取自 `source.md` H1，不重复手填 `slug`/`title`；`metadata.beta` 沿用现有字符串枚举；禁止写入 `feishu_record_id`）。**`page.yaml` 只负责页面编译属性，不写侧边栏顺序，也不写整页级 `channel`/`feature`/`retired_by`**（整页可见性在过渡期归飞书表格，在 Phase 3 起统一归 `toc/`）：
+完全对齐 `shared-docs/core/config.ts` 既有方言（`page_id` 即目录名、页面标题取自 `source.md` H1，不重复手填 `slug`/`title`；`metadata.beta` 沿用现有字符串枚举；禁止写入 `feishu_record_id`）。**`page.yaml` 的 `publish` 正式上线后接管飞书多维表格的 `targets` 列**（过渡期不再遵循表格里的 `targets`，飞书表格仅保留侧边栏目录结构与整页 `current / next` 通道；Phase 3 起整页通道统一归 `toc/`）：
 
 ```yaml
 schema_version: 1
@@ -180,18 +179,31 @@ publish:
 3. **分手册 × 分通道独立编译**：对 `page.yaml` `publish` 中的每个目标手册（`guides` → `zilliz.saas`、`guides-byoc` → `zilliz.paas`）及每个通道（`current` / `next`）：
    - 执行 `filter.ts` + `codeVariantFilter.js`；
    - 调用 `@zilliz/mdtomd` 展开 `config/guides/en/` 的变量与片段；
-   - 执行 `shared-docs/core/site` 站点适配、`product-names` 产品名检查，以及 **`zdoc` 站内路由/锚点与 `assets/guides/` 图片提取校验**（见 §3.3）。
+   - 执行 `shared-docs/core/site` 站点适配、`product-names` 产品名检查，以及 **`zdoc` 站内路由/锚点与图床 URL 合规校验**（见 §3.3）。
 4. **两版合并与凭据输出**：对每个目标手册调用既有 `shared-docs/core/merge` 对齐 `current` 与 `next` 产出标准 `<NextChannel>` MDX（注入 `custom_edit_url`），计算 `current_sha256` / `next_sha256` 并写出 `cloud-pages/<page-id>.json`。
 
-### 3.3 `zdoc` 站内互链与 `assets/guides/` 图片提取器（明确复用边界）
+### 3.3 `zdoc` 站内互链与零图片入库机制（PR Bot 自动上云剥离 + CI 硬门禁）
 
-核对 `shared-docs` 源码可知：`links/map.ts` 只接受 `milvus-docs` 风格的 `.md` 链接（会将 Cloud 现网无后缀相对链接 `./cluster-privileges` 报 `LINK_UNKNOWN_FORM`、将 `/docs/...` 报 `LINK_ROOT_PATH`），且 `adapters/links-input.ts` 只读取外部 `milvus-docs` Git commit，无法读取本仓 `assets/guides/`。因此明确复用与新建边界：
+核对 `shared-docs` 源码可知：`links/map.ts` 只接受 `milvus-docs` 风格的 `.md` 链接（会将 Cloud 现网无后缀相对链接 `./cluster-privileges` 报 `LINK_UNKNOWN_FORM`、将 `/docs/...` 报 `LINK_ROOT_PATH`），且 `adapters/links-input.ts` 只读取外部 `milvus-docs` Git commit。同时，为避免高频 UI 截图（含后续 Agent 自动批量截图）导致 `zdoc` 仓库持续膨胀，**Phase 2 采用“零图片入库 + PR Bot 按需自动上云剥离（方案 B2）”架构**：
 
-- **复用**：仅复用 `shared-docs/core/links/references.ts`（AST 链接与图片引用采集）和 `shared-docs/core/links/anchors.ts`（标题锚点提取）。
-- **新建 `zdoc` 站内互链/锚点校验器**：支持校验规范站内相对路由（如 `./cluster-privileges`、`/docs/...`）及其 `#anchor`，对照全站已发布页与锚点索引校验零断链。
-- **新建统一 `assets/guides/` 图片提取与重写器**：
-  - 源码中引用新增/替换图片一律使用仓库根相对规范路径 **`assets/guides/...`**（不强制子目录，禁止脆弱的多层 `../../../../`）；
-  - 安全读取本仓字节、计算 SHA-256，并在编译期按站点分别重写为最终图床 URL：英文接入 `sharedImageUploader.js`（AWS S3 `shared/<sha256>.<ext>`），中文接入新建的阿里云 OSS 上传与 URL 重写器（复用 `packages/docs-tooling/providers/aliyun-oss-validator.mjs` 与 `OSS_*` / `ZH_CN_IMAGE_BED_URL` 契约，补齐现网 `localized-docs` `images` 为空的缺口）。
+- **站内互链/锚点校验**：复用 `shared-docs/core/links/{references.ts,anchors.ts}`，新建 `zdoc` 站内路由校验器支持无后缀相对路径（`./cluster-privileges`）、`/docs/...` 与 `#anchor` 实测校验。
+- **写作期零摩擦贴图**：仓库 `.vscode/settings.json` 预置原生 `markdown.copyFiles.destination`，TW 在 VS Code / Cursor 里直接 **`Cmd+V` 贴图至临时 `assets/` 目录**（不加入 `.gitignore`，否则无法随 PR 推送；支持单图或多图并正常本地预览），照常提至 `zilliztech/zdoc` 同仓分支 PR。
+- **PR Bot 自动上云与单 commit 剥离（`.github/workflows/cloud-docs-image-offload.yml`）**：
+  1. **精准触发**：监听 `pull_request`（`opened` / `synchronize`）；仅当本 PR 变更文件或 `source.md` 引用中包含本地图片时执行，**纯文字审校修改直接跳过、永不改写历史**。
+  2. **按站点分流上传（复用统一 `docs-tooling image upload` 模块）**：
+     - 英文 `cloud-docs/` 引用的本地图片 → 调用既有 `sharedImageUploader.js` 条件上传至 AWS S3 **`IMAGE_BED_URL/shared/<sha256>.<ext>`**（SHA-256 去重与回读校验，不可覆盖）；
+     - 中文 `localized-docs/` 新增/替换的本地 UI 截图 → 条件上传至阿里云 OSS **`ZH_CN_IMAGE_BED_URL/shared/<sha256>.<ext>`**（复用 `OSS_ACCESS_KEY_*` 与 `packages/docs-tooling/providers/aliyun-oss-validator.mjs` 契约）；
+     - 同步暴露 `pnpm docs-tooling image upload <files...> --site <en|zh-CN> [--json]` 供后续自动截图 Agent Skill 复用。
+  3. **改写、删图与 `--force-with-lease` 单 commit 重写**：
+     - 将 PR 中所有 `source.md` 引用的本地图片（Markdown `![]()` 与 HTML `<img>`）原地替换为返回的不可变 HTTPS 绝对 URL，并将 PR 中的本地图片文件全部 `git rm`；
+     - 基于 `merge-base` 将 PR 分支整理为 **1 个不含任何二进制图片的干净 commit**，使用专用 Bot App / PAT Token（确保写回后自动重新触发 `cloud-docs-validate` 检查）执行 **`git push --force-with-lease`** 推回 PR 分支（遇作者并发推送自动安全中止，绝不覆盖新提交）；
+     - 若 PR 来自个人 Fork 仓库（安全策略下无 Secrets 与写回权限），不强行执行，由门禁直接报错并指引切换至同仓分支或预贴图床 URL（`CLOUD_FORK_IMAGE_OFFLOAD_UNSUPPORTED`）。
+  4. **PR 自动评论反馈**：重写完成后自动在 PR 评论区贴出本次上云的图片预览清单，并附复制即用的同步提示（`git pull --rebase`）。
+- **合并硬门禁（`cloud-docs-validate` & `localized-docs-validate`）**：
+  - 严禁 PR 最终文件树包含任何图片二进制文件，且严禁 `source.md` 残留本地相对图片路径（`CLOUD_LOCAL_IMAGE_FORBIDDEN`）；
+  - 校验 `source.md` 中所有图片 URL 均属于受信任图床白名单域名（英文 S3 / 中文 OSS，`CLOUD_UNTRUSTED_IMAGE_URL`）；
+  - 对 PR 新增或修改的图片 URL 执行轻量 `HEAD` 检查，确认 `200 OK` 且 `Content-Type` 为图片（`CLOUD_IMAGE_UNREACHABLE`）。
+  - **架构副收益**：图片在 PR 合入前即全部转为不可变 HTTPS URL，**Phase 2 编译期与 Phase 3 纯 Git 增量发布不再需要扫描本地图片或执行图床上传**。
 
 ---
 
@@ -204,16 +216,15 @@ publish:
 2. **SaaS / BYOC 自动比对**：逐段比对双目标页面的现网 MDX；仅产品名/变量不同的自动归一化为 `{{var.*}}`，存在实质段落差异的自动包裹 `<include target="saas">` / `<include target="paas">` 候选并在导入报告标红交人工复核，禁止静默以 SaaS 覆盖 BYOC。
 3. **飞书互链自动改写**：依据快照 `doc_token → slug` 映射表，批量将正文残留的 `feishu.cn` 链接改写为规范站内链接；无法解析的链接显式阻塞（`IMPORT_UNRESOLVED_FEISHU_LINK`），不生成断链。
 4. **存量 `<NextChannel>` 原样保留**：Phase 2 迁入期原样保留既有 `<NextChannel>` 并经双通道投影校验，确保迁前迁后 0 漂移且不强行绑定 Phase 4 改造。
-5. **存量图片零搬迁 + 统一图库 `assets/guides/` 双图床条件上传**：
+5. **存量图片零搬迁 + 新增图片零入库**：
    - **历史存量图**：英文与中文现网稳定图床 URL 保持原样并记录校验清单，不做批量重搬。
-   - **统一图库与命名**：新增或替换的 Guides 源码图片统一放入顶层 `assets/guides/`（不强制建子目录，递归解析）。中英共用流程图/架构图只存 1 份，中英文 `source.md` 统一写 `assets/guides/...`；中文 UI 截图需要本地化替换时，同目录加 `.zh-CN` 后缀区分（如 `billing.png` 与 `billing.zh-CN.png`）。
-   - **英文 S3 / 中文 OSS 自动条件上传**：编译时按 §3.3 分别完成 AWS S3（`shared/<sha256>.<ext>`）与阿里云 OSS 条件上传、SHA-256 回读校验与 URL 重写。
+   - **新增/替换图**：统一走 §3.3 的 PR Bot 自动上云剥离机制（英文传 AWS S3 `shared/<sha256>.<ext>`，中文换 UI 图传阿里云 OSS `shared/<sha256>.<ext>`），合入 `master` 时源码中仅保留不可变 HTTPS URL，仓库 0 图片残留。
 6. **零回归 Diff 门禁**：每个迁移 PR 自动比对 `cloud-docs build` 产出与 `origin/dev` 现网 MDX（正文文本、标题锚点集合、`<NextChannel>` 边界、SaaS/BYOC 双输出、图片 URL），确认 0 意外漂移才允许合入。
 
 ### 4.2 过渡期混源路由（按 `page_url` 绑定、防双源重名）与 WP14 守卫
 
 在 Phase 3 退役飞书多维表格之前：
-- 扩展 `packages/docs-tooling/src/lark/sharedPageRouting.js` 识别指向 `master/cloud-docs/guides/pages/<page-id>` 的 `Docs` URL 为 `kind: 'cloud-page'`；同时对 `cloud-docs` 采用与中文 `localizedPageRouting.js` 一致的 **`page_url` 身份绑定**（不再绑定易漂移的飞书 `record_id`）；
+- 扩展 `packages/docs-tooling/src/lark/sharedPageRouting.js` 识别指向 `master/cloud-docs/guides/pages/<page-id>` 的 `Docs` URL 为 `kind: 'cloud-page'`；同时对 `cloud-docs` 采用与中文 `localizedPageRouting.js` 一致的 **`page_url` 身份绑定**（不再绑定易漂移的飞书 `record_id`），且**已切流页面以 `page.yaml` 的 `publish` 接管飞书表格的 `targets` 列**（表格仅保留目录结构与 `current / next` 通道）；
 - 若某 `page_url` / `slug` 同时命中 Git `cloud-docs` 与未切流的飞书记录，路由层 fail-closed 阻断（`CLOUD_FEISHU_DUPLICATE`），杜绝静默双源并存；
 - `generated/en/manifests/cloud-pages/guides/active.json` 保留原 `feishu_doc_token` 与锚点映射，确保尚未迁移的飞书页指向已迁移页不断链；
 - 将 WP14 飞书所有权守卫同步扩展覆盖 `cloud-page`，拦截切换后飞书旧稿误改或误删。
@@ -227,12 +238,15 @@ publish:
 | `SOURCE_SHELL_FORBIDDEN` | PR 校验 / 构建 | 复用既有错误码：`source.md` 包含机器导航 front matter 或手写 `import` |
 | `TRANSFORM_CONTENT_MARKUP` | PR 校验 / 构建 | 复用既有错误码：`<include>` / `<exclude>` 标签未闭合、错配或目标写法不合法 |
 | `CHANNEL_TAG_INVALID` | PR 校验 / 构建 | 复用既有通道标签校验：过渡期 `<NextChannel>` 未闭合、属性非法或非法嵌套 |
-| `CLOUD_ASSET_PATH_INVALID` | PR 校验 / 构建 | 本地图片未按规范使用 `assets/guides/...` 路径或对应文件不存在 |
+| `CLOUD_LOCAL_IMAGE_FORBIDDEN` | PR 校验 / 构建 | PR 文件树残留图片二进制文件，或 `source.md` 残留未上云的本地相对图片路径（等待 Bot 剥离完成或切同仓分支重提） |
+| `CLOUD_UNTRUSTED_IMAGE_URL` | PR 校验 / 构建 | `source.md` 中的图片链接不属于官方 S3/OSS 图床白名单域名或非 HTTPS |
+| `CLOUD_IMAGE_UNREACHABLE` | PR 校验 | PR 新增或改动的图片 URL `HEAD` 校验未返回 `200 OK` 或 `Content-Type` 非图片 |
+| `CLOUD_FORK_IMAGE_OFFLOAD_UNSUPPORTED` | PR Bot / 校验 | 来自个人 Fork 仓库的 PR 携带本地图片无法获取 Secrets 回写，需改用 `zilliztech/zdoc` 同仓分支提 PR 或先贴图床 URL |
 | `ZH_ONLY_PAGE_HAS_BASELINE` | 中文 PR 校验 | `mode: zh_only` 的中文原生页非法存在 `.baseline.json` |
 | `CONFIG_FIELD_INVALID` | EN / ZH PR 校验 | 复用既有错误码：`mode: zh_only` 非法填写 `en_source`、`en_source` 同时填 `shared_page` 与 `cloud_page`，或 `bilingual_sync` 与旧 `sync_policy` 语义冲突 |
 | `CLOUD_FEISHU_DUPLICATE` | Fetch 混源路由 | 同 `page_url` / `slug` 同时存在 Git `cloud-docs` 与飞书源记录，fail-closed 阻断 |
 | `IMPORT_UNRESOLVED_FEISHU_LINK` | 存量导出 CLI | 飞书正文存在无法映射到已知 `slug` 的内部 `feishu.cn` 链接，需人工指定目标后重跑 |
-| `PUBLISH_IMAGE_UPLOAD_FAILED` | 发布上传 | 英文 S3 或中文 OSS 新增图片条件上传 / SHA-256 回读校验失败，阻断本次发布并保留 `dev` 基线 |
+| `PUBLISH_IMAGE_UPLOAD_FAILED` | PR Bot 上传 | 英文 S3 或中文 OSS 新增图片条件上传 / SHA-256 回读校验失败，中止改写并保留作者原 PR 状态以便重试 |
 | `SHARED_CONFIG_LEGACY_DRIFT` | `CD-WP0` 校验 | 历史路径与 `config/guides/` 出现重复定义导致冲突，仅允许保留 `config/guides/` 唯一源 |
 
 ---
@@ -246,5 +260,5 @@ publish:
 | **3. 存在实质 SaaS/BYOC 差异与无后缀相对链接页面** | 导入 CLI 自动识别差异并生成 `<include target="saas\|paas">` 候选；`zdoc` 站内互链校验器正确放行规范相对链接与 `/docs/...` 并精准拦截断链 |
 | **4. 飞书互链改写与 `faqs` 拆页导出** | 已知 `doc_token` 自动改写为规范站内链接；不可解析链接报 `IMPORT_UNRESOLVED_FEISHU_LINK`；`faqs` 拆为独立 `page-id` 页面零漂移 |
 | **5. 中文 `en_source.cloud_page`、BYOC 输出与增量翻译** | 英文 Cloud-only 页面写入 `dev` 后，`adapters/en-reader.ts` 按 `manual` 正确读取 `cloud-pages/` 凭据，08:00 调度按段生成滚动 PR；中文支持 `publish` 与 `content/zh-CN/byoc/` 输出，旧 `sync_policy` 兼容无回归 |
-| **6. 中文 `mode: zh_only` 原生页与 `assets/guides/` OSS 换图** | 原生中文页（如 `aliyun-marketplace`）无 `en_source`/`.baseline.json` 通过校验；`assets/guides/` 共用图与 `.zh-CN` 截图经提取器与 OSS 适配器完成上传与 URL 重写，08:00 调度自动跳过 |
+| **6. 中文 `mode: zh_only` 原生页与 PR Bot 零图片入库闭环** | 原生中文页（如 `aliyun-marketplace`）无 `en_source`/`.baseline.json` 通过校验且 08:00 调度自动跳过；EN（S3）与 ZH（阿里云 OSS）带本地图 PR 经 `cloud-docs-image-offload` 自动上传、改写绝对 URL、删图并 `--force-with-lease` 重写为单 commit，随后自动触发校验变绿；纯文字修改 PR 不触发 Bot；`CLOUD_LOCAL_IMAGE_FORBIDDEN` / `CLOUD_UNTRUSTED_IMAGE_URL` 拦截生效 |
 | **7. 真实保留产物隔离回放、双源冲突拦截与 WP14 守卫** | 隔离 bare remote 回放覆盖冷热缓存、`page_url` 混源路由、`CLOUD_FEISHU_DUPLICATE` 阻断、旧飞书互链解析、切流回退与飞书侧误改拦截全绿 |
