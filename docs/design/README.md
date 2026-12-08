@@ -2,7 +2,7 @@
 
 本目录面向 [zdoc](https://github.com/zilliztech/zdoc) 与 [md2md](https://github.com/zilliztech/md2md) 的维护者，定义 Phase 1 的工具怎样实现。要交付什么行为、作者怎么写，以[Phase 1 产品需求](../prd/shared-guides.md)为准；本目录的设计必须满足它，两处不一致时先改本目录。为什么改见[方案总览](../prd/shared-guides-proposal.md)；实施顺序、验收与各项状态见[Phase 1 实施计划第 6.1 节](../implementation/phase-1.md#61-待确认的接口)。
 
-**状态**：01–06 由原“接口设计”迁入，待工程维护者完善；07–09 是新写的草稿，依据 zdoc 现有工作流与 milvus-docs 的统计，待工程维护者确认。生产实现与集成验收尚未完成。术语见[术语表](../glossary.md)。
+**状态（2026-12-08）**：英文共享文档设计（`01`–`09`）与中文 Guides 翻译管线设计（`11`）均已在 `zilliztech/zdoc` 完成生产实现并上线运行；Phase 2–4 技术设计（`12`–`14`）已完成跨阶段源码核验与方案对齐；`10-sdk-reference.md` 处于演进中。日常工程运维、Fetch 发布、恢复与排障请以 [`zilliztech/zdoc` `README.md`](https://github.com/zilliztech/zdoc/blob/master/README.md) 与 `runbook/` 为准；面向文档维护者的操作手册见[文档维护指南](../guides/README.md)。术语见[术语表](../glossary.md)。
 
 ## 架构总览
 

@@ -1,10 +1,10 @@
 # 共享页写法速查
 
-**状态**：共享英文部分已成型（草稿）；`<UI>` 界面词写法与中文 Guides 维护/审 PR 速查待 12 月试点验收后统一补全，随后作为文档团队切换操作手册发布。
+**状态**：英文共享页语法与字段速查已随 Phase 1 落地生效。日常维护步骤请优先看[英文共享页日常维护指南](../guides/en-shared-guides.md)与[中文 Guides 翻译审校与维护指南](../guides/zh-guides-review.md)，本页作为写作时的完整字段与语法附录查阅。
 
 本文是[Phase 1 产品需求](./shared-guides.md)的附录，把文档工程师要写的文件、字段和可能遇到的错误汇总成速查表，供写作时查找。各项规则、例子与理由以产品需求中的对应场景为准；两处不一致时，以产品需求为准。
 
-`examples/` 中的两篇样例仍是接口定义之前的草案写法，待确认后更新。
+> 线上真实范例请直接参考 `zdoc` `master` 的 [`delete-entities`](https://github.com/zilliztech/zdoc/tree/master/shared-docs/guides/pages/delete-entities) 与 [`filtered-search`](https://github.com/zilliztech/zdoc/tree/master/shared-docs/guides/pages/filtered-search)；`examples/` 目录保留为早期原型样例。
 
 ## 1. 文件
 
