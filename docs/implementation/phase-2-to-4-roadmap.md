@@ -1,6 +1,6 @@
 # Phase 2–4 工程实施计划与工作包拆解
 
-**状态**：核心架构与治理决策已对齐（2026-12-08） · **产品需求**：[Phase 2 PRD](../prd/cloud-only-guides.md) / [Phase 3 PRD](../prd/git-toc-and-feishu-retirement.md) / [Phase 4 PRD](../prd/feature-based-release.md) · **技术契约**：[技术设计 12](../design/12-cloud-only-guides.md) / [技术设计 13](../design/13-git-toc-and-pure-git-fetch.md) / [技术设计 14](../design/14-feature-based-release.md)
+**状态**：Phase 2 已 100% 结项上线；Phase 3 已完成 `TOC-WP1`–`TOC-WP3`、`TOC-WP4a`、`GUIDES_TOC_SOURCE=git` 切流及 `toc/` 体验瘦身，`TOC-WP4b` 方案待对齐（2026-12-16，基于 `zilliztech/zdoc` `origin/master@3a62c4ca1` / `origin/dev@d96af8777`） · **产品需求**：[Phase 2 PRD](../prd/cloud-only-guides.md) / [Phase 3 PRD](../prd/git-toc-and-feishu-retirement.md) / [Phase 4 PRD](../prd/feature-based-release.md) · **技术契约**：[技术设计 12](../design/12-cloud-only-guides.md) / [技术设计 13](../design/13-git-toc-and-pure-git-fetch.md) / [技术设计 14](../design/14-feature-based-release.md)
 
 沿用 Phase 1 与中文 Guides 已验证的 **Controller（拆包、接口锁定与审阅）+ 并行 Worker + 一卡一 PR** 协作模式；每张 PR 须满足 `pnpm test:for-change` 零矩阵缺口、分支保护检查全绿与真实保留产物隔离回放验收。
 
@@ -10,9 +10,9 @@
 
 ---
 
-## 1. Phase 2：Cloud-only Guides 上 Git（7 个工程 WP，含前置共享资产收口）
+## 1. Phase 2：Cloud-only Guides 上 Git（7 个工程 WP + Wave 0–4 全量迁移 · ✅ 已结项上线）
 
-> **详细实施计划与任务卡**：见 [Phase 2 工程实施计划与任务拆解](./cloud-only-guides.md)（含并行波次、协作规约与 `CD-WP0`–`CD-WP6` 单卡详情）。
+> **详细实施计划与任务卡**：见 [Phase 2 工程实施计划与任务拆解](./cloud-only-guides.md)（`CD-WP0`–`CD-WP6` 及 Wave 0–4 均已 100% 激活上线：EN 428/428 + ZH 367/367，0 飞书正文与图片）。
 
 ```text
 CD-WP0 (config/guides/{en,zh-CN}/ 手册级共享资产收口 + 旧凭据兼容)
@@ -48,17 +48,17 @@ CD-WP2 (PR 校验门禁 +         CD-WP3 (Fetch 混源路由 +        CD-WP4 (lo
 
 ---
 
-## 2. Phase 3：Git 目录（`toc/`）、飞书退役与纯 Git 自动发布（5 个工程 WP）
+## 2. Phase 3：Git 目录（`toc/`）、飞书退役与纯 Git 自动发布（5 个工程 WP · 🚧 切流完成，推进 `TOC-WP4b`）
 
-> **并行提速策略**：`TOC-WP1` 与 `TOC-WP2`（导出 `toc/` + Shadow Mode）可在 Phase 2 Wave 2 期间**提前启动**，等全量正文迁完时 Shadow Diff 已连续多日归零，直接无等待进入切流。
+> **详细实施计划与任务卡**：见 [Phase 3 工程实施计划与任务拆解](./git-toc-and-feishu-retirement.md)（含最新现网校准、已合入 PR 证据与 `TOC-WP4b` 对齐清单）。
 
-| 编号 | 名称 | 核心交付范围 | 依赖 | 退出门槛 |
+| 编号 | 名称 | 状态 | 核心交付范围 | 任务卡 |
 |---|---|---|---|---|
-| **TOC-WP1** | `toc/` Schema、校验与导出 CLI | `toc/{en,zh-CN}/guides/` 极简 Schema（简写优先、零 `type:` 的 `group` / `page` / `link` 3 形态 + `saas`/`paas` 目标、继承 `page.yaml` 的 `publish`/`beta`、`group` 可选稳定 `key`/`icon`/`collapsed`/`index`、`releases.yaml` 独立侧边栏、`status: hidden`、`channel` + 收编英文 `sidebar-overrides/en/guides*.json`、`sidebarLables.json` 与中文 `guides-layout.ts`/`transformReleaseNotes`）、`toc-validate`、`toc export-feishu`（并补齐存量中文 `page.yaml` `publish`） | CD-WP1, CD-WP4 | EN/ZH 初始 `toc/` 导出完成，静态校验全绿 |
-| **TOC-WP2** | Shadow Mode 影子比对 | 在 Fetch 组装阶段接入旁路 `toc shadow-compare`，比对 6 项规范化产物（含 `releasesSidebar`、分类稳定 `key` 与 `ja-JP` 侧边栏标签映射校验） | TOC-WP1 | 连续 **3–5 天**真实生产 Fetch 的 **Shadow Diff = 0** |
-| **TOC-WP3** | 控制面权威切流、`shared-docs` 适配与 Bitable 冻结 | 切换 `GUIDES_TOC_SOURCE=git` + 1–2 周只读回退开关；将 `shared-docs/adapters/`（`build-page.ts`/`promotion.ts`/`batch-collection-contract.ts`）与 `shared-docs-promote-guides` 从飞书快照/`record_id` 切至 Git `toc/` + 凭据；只读预检 + 正式发布验收；冻结 EN/ZH Guides Bitable 为只读归档 | TOC-WP2 + 全量正文上 Git | 生产站点与 `shared-docs` Promotion 100% 由 Git `toc/` 驱动，Bitable 只读归档 |
-| **TOC-WP4** | 单一 `push: master` 分流与纯 Git 增量自动发布 | 收口唯一 `push: master` 路由入口（不与旧 `sync-master-tooling-to-dev.yml` 竞态）；按 `git diff` 依赖图增量编译 + 并发合批；同提交刷新 `localization-inputs.inventory.json` 并保留英文 Guides 检查点签名驱动 `ja-JP` 增量翻译；退役 `_render-guides-table.yml` 与 `fetch-guides-requested.yml` | TOC-WP3 | 典型文档 PR 写入 `dev` **≤ 10 分钟**；`check:localization-input-inventory`、`ja-JP` 派发与并发自愈全绿 |
-| **TOC-WP5** | 历史桥接与 Lark Guides 代码清理 | 全仓 0 残留 `feishu.cn` 互链验证；下线 `active.json` 飞书 token 桥接、Guides 飞书 API 凭证依赖、历史侧边栏补丁及 `lark/` Guides 专用代码；同步更新 `deploy/contracts/master-tooling-sync.json`（保留 SDK Reference Drive 最小路径） | TOC-WP4 | Guides 在**零飞书 API 凭证**下完成全站构建、隔离回放与生产发布 |
+| **TOC-WP1** | `toc/` Schema、校验与导出 CLI | ✅ 已上线（[`#2319`](https://github.com/zilliztech/zdoc/pull/2319) + 瘦身 [`#2386`](https://github.com/zilliztech/zdoc/pull/2386)/[`#2387`](https://github.com/zilliztech/zdoc/pull/2387)） | `toc/{en,zh-CN}/guides/` 声明式目录、`toc validate`/`build`/`export-feishu`/`pr-diff`、默认派生零手写 `key:`、`extra_sidebars` 简写与 `toc-validate.yml` PR 门禁 | [TOC-WP1](./tasks/TOC-WP1-toc-schema-validator-and-exporter.md) |
+| **TOC-WP2** | Shadow Mode 影子比对 | ✅ 已完成（[`#2326`](https://github.com/zilliztech/zdoc/pull/2326)） | 6 项规范化对比轴与 `_assemble-guides.yml` 只读旁路；连续多轮 0-diff 达成切流门槛，切流后由 `#2386` 在 `git` 模式自动跳过 | [TOC-WP2](./tasks/TOC-WP2-shadow-mode-comparison.md) |
+| **TOC-WP3** | 控制面权威切流与 `shared-docs` 适配 | ✅ 已上线（[`#2330`](https://github.com/zilliztech/zdoc/pull/2330)/[`#2332`](https://github.com/zilliztech/zdoc/pull/2332)） | 仓库变量 `GUIDES_TOC_SOURCE=git` 已上线（保留 1–2 周 `feishu` 回退窗），首班纯 Git TOC 生产 Fetch [`#49741344361`](https://github.com/zilliztech/zdoc/actions/runs/49741344361) 验收通过，`shared-docs/adapters/` 脱离飞书快照 | [TOC-WP3](./tasks/TOC-WP3-git-toc-cutover-and-shared-docs-adapter.md) |
+| **TOC-WP4** | 单一 `push: master` 分流与纯 Git 增量自动发布 | 🚧 **`WP4a` ✅ 已合入（[`#2343`](https://github.com/zilliztech/zdoc/pull/2343)）<br>`WP4b` 📋 方案待对齐** | `WP4a` 增量规划器 + 离线纯 Git 发布引擎 + 10 组裸仓回放已合入；`WP4b` 接入 `#2384` T2 预写金丝雀、升级 `sync-master-tooling-to-dev.yml` 为双视界路由（置于 `PURE_GIT_AUTO_PUBLISH` 开关下，默认 `false`）并完成 4 层灰度验收 | [TOC-WP4](./tasks/TOC-WP4-single-push-router-and-incremental-publish.md) |
+| **TOC-WP5** | 历史桥接、旧工作流与 Lark Guides 代码清理 | ⏳ 待回退观察窗满期启动 | 全仓 0 残留 `feishu.cn` 互链验证；退役 `_render-guides-table.yml` / `fetch-guides-requested.yml`、下线 `active.json` 桥接与 `GUIDES_TOC_SOURCE=feishu` 回退分支、移除 Guides 飞书凭证依赖（保留 SDK Reference 最小路径） | [TOC-WP5](./tasks/TOC-WP5-lark-guides-cleanup-and-zero-credential-replay.md) |
 
 ---
 
