@@ -69,38 +69,42 @@ zdoc (master)
 英文 Cloud-only 页面沿用 `shared-docs` 的配置风格，只需声明输出到哪几本手册及路径（标题写在 `source.md` 一级标题内，目录名即 `page_id`，无需重复手填）。**页面迁入 `cloud-docs` 后，以 `page.yaml` 的 `publish` 接管飞书多维表格里的 `targets` 列**；Phase 2 过渡期飞书表格只保留侧边栏目录结构与整页 `current / next` 通道控制：
 
 ```yaml
-# cloud-docs/guides/pages/billing-overview/page.yaml
+# cloud-docs/guides/pages/prometheus-monitoring/page.yaml
 schema_version: 1
 publish:
   - manual: guides
-    path: tutorials/management/billing/billing-overview
+    path: tutorials/management/metrics-alerts/observability-integrations/prometheus-monitoring
   - manual: guides-byoc
-    path: tutorials/management/billing/billing-overview
+    path: tutorials/management/metrics-alerts/observability-integrations/prometheus-monitoring
 ```
 
-中文页面统一放在 `localized-docs/zh-CN/guides/pages/<page-id>/` 下（`page.yaml` 与中文正文 `source.md` 并排存放），同时记录输出手册路径（为 Phase 3 退役飞书后独立输出双手册做好单一真相源准备）：
+中文页面统一放在 `localized-docs/zh-CN/guides/pages/<page-id>/` 下。以下示例沿用 Phase 2 的显式输出配置，分别展示双手册发布和自定义编译路径。
+
+> **待上线的中文建页规则**。新译页默认只继承英文 `guides` 的路径，中文原创页默认输出到 `guides` 下的 `tutorials/<page-id>`。两类新页均可省略 `publish`，目录位置由中文 TOC 决定。维护旧页时保留现有配置。最小示例见[技术设计 12 §2.2](../design/12-cloud-only-guides.md)。
 
 ```yaml
-# 1) 英译中常规页（同目录存放 source.md 与 .baseline.json）
-# localized-docs/zh-CN/guides/pages/billing-overview/page.yaml
+# 双手册译页（首译 PR 创建 source.md 和 .baseline.json）
+# localized-docs/zh-CN/guides/pages/prometheus-monitoring/page.yaml
 schema_version: 1
 mode: incremental
 en_source:
-  manual: guides                  # 所属手册，Guides 默认 guides（可省；BYOC 专属页填 guides-byoc）
-  cloud_page: billing-overview
+  manual: guides                  # 英文输入手册，默认 guides，可省略
+  cloud_page: prometheus-monitoring
 publish:
   - manual: guides
-    path: tutorials/management/billing/billing-overview
+    path: tutorials/management/metrics-alerts/observability-integrations/prometheus-monitoring
   - manual: guides-byoc
-    path: tutorials/management/billing/billing-overview
+    path: tutorials/management/metrics-alerts/observability-integrations/prometheus-monitoring
+```
 
-# 2) 中国站原生独有页（同目录存放中文正文 source.md，无 en_source 与 .baseline.json）
-# localized-docs/zh-CN/guides/pages/aliyun-marketplace/page.yaml
+```yaml
+# 中国站原创页（同目录存放中文正文 source.md，无 en_source 与 .baseline.json）
+# localized-docs/zh-CN/guides/pages/siliconflow/page.yaml
 schema_version: 1
 mode: zh_only
 publish:
   - manual: guides
-    path: tutorials/management/billing/aliyun-marketplace
+    path: tutorials/development/function/text-embedding-funcs/siliconflow
 ```
 
 ### 3.2 正文源稿 `source.md` 长什么样
@@ -141,7 +145,7 @@ Phase 2 复用 Phase 1 已验证的编译与翻译底座，关键在于让两路
 1. **英文生产汇流**：`shared-docs` 与 `cloud-docs` 共用 `config/guides/en/`，编译后都在 `dev:content/en/{guides,byoc}/` 输出完全一致的英文成品。
 2. **中文两类路径统一收口**：
    - **英译中增量翻译（共源 + Cloud-only）**：在 `page.yaml` 指向英文 `shared_page` 或 `cloud_page`，沿用 `mode: incremental`（默认中英文各自独立发版，仅极少数双语同发页显式声明 `bilingual_sync: true`，向后兼容已有配置中的 `sync_policy`），直接复用 Phase 1 的 08:00 增量翻译、代码块三档保护、`<UI>` 标签与一轮人工审校门禁。
-   - **中国站原生独有页（`mode: zh_only`）**（如阿里云/腾讯云集成、按量与包年包月计费、SiliconFlow 等）：正文直接放在 `localized-docs/zh-CN/guides/pages/<page-id>/source.md`，在 `page.yaml` 标记 `mode: zh_only`（无 `en_source`、无 `.baseline.json`、自动跳过 08:00 翻译调度），由文档工程师直接提 PR 维护并走同一套 PR 校验与双手册编译。
+   - **中国站原生独有页（`mode: zh_only`）**（如阿里云/腾讯云集成、按量与包年包月计费、SiliconFlow 等）：正文直接放在 `localized-docs/zh-CN/guides/pages/<page-id>/source.md`，在 `page.yaml` 标记 `mode: zh_only`（无 `en_source`、无 `.baseline.json`、自动跳过 08:00 翻译调度），由文档工程师直接提 PR 维护，校验通过后按发布目标编译。
 3. **下游发布沿用**：英文、日文（`ja-JP`）与中文站的构建、Nginx 屏蔽路由与同镜像部署全部沿用；过渡期继续通过飞书表格的 `Docs` 链接完成混源路由，待 Phase 3 统一退役飞书多维表格。
 
 | 改造分类 | 涉及范围 |
