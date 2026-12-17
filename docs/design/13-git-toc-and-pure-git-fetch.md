@@ -6,7 +6,7 @@
 
 **参与方**：zdoc 目录编译与校验工具、`shared-docs/adapters/`、zdoc 发布工作流、`sync-master-tooling-to-dev.yml`、`packages/site-config`。
 
-**状态**：已完成跨阶段源码核验与 P0/P1 加固（2026-12-08）。
+**状态**：已完成跨阶段源码核验与 P0/P1 加固（2026-12-08）；§5–§7 已按 2026-12-17 `TOC-WP4b` 对抗式复审结论同步校准（详见 [TOC-WP4 任务卡](../implementation/tasks/TOC-WP4-single-push-router-and-incremental-publish.md)）。
 
 ---
 
@@ -176,16 +176,16 @@ pages:
 
 ### 5.1 依赖图驱动的精准增量计算
 
-以 `dev` 上记录的 `last_published_master_sha` 与当前最新 `origin/master` HEAD 做 `git diff --name-only`，按受影响面最小化重编（取代现网需人工传入飞书 URL 的 `fetch-guides-requested.yml` 与全量表分片 `_render-guides-table.yml`）：
+以 `dev` 上经认证的按站点发布状态（`generated/guides-publish-state.json` Schema v2，含各站点 `published_master_sha` 与产物/回执摘要；首次启用走受控 bootstrap，严禁以 `merge-base` 冒充已发布基线）与当前锁内选定的不可变目标 `master` SHA `T` 做精准增量规划（取代现网需人工传入飞书 URL 的 `fetch-guides-requested.yml` 与全量表分片 `_render-guides-table.yml`）：
 
-| 改动路径 | 受影响编译范围 | 预计耗时 |
+| 改动路径 | 受影响编译范围 | 持锁执行耗时预算（不含排队） |
 |---|---|---:|
-| `cloud-docs/guides/pages/<id>/**` 或 `shared-docs/guides/pages/<id>/**` | 仅重编对应 `<id>` 的英文 SaaS/BYOC + 增量链接校验（`cloud-docs` 图片已在 PR 阶段上云，`shared-docs` 沿用上游 S3 条件上传） | **3–5 min** |
-| `localized-docs/zh-CN/guides/pages/<id>/**` | 仅重编对应 `<id>` 的中文 SaaS/BYOC + 增量校验（图片已在 PR 阶段上传阿里云 OSS） | **3–5 min** |
-| `toc/{en,zh-CN}/guides/*.yaml` | 重算对应站点双侧边栏（含 `releasesSidebar`）、通道路由清单、刷新 `localization-inputs.inventory.json` 及受 `channel`/`targets` 变化的页面 front matter | **4–6 min** |
-| `config/guides/<site>/**` 或 `packages/docs-tooling/**` 编译内核改动 | 重编对应站点的受影响组全量 Guides 页面（安全兜底） | **8–12 min** |
+| `cloud-docs/guides/pages/<id>/**` 或 `shared-docs/guides/pages/<id>/**`（非结构性正文改动） | 仅重编对应 `<id>` 的英文 SaaS/BYOC + 增量校验（`cloud-docs` 图片已在 PR 阶段上云；`shared-docs` 按真实 receipt 预检决定是否拉取上游并校验/条件上传 S3） | **单站热路径目标 ≤ 10 min**（共享上游重建 15–30 min） |
+| `localized-docs/zh-CN/guides/pages/<id>/**`（非结构性正文改动） | 仅重编对应 `<id>` 的中文 SaaS/BYOC + 代码语言规范化 + 真实 OSS validator（图片已在 PR 阶段上传阿里云 OSS） | **单站热路径目标 ≤ 10 min**（双站并行/串行 10–15 min） |
+| `toc/{en,zh-CN}/guides/*.yaml` | 重算对应站点双侧边栏（含 `releasesSidebar`）、通道路由清单、刷新 `localization-inputs.inventory.json` 及受 `channel`/`targets` 变化的页面 front matter（涉及跨站 `canonicalEnglishTools` 时触发双站验证；增删页目录等结构性变更先走 `sync_tooling`） | **单站目标 ≤ 10 min / 双站 10–15 min** |
+| `config/guides/<site>/**` 或 `packages/docs-tooling/**` 编译内核改动 | 重编对应站点的受影响组全量 Guides 页面（安全兜底；内核改动按两阶段 `mixed` 先走 `sync_tooling`） | **15–30 min** |
 
-> Phase 4 上线后，依赖图同步纳入 `releases/features/*.yaml`（扫描受影响的特性 ID 对应页面与 `toc/` 节点，预计 **4–8 min**）。
+> 以上为持锁执行耗时参考预算，正式 SLA 以灰度实测 P50/P95 为准（详见 [TOC-WP4 任务卡](../implementation/tasks/TOC-WP4-single-push-router-and-incremental-publish.md)）。Phase 4 上线后，依赖图同步纳入 `releases/features/*.yaml`。
 
 ### 5.2 单一 `push: master` 路径分流、清单刷新与 `ja-JP` 翻译衔接（关键硬约束）
 
@@ -193,14 +193,14 @@ pages:
 
 | `master` 合入 PR 改动类型 | 执行路径（统一持 `docs-production-dev` 串行锁） | 动作与产物契约 |
 |---|---|---|
-| **仅文档/目录/手册变量**（`config/guides/`、`shared-docs/`、`cloud-docs/`、`localized-docs/`、`toc/`，及 Phase 4 的 `releases/`） | 纯 Git Guides 增量发布路径 | 拉取最新 `origin/master` HEAD（并发合批）→ 增量编译 `content/` + `generated/` → **重跑 `pnpm generate:localization-input-inventory` 并 `git add` 新增侧边栏与 `deploy/contracts/localization-inputs.inventory.json`** → 站点校验 → 原子写入 `dev` |
+| **仅非结构性文档/目录/手册变量**（页面正文、`config/guides/`、`toc/` 排序/通道；不含新增/删除源码目录或所有权迁移） | 纯 Git Guides 增量发布路径 | 锁内选定不可变目标 `master` SHA（双视界校验 + 产物摘要对账）→ 精确恢复 `dev` 基线并增量编译 → 刷新 `localization-inputs.inventory.json` → 固定生产验证配置（双树 T2 + 跨站构建）→ 最小权限原子推送 `dev` |
 | **仅工具/前端/站点配置/部署规则**（`deploy/` 含 Nginx 301 PR、`packages/site-config/`、`apps/docs/`、`packages/docs-ui/`、REST/CLI OpenAPI 等） | 既有 `master-tooling-sync` 路径 | 照常执行 `masterAuthoritativePaths` 与 `candidateDerivedPaths`（REST/CLI + `localization-inputs.inventory.json`）同步与站点验证 PR 合入 `dev` |
-| **混合改动**（如 `packages/docs-tooling/` 编译内核 + 文档源） | 先 sync 工具/候选推导，再串联 Guides 增量发布 | 严格遵守 `master-tooling-sync` 契约同步工具与 REST/CLI 推导，随后按安全兜底重编受影响 Guides 并原子写入 `dev` |
+| **混合改动或结构性源码变更**（`packages/docs-tooling/` 编译内核、工具 + 文档混合、或新增/删除页面源码目录/所有权迁移） | 两阶段事务：先 `sync_tooling` 认证合并，再 `publish_guides` 增量/全量发布 | 阶段 1 严格遵守 `master-tooling-sync` 契约并复核远端 `dev` 祖先合并结果；阶段 2 在认证后的 `dev` 基线上保留既有 Guides 发布基线 `S` 完成编译、验证与写入 |
 
 **三项必须守住的 `zdoc` 现网硬约束**：
-1. **强制刷新本地化输入清单**：`.github/workflows/_build-publish-site.yml` 在 `pnpm build:en` 前强检 `pnpm check:localization-input-inventory`，且 `write-provenance.mjs` 要求所有侧边栏与 `i18n/ja-JP/**` 必须 Git 已跟踪。纯 Git 增删侧边栏或页面时，必须在同一次 `dev` 提交内重跑 `pnpm generate:localization-input-inventory` 并 `git add`。
-2. **保护 `ja-JP` 翻译派发锚点**：现网 `packages/docs-tooling/src/manuals/derive/workflowUnits.ts` 与 `build-manual-translation-handoff.js` 依赖 `dev` 历史中的英文 Guides 检查点提交签名（`commitMessage: 'docs(guides): publish fetched content'`）来计算 `sourceCheckpointSha` 并派发日文翻译。纯 Git 发布英文 Guides 时须**保留独立的英文 Guides 检查点提交**（或同步改造 `resolvePublishedSourceUnit` 识别结构化 Git trailer + manifest SHA），避免把中/英/工具混成陌生提交导致 `ja-JP` 停译。
-3. **并发合批与低频兜底**：排队等待 `docs-production-dev` 锁的任务在真正获取锁启动时，统一解析最新 `origin/master` HEAD（不加人工防抖延迟，5 分钟内连合 5 个 PR 最多执行 2 次）；保留每日 1 次定时巡检（校验一致性并继续触发未迁离 Lark Drive 的 SDK Reference）；Step 3 稳定后退役 `_render-guides-table.yml` 与 `fetch-guides-requested.yml`。
+1. **强制刷新本地化输入清单**：`.github/workflows/_build-publish-site.yml` 在 `pnpm build:en` 前强检 `pnpm check:localization-input-inventory`，且 `write-provenance.mjs` 要求所有侧边栏与 `i18n/ja-JP/**` 必须 Git 已跟踪。纯 Git 增删侧边栏或页面时，必须在同一次 `dev` 提交内重跑 `pnpm generate:localization-input-inventory` 并 `git add`（并禁止 `master` 手工修改该文件）。
+2. **保护 `ja-JP` 翻译派发锚点**：现网 `packages/docs-tooling/src/manuals/derive/workflowUnits.ts` 与 `build-manual-translation-handoff.js` 依赖 `dev` 历史中的英文 Guides 检查点提交签名（`commitMessage: 'docs(guides): publish fetched content'`）来计算 `sourceCheckpointSha` 并派发日文翻译。纯 Git 发布英文 Guides 时须**保留独立的线性英文 Guides 检查点提交**（禁止用 merge commit 包裹或混入 ZH 产物），并同步解除 `commitSubjects` 的 1 MiB 缓冲区隐患与纯删页零付费对账缺口。
+3. **并发合批、多 Writer 对账与分阶段退役**：排队等待 `docs-production-dev` 锁（`queue: max`，最多 100 pending FIFO）的任务在真正获取锁启动时，统一解析最新 `origin/master` HEAD（不加人工防抖延迟；理想时序下通过合批压缩重复构建，但具体次数受排队与 PR 间隔影响，且禁止跨 `retire-in-next` 检查点合批删页）；观察期内保留现有 `fetch-docs.yml` 定时巡检（`0 2,10,18 * * *`，负责 SDK Reference 与兜底，并通过产物/回执摘要对账确保双写安全）；`_render-guides-table.yml` 与 `fetch-guides-requested.yml` 延后至 1–2 周回退观察窗期满后的 `TOC-WP5` 统一退役。
 
 ---
 
@@ -210,11 +210,11 @@ pages:
 
 | 场景 | 触发条件 | 预期行为与恢复路径 |
 |---|---|---|
-| **并发合批期间某次发布失败** | 连合 PR #1/#2/#3，合批构建时 PR #2 引入编译或站点错误 | 本次发布原子中止，`dev` 停在上一稳定 SHA 并保留 `last_published_master_sha`；修复 PR #4 合入后，下一次发布自动覆盖 `#1..#4` 全部增量 diff 一次性恢复 |
+| **并发合批或 `mixed` 期间发布失败** | ① `guides-only` 合批构建失败；② `mixed` 阶段 1 `sync_tooling` 已合入 `dev` 但阶段 2 `publish_guides` 失败 | ① `guides-only` 失败时原子中止，`dev` 停在上一稳定 SHA，保留已认证 Guides 状态 `S`；② `mixed` 为**两阶段事务**，`dev` 已合法前进到 sync 合并提交，但已认证 Guides 状态 `S` 不前进（并记录未完成标记）；修复 PR `F` 合入后，下一轮从 `S` 到 `F` 自动补发全部未发布 Guides |
 | **Shadow Mode 出现非零 Diff** | 有人在飞书表格改了顺序/标题但未同步更新 `toc/`（或导出规则遗漏边界） | 旁路报告精准指出差异节点与字段（含 `key`/`icon`/`releasesSidebar`），不阻断现网发布；补齐导出脚本或同步 YAML 后重测连续 3–5 天 0-diff |
 | **切流 Step 2 后突发严重异常需紧急回退** | 切至 `GUIDES_TOC_SOURCE=git` 后 1–2 周过渡窗内出现未预见故障 | 先查清无在途写任务，将变量切回 `feishu` 并解冻只读 Bitable（切回前须补齐过渡窗内的目录增量）；超 2 周并进入 Step 4 后统一用 Git `revert` 回滚 |
 | **`RETIRE-IN-NEXT` 节点仍含块级通道差异** | 作者同时给即将下线的旧页加了 `<NextChannel>` 修改 | `toc-validate` 在 PR 阶段报 `RETIRE_IN_NEXT_WITH_NEXT_CHANNEL` 直接拦截 |
-| **写入 `dev` 时出现 `REMOTE_STATE_UNKNOWN`** | Git push 超时或网络中断导致远端状态未知 | 遵循既定安全铁律：立即安全停机告警，严禁强推、重置或盲目重试，人工核实远端后再恢复 |
+| **写入 `dev` 时出现 `REMOTE_STATE_UNKNOWN`** | Git push 超时或网络中断导致远端状态未知 | 遵循既定安全铁律：立即安全停机告警并触发**跨 run 熔断**阻止后续排队自动 writer 盲目写入，严禁强推、重置或盲目重试，人工核实远端祖先后再解除恢复 |
 | **切流后有人误尝试编辑只读 Bitable** | 飞书权限已降为只读归档 | 编辑被飞书权限层拦截，不再产生双写分叉 |
 
 ### 6.2 统一错误码目录
@@ -242,7 +242,7 @@ pages:
 | **1. Shadow Mode 连续 0-diff** | EN 与 ZH 两站连续 3–5 天真实生产 Fetch 的 6 项规范化对比结果全部为 0 差异（含双侧边栏、`releasesSidebar`、分类 `key`、站内/跨手册 `link`、通道路由清单与 `ja-JP` 标签映射） |
 | **2. 单 PR 新增页面与挂目录** | 同一 PR 提交正文与 `toc/` 节点，孤儿页/目标越界/重名 slug/断链静态拦截生效，合入后自动编译并同步刷新 `localization-inputs.inventory.json` 写入 `dev` |
 | **3. 原子页面拆分、侧边栏重构与模块改名** | 预演期 UAT/Prod 双视图严格隔离；单 PR 原子放开新页并移除旧页；重命名分区 `group`/文件不改 `key` 不挪磁盘文件、不丢 `ja-JP` 标签 |
-| **4. 单一入口分流、并发合批与 `ja-JP` 触发** | 连续合入 3–5 个文档 PR 自动合批为 ≤ 2 次执行，典型耗时 ≤ 10 分钟；混合 PR 与纯 Nginx/工具 PR 分流无竞态；英文检查点正确触发 `ja-JP` 增量翻译与 `publish-translation.yml` |
+| **4. 单一入口分流、并发合批与 `ja-JP` 触发** | 连续合入多个文档 PR 在锁内消费最新 `origin/master` HEAD 实现合批压缩（单站热路径持锁执行目标 ≤ 10 分钟，双站/重建分级设预算，排队与执行耗时分开统计）；混合 PR、结构性增删与纯 Nginx/工具 PR 分流无竞态；英文检查点与纯删页对账正确衔接 `ja-JP` 翻译与 `publish-translation.yml` |
 | **5. 零飞书凭证全站发布、`shared-docs` 适配与隔离回放** | 移除 Guides 工作流全部飞书凭证后，通过 `shared-docs-promote-guides`（无飞书快照/`record_id`）、全站构建、隔离 bare remote 回放与真实发布 |
 | **6. 跨系统零回归** | `ja-JP` 翻译输入清单、`zh-CN` 08:00 增量翻译、`shared-guides-update` 上游更新与 SDK Reference（`python`/`java`/`go`/`cpp`）均零回归 |
 
