@@ -1,6 +1,6 @@
 # Phase 2：Cloud-only Guides 上 Git 工程实施计划与任务拆解
 
-**状态**：任务卡全部定稿（2026-12-08，基于 `zilliztech/zdoc` `origin/master@1a5aeb70a` 核验） · **产品需求**：[Phase 2 PRD：Cloud-only Guides 上 Git](../prd/cloud-only-guides.md) · **技术契约**：[12 Cloud-only 文档源码、共享资产收口与全量迁移](../design/12-cloud-only-guides.md) · **跨阶段总览**：[Phase 2–4 实施路线图](./phase-2-to-4-roadmap.md)
+**状态**：✅ **Phase 2 全量结项上线（2026-12-16）**——`CD-WP0`–`CD-WP6` 全部工程工作包与 Wave 0–4 全量正文迁移已激活上线（EN Guides **428/428** = `294` Cloud-only + `134` Shared，ZH Guides **367/367** Localized，**0 飞书正文源、0 飞书图片媒体**；最终激活验收 Fetch [`#49729073742`](https://github.com/zilliztech/zdoc/actions/runs/49729073742) → `origin/dev@711154b11`） · **产品需求**：[Phase 2 PRD：Cloud-only Guides 上 Git](../prd/cloud-only-guides.md) · **技术契约**：[12 Cloud-only 文档源码、共享资产收口与全量迁移](../design/12-cloud-only-guides.md) · **跨阶段总览**：[Phase 2–4 实施路线图](./phase-2-to-4-roadmap.md)
 
 本文定义 Phase 2（Cloud-only Guides 上 Git + 零图片入库 + 手册级共享资产收口 + 中文 `cloud_page`/`zh_only`/BYOC 扩展）在 [`zilliztech/zdoc`](https://github.com/zilliztech/zdoc) 中的工程拆包、并行波次、核心边界以及 **Controller（拆包、接口锁定与审阅）+ 并行 Worker + 一卡一 PR** 协作规约。
 
