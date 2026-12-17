@@ -53,7 +53,7 @@ localized-docs/zh-CN/guides/          # 位于 master，不在 devOwnedPaths 中
 
 只在接入新页、切换“手工维护”或标记“长期挂起”时修改；日常英文更新和 PR 审校不改动它（工具也不回改 `page.yaml`）。
 
-**示例 1 · 新建增量翻译页（待上线提案）**。英文共享页用 `shared_page`，Cloud-only 页改用 `cloud_page`。默认读取英文 `guides` 并独立发版。输出规则见[设计 12 §2.2](./12-cloud-only-guides.md)。
+**示例 1 · 新建增量翻译页**。英文共享页用 `shared_page`，Cloud-only 页改用 `cloud_page`。默认读取英文 `guides` 并独立发版。输出规则见[设计 12 §2.2](./12-cloud-only-guides.md)。
 
 ```yaml
 schema_version: 1
@@ -307,7 +307,7 @@ follow_up: "中国站产品发布负责人"    # 临时跟进团队或责任人�
 
 ### 6.2 新增共享页注册与首译接入
 
-**纯 Git 导航（待上线提案）**。在 `GUIDES_TOC_SOURCE=git` 下，创建 `page.yaml` 时，同一 PR 需在 `toc/zh-CN/guides/` 按页面 ID 登记 `- { page: <page-id>, status: hidden }`。英文产物写入 `dev` 后，工具会为尚无正文和基线的增量翻译页起草首译 PR。审校并合入 `source.md` 与 `.baseline.json` 后，移除导航条目中的 `status: hidden` 即可开放路由。
+**纯 Git 导航**。在 `GUIDES_TOC_SOURCE=git` 下，创建 `page.yaml` 时，同一 PR 需在 `toc/zh-CN/guides/` 按页面 ID 登记 `- { page: <page-id>, status: hidden }`。英文产物写入 `dev` 后，工具会为尚无正文和基线的增量翻译页起草首译 PR。审校并合入 `source.md` 与 `.baseline.json` 后，移除导航条目中的 `status: hidden` 即可开放路由。
 
 **飞书过渡期流程（历史记录）**。当 `shared-docs/guides/pages/` 新增一篇尚无飞书中文旧稿的页面时，按以下步骤接入。
 1. **人工确认并新建 `page.yaml`**：中文负责人确认中国站需要该页后，在 `localized-docs/zh-CN/guides/pages/<page-id>/` 下新建 `page.yaml`（声明 `mode: incremental` 与绑定的 `en_source`，不绑死个人 `owner` 或 `record_id`）并提 PR 合入 `master`；

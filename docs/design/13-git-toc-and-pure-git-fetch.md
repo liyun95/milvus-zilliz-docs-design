@@ -83,7 +83,7 @@ extra_sidebars:
 遵循 Mintlify / Redocly / Docusaurus 业界最佳实践，分区文件**不引入 `type: canonical | section | ref | link` 枚举样板**，按字段形状自然区分 **3 种直观形态**（`pages` 顶层列表，`schema_version` 缺省为 `1`），覆盖现网 `guidesBaseRecordSemantics.js` 与 Docusaurus 侧边栏的全部能力。目录目标统一使用 **`saas`**（对应 `guides`）与 **`paas`**（对应 `guides-byoc`），严守**单一真相源**原则：
 
 1. **页面节点（字符串简写 或 `{ page: <page-id>, ... }`）**：正文页在侧边栏的唯一归属位（全站每篇正文至多出现 1 次，CI 拦重复）。
-   - **简写（占现网 95%+）**。直接写 `<page-id>` 字符串（如 `- platform-privileges`）。标题取自页面 `title`，手册取自解析后的发布目标，`beta` 取自 `metadata.beta`。中文页省略 `publish` 的规则见[设计 12 §2.2 待上线提案](./12-cloud-only-guides.md)。侧边栏按 `docId` 绑定，重排目录**无需挪动文件**，不影响 URL 与日文翻译路径追踪。
+   - **简写（占现网 95%+）**。直接写 `<page-id>` 字符串（如 `- platform-privileges`）。标题取自页面 `title`，手册取自解析后的发布目标，`beta` 取自 `metadata.beta`。中文页省略 `publish` 的规则见[设计 12 §2.2](./12-cloud-only-guides.md)。侧边栏按 `docId` 绑定，重排目录**无需挪动文件**，不影响 URL 与日文翻译路径追踪。
    - **展开写法（仅带特殊选项时）**。写为 `{ page: <page-id>, ... }`，可选字段包括 `label`（覆写侧边栏标题，承接原 `sidebarLables.json`）、`targets: [saas]` 或 `[paas]`（收窄手册，CI 要求其为解析后发布目标的子集，`TOC_TARGET_EXCEEDS_PAGE`）、`status: hidden`（已登记但暂不产出路由，**不使用 `draft`** 以避免与飞书 `PUBLISHABLE_PROGRESS` 历史语义撞车）、`channel: current | next | retire-in-next`（默认 `current` 可省；Phase 4 扩展支持与 `channel` 互斥的 `feature` / `retired_by`，见[设计 14](./14-feature-based-release.md)）。
 2. **分组节点（`group` + `pages`）**：可折叠的二级/三级导航目录（支持继续嵌套）。
    - 保留现网必需的可选属性：`index`（点击分类本身跳转的概览 `<page-id>`，对应 Docusaurus `link: { type: 'doc' }`）、`icon`（对应原 `sidebar-overrides` 的 `customProps.icon`）、`collapsed`（布尔折叠态）、`targets`、`channel`（或 Phase 4 `feature` / `retired_by`）。
@@ -160,7 +160,7 @@ pages:
 
 在 Phase 2 Wave 2 期间即可启动 Shadow Mode 提前排雷：
 
-1. **导出基线**。`pnpm docs-tooling toc export-feishu --site <en|zh-CN>` 从 `origin/dev` Bitable 快照 + 英文 `sidebar-overrides/en/guides*.json` + `lark/meta/sidebarLables.json` + 中文 `guides-layout.ts` + `transformReleaseNotes` 生成初始 `toc/` YAML（含存量稳定 `key`、`icon`、`collapsed`、`index` 与 `releases.yaml`）。原计划同时补齐存量中文页的 `publish`/`metadata.beta`，新提案保留现有 YAML。
+1. **导出基线**。`pnpm docs-tooling toc export-feishu --site <en|zh-CN>` 从 `origin/dev` Bitable 快照 + 英文 `sidebar-overrides/en/guides*.json` + `lark/meta/sidebarLables.json` + 中文 `guides-layout.ts` + `transformReleaseNotes` 生成初始 `toc/` YAML（含存量稳定 `key`、`icon`、`collapsed`、`index` 与 `releases.yaml`）。原计划同时补齐存量中文页的 `publish`/`metadata.beta`，现行规则保留原有 YAML。
 2. **旁路比对 6 项规范化产物**（在 Fetch 组装阶段执行，只读告警不阻断发布）：
    - `guides.sidebar.js`、`guides-byoc.sidebar.js` 与 `releasesSidebar` 的规范化节点树（层级、顺序、`key`、`label`、`icon`、`collapsed`、`link`/`docId`/`href`、`customProps.channel`）；
    - SaaS 与 BYOC 有效发布页面集合（slug 集合与目标归属）；
@@ -180,12 +180,12 @@ pages:
 
 | 改动路径 | 受影响编译范围 | 预计耗时 |
 |---|---|---:|
-| `cloud-docs/guides/pages/<id>/**` 或 `shared-docs/guides/pages/<id>/**` | 重编对应英文页并增量校验链接。只改英文正文时，仅处理英文。按待上线提案，变更页面根目录的 `page.yaml` 还会触发中文增量检查，见下文。 | **3–5 min** |
+| `cloud-docs/guides/pages/<id>/**` 或 `shared-docs/guides/pages/<id>/**` | 重编对应英文页并增量校验链接。只改英文正文时，仅处理英文。变更页面根目录的 `page.yaml` 还会触发中文增量检查，见下文。 | **3–5 min** |
 | `localized-docs/zh-CN/guides/pages/<id>/**` | 按解析后的发布目标重编对应中文页并增量校验链接 | **3–5 min** |
 | `toc/{en,zh-CN}/guides/*.yaml` | 重算对应站点双侧边栏（含 `releasesSidebar`）、通道路由清单、刷新 `localization-inputs.inventory.json` 及受 `channel`/`targets` 变化的页面 front matter | **4–6 min** |
 | `config/guides/<site>/**` 或 `packages/docs-tooling/**` 编译内核改动 | 重编对应站点的受影响组全量 Guides 页面（安全兜底） | **8–12 min** |
 
-**中文译页的路径依赖（待上线）**。英文页和译页的 ID 可以不同。离线纯 Git 增量发布在英文页面的 `page.yaml` 变更后，会重新核对中文发布凭据。继承路径变化的译页随之更新，输入和目标都未变化的页面复用原产物。
+**中文译页的路径依赖**。英文页和译页的 ID 可以不同。离线纯 Git 增量发布在英文页面的 `page.yaml` 变更后，会重新核对中文发布凭据。继承路径变化的译页随之更新，输入和目标都未变化的页面复用原产物。
 
 > Phase 4 上线后，依赖图同步纳入 `releases/features/*.yaml`（扫描受影响的特性 ID 对应页面与 `toc/` 节点，预计 **4–8 min**）。
 

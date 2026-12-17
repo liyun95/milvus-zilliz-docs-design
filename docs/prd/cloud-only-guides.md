@@ -80,7 +80,7 @@ publish:
 
 中文页面统一放在 `localized-docs/zh-CN/guides/pages/<page-id>/` 下。以下示例沿用 Phase 2 的显式输出配置，分别展示双手册发布和自定义编译路径。
 
-> **待上线的中文建页规则**。新译页默认只继承英文 `guides` 的路径，中文原创页默认输出到 `guides` 下的 `tutorials/<page-id>`。两类新页均可省略 `publish`，目录位置由中文 TOC 决定。维护旧页时保留现有配置。最小示例见[技术设计 12 §2.2](../design/12-cloud-only-guides.md)。
+> **中文建页规则**。新译页默认只继承英文 `guides` 的路径，中文原创页默认输出到 `guides` 下的 `tutorials/<page-id>`。两类新页均可省略 `publish`，目录位置由中文 TOC 决定。维护旧页时保留现有配置。最小示例见[技术设计 12 §2.2](../design/12-cloud-only-guides.md)。
 
 ```yaml
 # 双手册译页（首译 PR 创建 source.md 和 .baseline.json）

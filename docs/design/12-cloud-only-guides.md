@@ -40,7 +40,7 @@ zdoc (master)
 │       └── source.md                       # pre-md2md 英文源稿（图片均为 S3 不可变 HTTPS URL；支持变量、片段、<UI>、<include>/<exclude>、过渡期 <NextChannel>）
 └── localized-docs/zh-CN/guides/            # 复用并扩展：全部中文 Guides 页面（纯文本，零二进制图片入库）
     └── pages/<page-id>/
-        ├── page.yaml                       # 翻译页绑定 en_source，zh_only 只需版本与模式（提案见 §2.2）
+        ├── page.yaml                       # 翻译页绑定 en_source，zh_only 只需版本与模式（见 §2.2）
         ├── source.md                       # pre-md2md 中文源稿（zh_only 同样直接存于此，换图由 PR Bot 自动上传阿里云 OSS）
         └── .baseline.json                  # 增量页由首译 PR 创建，zh_only 禁止存在
 ```
@@ -87,7 +87,7 @@ legacy_feishu:                              # 仅存量迁移页保留，Phase 3
 
 ### 2.2 `localized-docs/zh-CN/guides/pages/<page-id>/page.yaml` 扩展（补齐 Phase 3 单一真相源）
 
-> **中文页默认值提案，待上线。** Phase 2 曾计划在导出 Git 导航前批量补齐 `publish`。本次保留迁移基线中的 367 份中文 `page.yaml` 和 641 条输出路径，英文页配置规则不变。
+> **中文页默认值**。Phase 2 曾计划在导出 Git 导航前批量补齐 `publish`。现行规则保留迁移基线中的 367 份中文 `page.yaml` 和 641 条输出路径，英文页配置规则不变。
 
 1. **可选的 `publish` 与 `metadata.beta`**。显式 `publish` 指定完整的中文输出手册与编译路径，适用于自定义路径或发布到 `guides-byoc`。`metadata.beta` 控制 beta 标签。
 2. **`mode` 新增 `zh_only`**：枚举扩展为 `incremental | manual | paused | zh_only`。
@@ -280,6 +280,6 @@ publish:
 | **5. 中文 `en_source.cloud_page`、BYOC 输出与增量翻译** | 英文 Cloud-only 页面写入 `dev` 后，`adapters/en-reader.ts` 按 `manual` 正确读取 `cloud-pages/` 凭据，08:00 调度按段生成滚动 PR；中文支持 `publish` 与 `content/zh-CN/byoc/` 输出，旧 `sync_policy` 兼容无回归 |
 | **6. 中文 `mode: zh_only` 原生页与 PR Bot 零图片入库闭环** | 原生中文页（如 `aliyun-marketplace`）无 `en_source`/`.baseline.json` 通过校验且 08:00 调度自动跳过；EN（S3）与 ZH（阿里云 OSS）带本地图 PR 经 `cloud-docs-image-offload` 自动上传、改写绝对 URL、删图并 `--force-with-lease` 重写为单 commit，随后自动触发校验变绿；纯文字修改 PR 不触发 Bot；`CLOUD_LOCAL_IMAGE_FORBIDDEN` / `CLOUD_UNTRUSTED_IMAGE_URL` 拦截生效 |
 | **7. 真实保留产物隔离回放、双源冲突拦截与 WP14 守卫** | 隔离 bare remote 回放覆盖冷热缓存、`page_url` 混源路由、`CLOUD_FEISHU_DUPLICATE` 阻断、旧飞书互链解析、切流回退与飞书侧误改拦截全绿 |
-| **8. 中文页默认值与历史兼容（待上线）** | 对照迁移基线验证冷启动、带旧快照启动及飞书回退。124 篇历史双发页保留 248 个输出，新页默认只发 SaaS。撤销自定义路径或只改英文 `page.yaml` 路径时，相应中文页更新，未变化的页面继续复用。 |
+| **8. 中文页默认值与历史兼容** | 对照迁移基线验证冷启动、带旧快照启动及飞书回退。124 篇历史双发页保留 248 个输出，新页默认只发 SaaS。撤销自定义路径或只改英文 `page.yaml` 路径时，相应中文页更新，未变化的页面继续复用。 |
 
 在 `zdoc` 中运行 `pnpm test:replay:pure-git-publish` 和 `pnpm test:replay:localized-pages` 检查发布流程。全量路径和侧栏还需用真实保留的中文 Fetch 检查点在隔离仓库中核对。

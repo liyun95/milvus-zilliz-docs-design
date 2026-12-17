@@ -2,7 +2,7 @@
 
 本指南面向**中文文档维护者与翻译审校人**，说明已迁入 Git 的中文 Cloud Guides 页面如何进行日常 PR 审校、在线改稿、暂缓处理与手工维护。
 
-> **适用范围**为 `zilliztech/zdoc` 的 `localized-docs/zh-CN/guides/pages/<页面ID>/`。首批 95 篇核心开发指南曾通过飞书多维表格的 `Docs` 列切流。纯 Git 导航由 `toc/zh-CN/guides/` 维护。第 5 节的简写方案仍待上线。
+> **适用范围**为 `zilliztech/zdoc` 的 `localized-docs/zh-CN/guides/pages/<页面ID>/`。首批 95 篇核心开发指南曾通过飞书多维表格的 `Docs` 列切流。纯 Git 导航由 `toc/zh-CN/guides/` 维护。
 
 ---
 
@@ -75,7 +75,7 @@ PR 正文顶部会直接列出：
 
 ---
 
-## 5. 新接入一页中文 Guides（纯 Git 提案，待上线）
+## 5. 新接入一页中文 Guides（速查）
 
 在 `localized-docs/zh-CN/guides/pages/<页面ID>/` 新建 `page.yaml`。导航统一在 `toc/zh-CN/guides/` 按页面 ID 登记。
 
