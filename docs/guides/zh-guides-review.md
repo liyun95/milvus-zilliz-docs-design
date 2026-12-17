@@ -2,7 +2,7 @@
 
 本指南面向**中文文档维护者与翻译审校人**，说明已迁入 Git 的中文 Cloud Guides 页面如何进行日常 PR 审校、在线改稿、暂缓处理与手工维护。
 
-> **适用范围**：已在 `zilliztech/zdoc` `master` 的 `localized-docs/zh-CN/guides/pages/<页面ID>/` 建档、且飞书中文多维表格 `Docs` 列已切到 GitHub 链接的页面（首批 95 篇核心开发指南已 100% 切流上线）。
+> **适用范围**为 `zilliztech/zdoc` 的 `localized-docs/zh-CN/guides/pages/<页面ID>/`。首批 95 篇核心开发指南曾通过飞书多维表格的 `Docs` 列切流。纯 Git 导航由 `toc/zh-CN/guides/` 维护。
 
 ---
 
@@ -17,7 +17,7 @@
    - 新接入且尚未有中文稿的页面 → 自动起草首译 PR（如实战首译案例 [`#1826`](https://github.com/zilliztech/zdoc/pull/1826)）。
    - *(急需立刻翻译单页时，也可在 GitHub Actions 手动运行 [translate zh guides](https://github.com/zilliztech/zdoc/actions/workflows/translate-zh-guides.yml)，填写 `page` 并把 `dry_run` 设为 `false`。)*
 2. **你只需要审 PR → 决定合入或暂缓**：所有自动译稿都必须经人工审阅合入 `master`，绝不自动上线。
-3. **合入后自动发布**：PR 合入 `master` 后，随下一次常规 Fetch 同步渲染并发布到 `dev`（覆盖 SaaS 与 BYOC 两个中文手册）。
+3. **发布**。PR 合入 `master` 后，常规 Fetch 按页面的发布目标和导航状态生成 `dev` 产物。标记为 `hidden` 的页面暂不开放路由。
 
 > **当前通知设置**：团队过渡期间，仓库已通过 `FEISHU_NOTIFICATIONS_DISABLED=true` 暂关每日飞书群提醒卡片，目前直接在 GitHub Pull Requests 列表查看 `translate/zh-guides-*` 即可；后续团队全面铺开时再一键开启群日报。
 
@@ -58,19 +58,7 @@ PR 正文顶部会直接列出：
 | **长期暂缓**（如海外已上，中国站 1 个月以上暂不上） | 关闭当前 PR，并在本页 `page.yaml` 中改 `mode: paused`（填写 `pause_reason`） | 不再自动开僵尸 PR，英文基线安全停在旧版不丢账；等中国站就绪再改回 `mode: incremental` |
 | **整页手工维护**（如地域/合规差异极大，不适合自动翻译） | 在本页 `page.yaml` 中改 `mode: manual` | 工具绝不自动改写正文；英文变动时只发出变更提醒并附英文 Diff，由维护者直接手写 PR |
 
-`localized-docs/zh-CN/guides/pages/<页面ID>/page.yaml` 常用写法示例：
-
-```yaml
-schema_version: 1
-mode: incremental          # 可选：incremental | manual | paused
-en_source:
-  manual: guides
-  shared_page: trie-index-type
-sync_policy: independent   # 可选：independent | bilingual_sync
-# mode 为 paused 时补充：
-# pause_reason: 中国站暂未开放该能力，预计 Q2 评估重开
-# follow_up: 2027-02-01
-```
+暂停翻译时，保留原有的英文绑定和发布配置，改为 `mode: paused`，填写 `pause_reason`，按需补充 `follow_up`。
 
 > **注意**：`page.yaml` 中不要填写已废弃的 `owner` 或 `feishu_record_id` 字段（审校归属统一由 `.github/CODEOWNERS` 管理），否则 CI 会直接报错拦截。
 
@@ -83,17 +71,39 @@ sync_policy: independent   # 可选：independent | bilingual_sync
 - 写作与审校时留意 3 个语法边界（CI `localized-docs-validate` 会自动检查）：
   1. **保留 `<NextChannel>` 双通道标签**：UAT 与 Prod 有差异的小节由 `<NextChannel>` 包裹，修改译文时保持标签成对闭合，不要误删。
   2. **代码块与锚点不要破坏**：多语言代码块（`Tabs` / fenced code）与标题锚点 `{#...}` 保持与英文一致，避免断链。
-  3. **中文共享变量**：涉及中国站专用域名、产品名或地域默认值时优先复用 `localized-docs/zh-CN/guides/Variables.json`。
+  3. **中文共享变量**：涉及中国站专用域名、产品名或地域默认值时优先复用 `config/guides/zh-CN/Variables.json`。
 
 ---
 
 ## 5. 新接入一页中文 Guides（速查）
 
-当一篇新的英文页已经迁入 `shared-docs/guides` 并准备开启中文自动化翻译时：
-1. 在 `zdoc` `master` 新建 `localized-docs/zh-CN/guides/pages/<页面ID>/page.yaml`（设置 `mode: incremental` 及对应 `en_source.shared_page`），合入 `master`。
-2. 若想让系统自动出首译，等次日 `08:00` 定时任务（或手动触发 `translate zh guides`）自动开出首译 PR，审校合入。
-3. 在飞书中文 Guides 多维表格中，将该页的 `Docs` 列指向 `https://github.com/zilliztech/zdoc/tree/master/localized-docs/zh-CN/guides/pages/<页面ID>`（若中文表原本没有该行，按同级目录新建一行，并确保 `Release Channel` 与英文表一致：`CURRENT` 或 `NEXT`）。
-4. 先跑一次只读 Fetch（`publish=false, run_translations=false`）确认无误，再走正式 Fetch 发布上线。
+在 `localized-docs/zh-CN/guides/pages/<页面ID>/` 新建 `page.yaml`。导航统一在 `toc/zh-CN/guides/` 按页面 ID 登记。
+
+**翻译英文页**。共享页用下例。翻译 Cloud-only 页时把最后一行换为 `cloud_page: schema-best-practices`，保持两空格缩进。
+
+```yaml
+schema_version: 1
+mode: incremental
+en_source:
+  shared_page: fmindex-index-type
+```
+
+1. 暂无译稿时，在同一 PR 的导航文件中添加 `- { page: <页面ID>, status: hidden }`。
+2. 英文产物就绪后，等待翻译任务创建包含 `source.md` 和 `.baseline.json` 的首译 PR，审校后合入 `master`。
+3. 准备发布时，从导航条目移除 `status: hidden`。只在 UAT 开放时保留 `channel: next`。
+
+**中国站原创页**。在同一 PR 中提交以下配置、同目录的中文 `source.md` 和导航条目。不要添加 `en_source` 或 `.baseline.json`。默认编译到 `content/zh-CN/guides/tutorials/<页面ID>.md`。
+
+```yaml
+schema_version: 1
+mode: zh_only
+```
+
+**何时需要额外配置**。新译页默认读取英文 `guides`、独立发版，并且只继承 `guides` 输出路径。若英文页仅有 BYOC 输出，应在 `en_source` 下写 `manual: guides-byoc` 并显式指定中文 `publish`。自定义中文路径或发布到 BYOC 也需显式填写 `publish`。
+
+**维护已有页面**。保留原配置。删除 `publish` 会重新应用默认规则，可能改变文件路径或发布手册。部分未写 `publish` 的历史共享译页继续双发，详见[设计 12 §2.2](../design/12-cloud-only-guides.md)。
+
+> 飞书过渡期曾通过 `Docs` 列和 `Release Channel` 登记新页。历史步骤见[设计 11 §6.2](../design/11-zh-cn-translation-pipeline.md)。
 
 ---
 

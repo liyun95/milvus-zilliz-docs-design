@@ -33,7 +33,7 @@
 
 ### 2.2 目录结构与配置样例
 
-中文编辑资产按页独立收口在 `master` 分支的 `localized-docs/zh-CN/guides/`（与英文 `shared-docs/guides/` 1:1 镜像对称，避免集中清单造成多 PR 并发冲突）：
+Phase 1 的中文翻译页按以下布局存放在 `master` 分支。Phase 2 已将中文共享变量和片段移到 `config/guides/zh-CN/`，页面仍由 `localized-docs/zh-CN/guides/pages/` 管理。
 
 ```text
 localized-docs/zh-CN/guides/          # 位于 master，不在 devOwnedPaths 中，文档团队通过 PR 维护
@@ -46,22 +46,20 @@ localized-docs/zh-CN/guides/          # 位于 master，不在 devOwnedPaths 中
         └── .baseline.json            # [工具自动维护] 单页英文锚点与通知去重状态（类比 lock.yaml，人无需手改）
 ```
 
-> **为什么不在 `page.yaml` 写死个人 `owner` 或飞书 `record_id`？** 审校归属统一收口到 GitHub `CODEOWNERS`（绑定文档团队 GitHub Team `@zilliztech/techcomms`），人员调整无需批量改配置；身份绑定统一对齐 `zdoc` 新架构，**仅依赖稳定 `page_id` 与目标发布路径（`page url`）**，不强绑易随飞书 Base 跨表移动或重建而变化的 `record_id`。
+> **为什么不在 `page.yaml` 写死个人 `owner` 或飞书 `record_id`？** 审校人由 `.github/CODEOWNERS` 指定。工具通过页面 ID 与稳定的 `page_url` 识别已发布页面。人员变动或飞书跨表迁移都无需批量改配置。
 > **为什么不在目录下另建独立术语表？** 在 `config/translation/` 抽出全站共享的 `zh-CN-common.json`，Reference 与 Guides 共用单一中文术语真相，详见 §3.3。
 
 #### `page.yaml` 初步样例（每页一份，文档团队通过 PR 维护）
 
 只在接入新页、切换“手工维护”或标记“长期挂起”时修改；日常英文更新和 PR 审校不改动它（工具也不回改 `page.yaml`）。
 
+**示例 1 · 新建增量翻译页**。英文共享页用 `shared_page`，Cloud-only 页改用 `cloud_page`。默认读取英文 `guides` 并独立发版。输出规则见[设计 12 §2.2](./12-cloud-only-guides.md)。
+
 ```yaml
-# 示例 1：常规自动增量页（新增共享页同样建此文件：尚无 source.md 与 .baseline.json 时工具自动起草首译 PR，合入后自然进入增量）
 schema_version: 1
-mode: incremental                     # incremental | manual | paused
+mode: incremental
 en_source:
-  manual: guides                      # 明确绑定 Guides 手册（区别于 guides-byoc）
-  shared_page: delete-entities
-sync_policy: independent              # independent（可独立发版）| bilingual_sync（须双语同步）
-# 注：不强绑飞书 record_id；Fetch 路由与激活态按 page_id / page url 绑定，避免调整 DocsList 目录时断链
+  shared_page: fmindex-index-type
 ```
 
 ```yaml
@@ -69,8 +67,7 @@ sync_policy: independent              # independent（可独立发版）| biling
 schema_version: 1
 mode: manual                          # 工具不自动起草翻译 PR；英文有变时并入每日飞书汇总卡片提醒（按英文 SHA 去重）
 en_source:
-  manual: guides
-  shared_page: region-and-network
+  cloud_page: marketplace-subscription
 notify_on_en_change: true
 ```
 
@@ -79,10 +76,9 @@ notify_on_en_change: true
 schema_version: 1
 mode: paused
 en_source:
-  manual: guides
-  shared_page: global-only-feature
+  shared_page: voyage-ai
 pause_reason: "中国站暂未上线该能力，待排期确认后恢复"
-follow_up: "@zilliztech/techcomms"    # 临时跟进团队或责任人（仅 paused 时选填）
+follow_up: "中国站产品发布负责人"    # 临时跟进团队或责任人（仅 paused 时选填）
 ```
 
 #### `.baseline.json` 初步样例（存在 `master`，全由工具自动写入）
@@ -311,7 +307,9 @@ follow_up: "@zilliztech/techcomms"    # 临时跟进团队或责任人（仅 pau
 
 ### 6.2 新增共享页注册与首译接入
 
-当 `shared-docs/guides/pages/` 新增一篇尚无飞书中文旧稿的页面时：
+**纯 Git 导航**。在 `GUIDES_TOC_SOURCE=git` 下，创建 `page.yaml` 时，同一 PR 需在 `toc/zh-CN/guides/` 按页面 ID 登记 `- { page: <page-id>, status: hidden }`。英文产物写入 `dev` 后，工具会为尚无正文和基线的增量翻译页起草首译 PR。审校并合入 `source.md` 与 `.baseline.json` 后，移除导航条目中的 `status: hidden` 即可开放路由。
+
+**飞书过渡期流程（历史记录）**。当 `shared-docs/guides/pages/` 新增一篇尚无飞书中文旧稿的页面时，按以下步骤接入。
 1. **人工确认并新建 `page.yaml`**：中文负责人确认中国站需要该页后，在 `localized-docs/zh-CN/guides/pages/<page-id>/` 下新建 `page.yaml`（声明 `mode: incremental` 与绑定的 `en_source`，不绑死个人 `owner` 或 `record_id`）并提 PR 合入 `master`；
 2. **首译 PR 建仓**：英文产物写入 `dev` 后，工具检测到该目录有 `page.yaml` 但尚无 `source.md` 与 `.baseline.json`，自动起草整篇中文首译 PR；主审审校、过检并 Approve 合入 `master`，生成第一份 `source.md` 与 `.baseline.json`（无需回改 `page.yaml`，此后自然进入日常增量）；
 3. **补齐导航并发布**：过渡期在中文飞书表格新增导航记录，填好目录层级与 `Release Channel`，并将 `Docs` 直接指向 `https://github.com/zilliztech/zdoc/tree/master/localized-docs/zh-CN/guides/pages/<page-id>`，由下一次 Fetch 经 `md2md` 与站点组装编入中文站发布。
@@ -320,8 +318,8 @@ follow_up: "@zilliztech/techcomms"    # 临时跟进团队或责任人（仅 pau
 
 接线借鉴 [05b](./05b-cutover-and-ownership.md) 与现有 `source-state.ts` 路由模型，但现有 shared-docs 路由和激活记录只服务英文（且旧版强绑定飞书 `record_id`）。中文须落实五项站点限定的硬契约：
 
-1. **按站点路由互斥**：`site=zh-CN` 仅识别 `https://github.com/zilliztech/zdoc/tree/master/localized-docs/zh-CN/guides/pages/<page-id>` 作为 Git 中文来源（拒绝 `shared-docs/...` 或其他 locale）；`site=en` 仅识别 `shared-docs/...`（拒绝 `localized-docs/...`）。`Placement Type` 保持 `canonical`，导航层级、排序与 `Release Channel` 照旧由中文 Base 管理。
-2. **解耦飞书 `record_id`，仅绑定 `page_id` / `page url`**：对齐 `zdoc` 新架构，中文路由表、激活清单（`active.json`）及失败回退基线**一律以 `page_id` 与目标 `page url`（发布路径 / `slug`）作为唯一身份主键**，飞书 Base 的 `record_id` 仅作日志与排查参考源。后续调整 `DocsList` 目录层级、跨表迁移或重建表格记录导致 `record_id` 变更时，已激活中文页面的 Git 归属与回退基线均不受影响。
+1. **按站点区分来源**。中文站的 Git 源稿来自 `localized-docs/zh-CN/guides/pages/<page-id>/`，英文站使用 `shared-docs` 或 `cloud-docs`。过渡期飞书表格用 `Docs` 列指向 Git 页面目录，切换为纯 Git 后，中文导航层级、排序和发布通道由 `toc/zh-CN/guides/` 维护。
+2. **稳定识别已发布页面**。中文路由、激活清单（`active.json`）和失败回退基线使用页面 ID 和 `page_url` 识别页面。飞书 `record_id` 仅供排查。已发布页面的 `page_url` 保持稳定，实际文件路径由当前发布配置决定，详见[设计 12 §2.2](./12-cloud-only-guides.md)。
 3. **页面 ID、pre-`md2md` 源码存在性与 `md2md` 组装校验**：`<page-id>` 须符合小写连字符 slug 规范（`/^[a-z0-9]+(?:-[a-z0-9]+)*$/`），禁止 `active` 等保留名，且必须在 Fetch 固定的 `master` SHA 下存在对应目录、`page.yaml` 与 `source.md`（以及组级 `Variables.json`），禁止路径逃逸、符号链接与重复所有者，否则报 `OWNERSHIP_CONFIG_MISSING`。Fetch 固定调用 `@zilliz/mdtomd` `preprocess` 展开中文变量/片段，并注入导航 front matter、组件 `import`（含 `<UI>`）后校验完整 MDX。
 4. **独立的 `dev` 激活与来源凭据路径**（与英文 `generated/en/manifests/shared-pages/guides/` 对称）：写入 `generated/zh-CN/manifests/localized-pages/guides/active.json` 与 `generated/zh-CN/manifests/localized-pages/guides/<page-id>.json`。凭据至少记录使用的 master/dev 提交、`@zilliz/mdtomd` 版本、目标 `page url` 与通道、源稿与变量/片段摘要、导航及媒体摘要和 Fetch 运行 ID（飞书 `record_id` 仅作可选参考字段）。
 5. **激活后回退拦截**：沿用 `OWNERSHIP_REVERTED` 语义——页面进入中文 `active.json` 后，若对应 `page url` 的表格 `Docs` 误改回飞书链接，Fetch 直接报错拦截，防止旧飞书覆盖。
@@ -341,7 +339,7 @@ follow_up: "@zilliztech/techcomms"    # 临时跟进团队或责任人（仅 pau
 | 试点场景 | 通过条件 |
 |---|---|
 | 普通更新页（含代码保护、术语与飞书提醒） | 取一处已知的英文限制或参数变化。08:00 扫描后在 09:30 前飞书群收到日报提醒；主审能在 PR 中找到对应中文改动，术语遵循契约（统一用“您”及保留英文词），未受影响段落经程序核验逐字保留；无中国站定制的代码块由程序原样同步（不走 LLM），有中国站定制的代码块不强行覆写而是给 diff 交主审。审稿中英文再变时，原 PR 保留人工修订、撤销旧审批并重跑必需检查。记录漏改、额外改写及审校用时。 |
-| 新增共享页首译接入 | 为一页无飞书旧稿的新注册共享页新建 `pages/<page-id>/page.yaml`（`mode: incremental`）。工具检测到尚无 `source.md` 与 `.baseline.json` 后生成整篇首译 PR 而非误报基线缺失；主审审校合入后自动建立 `source.md` 与 `.baseline.json`（无需回改 `page.yaml`）；在飞书表格新增导航记录指向 Git 目录后，Fetch 经 `md2md` 组装正常编入中文站，后续英文更新自动转入局部增量模式。 |
+| 新增共享页首译接入 | 在纯 Git 模式下，增量翻译页只有 `page.yaml` 且导航标为 `hidden` 时，可以通过登记校验。英文产物就绪后，工具生成首译 PR。合入 `source.md` 和 `.baseline.json`、解除隐藏后，Fetch 将该页编入中文站。后续英文更新自动转入增量翻译。飞书过渡期的登记流程见 §6.2。 |
 | 直接手写与手工维护模式 | 验证两项：① 文档工程师直接提 PR 修改/增补 `source.md`，合入后沿用原英文基线，下次增量不覆盖手写独有段落；② 将差异极大页的 `page.yaml` 设为 `mode: manual` 后，工具不自动起草翻译 PR，而是合批写入每日飞书汇总卡片（附英文 diff 链接）并按 `last_notified_en_sha` 去重不重复刷屏。 |
 | 同 PR 交付可靠改动与疑点，并演练两档暂缓 | 一处可靠改动和一处疑点同 PR 送审，疑点未清零时合入检查拦截。短期挂 `deferred` 后重复扫描不催办，英文再变时只通知一次并同时展示“自暂缓后新变化”与“自上次合入累计变化”；长期时间差关闭 PR 并在本页 `page.yaml` 记 `paused` 后，英文基线不推进且不重复建 PR。恢复审校并获批合入后，英文基线才推进。 |
 | 来源无法确认或英文基线缺失 | 构造已有 `source.md` 但缺失 `.baseline.json` 或目标手册不唯一的情形。工具整页阻塞并产出阻塞待办，不发错误翻译 PR，保留原有基线与线上中文（严禁把异常基线缺失误当成新页首译）。 |
