@@ -96,8 +96,8 @@ packages/docs-tooling/src/lark/                                # 认得 Docs 指
 | 09 | [错误目录](./09-error-catalog.md) | 统一的错误码、提示与应改的文件 | 各场景的“出错时” | Phase 1a 起 |
 | 10 | [SDK Reference：从 web-content 生成（Rust 试点）](./10-sdk-reference.md) | 手册配置、整本手册的生成与 lock、Cloud 差异、接入 Fetch 与上线；草稿，待与文档负责人确认 | [SDK Reference 产品需求](../prd/sdk-reference.md)（草稿） | 待定 |
 | 11 | [中文 Guides 翻译与发布](./11-zh-cn-translation-pipeline.md) | 人审门禁、英文基线、增量翻译、通道提升、逐页切流与分支/源形态评审问答 | [中文 Guides 翻译方案](../prd/zh-cn-guides.md) | Phase 1 收口 |
-| 12 | [Cloud-only 文档源码、共享资产收口与全量迁移](./12-cloud-only-guides.md) | `config/guides/{en,zh-CN}/` 前置收口、`cloud-docs/`、复用 `<include>/<exclude>` 双手册过滤、`localized-docs`（`cloud_page`/`zh_only` + OSS 上传）与存量导入切流 | [Phase 2 产品需求](../prd/cloud-only-guides.md) | Phase 2（已对齐） |
-| 13 | [Git 目录（`toc/`）、飞书退役与纯 Git 发布](./13-git-toc-and-pure-git-fetch.md) | `toc/{en,zh-CN}/guides/` Schema、历史补丁收编、Shadow Mode 比对、纯 Git 增量自动发布与 `master→dev` 融合、异常矩阵与 6 类验收 | [Phase 3 产品需求](../prd/git-toc-and-feishu-retirement.md) | Phase 3（已对齐） |
+| 12 | [Cloud-only 文档源码、共享资产收口与全量迁移](./12-cloud-only-guides.md) | `config/guides/{en,zh-CN}/` 前置收口、`cloud-docs/`、复用 `<include>/<exclude>` 双手册过滤、`localized-docs`（`cloud_page`/`zh_only` + OSS 上传）与存量导入切流 | [Phase 2 产品需求](../prd/cloud-only-guides.md) | [正文迁移已完成](../implementation/cloud-only-guides.md) |
+| 13 | [Git 目录（`toc/`）、飞书退役与纯 Git 发布](./13-git-toc-and-pure-git-fetch.md) | `toc/{en,zh-CN}/guides/` Schema、历史补丁收编、Shadow Mode 比对、纯 Git 增量自动发布与 `master→dev` 融合、异常矩阵与 6 类验收 | [Phase 3 产品需求](../prd/git-toc-and-feishu-retirement.md) | [Git 发布已运行，清理待验收](../implementation/git-toc-and-feishu-retirement.md) |
 | 14 | [按特性发布（Feature-based Release）](./14-feature-based-release.md) | 英文 Cloud 正文投影、中英文单页绑定、影响报告与部署证据 | [Phase 4 产品需求](../prd/feature-based-release.md) | [英文试点与实施计划](../implementation/feature-based-release.md) |
 
 ## 每篇的结构

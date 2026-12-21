@@ -1,12 +1,12 @@
 # 13 Git 目录（`toc/`）、飞书退役与纯 Git 发布
 
-本篇定义 Phase 3 的完整技术实现与验收契约：EN/ZH 独立声明式目录树（`toc/{en,zh-CN}/guides/`）Schema 与历史补丁收编、Shadow Mode 影子比对协议、`shared-docs/adapters/` 脱离飞书快照改造、飞书 Guides 多维表格四步零停机退役流程，以及收口为单一 `push: master` 分流入口的纯 Git 增量自动发布架构。
+本篇说明中英文 Guides 的目录结构、历史迁移和 Git 发布流程。第 4 节记录目录迁移时的验收目标，第 5–6 节描述当前发布与故障处理，第 7 节列出仍需逐项取证的验收场景。
 
 对应产品需求见 [Phase 3 产品需求：Git 目录（`toc/`）、飞书多维表格退役与纯 Git 自动发布](../prd/git-toc-and-feishu-retirement.md)；前置依赖见 [12 Cloud-only 文档源码](./12-cloud-only-guides.md)，后续按特性发布扩展见 [14 按特性发布](./14-feature-based-release.md)。
 
 **参与方**：zdoc 目录编译与校验工具、`shared-docs/adapters/`、zdoc 发布工作流、`sync-master-tooling-to-dev.yml`、`packages/site-config`。
 
-**状态**：已完成跨阶段源码核验与 P0/P1 加固（2026-12-08）。
+**2026-12-21**　Git 目录和自动发布已有[运行证据](../implementation/tasks/TOC-WP4-single-push-router-and-incremental-publish.md)。旧工作流与凭证清理见 [WP5](../implementation/tasks/TOC-WP5-lark-guides-cleanup-and-zero-credential-replay.md)。
 
 ---
 
@@ -15,7 +15,7 @@
 ### 1.1 生产准入硬约束
 
 1. **目录所有权与权限**：`toc/{en,zh-CN}/guides/**` 位于 `zdoc` `master`（不在 `deploy/contracts/master-tooling-sync.json` 的 `devOwnedPaths` 内），通过 `CODEOWNERS` 由 `@zilliztech/techcomms` 审批；涉及顶层分区增删（`index.yaml`）或整页通道切换建议由文档负责人复核。
-2. **单一入口与串行队列铁律**：`push: master` 收口为**单一路径分流入口 workflow**（消除与旧 `sync-master-tooling-to-dev.yml` 并发抢锁与 `verifySyncCandidate` 冲突），继续与 `fetch-docs.yml`、`publish-translation.yml` 共用唯一生产写锁 `concurrency: { group: docs-production-dev, queue: max }`，可复用子工作流严禁重复申请该锁；遇 `REMOTE_STATE_UNKNOWN` 一律安全停机核实，禁止强推或盲目重试。
+2. **共享发布队列**。`sync-master-tooling-to-dev.yml` 负责受保护的 master 推送、定时同步和指定版本的手动同步，与 Fetch、发布型 Translation 共用 `docs-production-dev` 和 `queue: max`。可复用子流程不得再次获取同一队列。
 3. **与 SDK Reference 严格解耦**：清理飞书 Guides 依赖时，保留 `config/lark-docs.config.ts` 中 `python`/`java`/`go`/`cpp` 的最小 Lark Drive 路径，Guides 独立在**零飞书 API 凭证**下完成构建与发布。
 
 ### 1.2 `master:toc/` 分表式 YAML 目录布局
@@ -58,7 +58,7 @@ zdoc (master)
 
 `index.yaml` 只负责**一级分区**的顺序、显示名（`group`）与对应子文件名（`file`），以及独立输出 `releasesSidebar` 的入口；站点（`en`/`zh-CN`）与手册（`guides`）由目录路径 `toc/<site>/guides/index.yaml` 唯一确定，无需在文件头重复声明（`schema_version` 缺省为 `1`）。二级及以下子模块全部写在各分区 YAML 内部的 `group` + `pages` 嵌套结构中。
 
-- **自由改名、零断链**：一级分区改名只需改 `group`；若同时重命名子文件（如 `development.yaml` → `build-and-query.yaml`），在同一 PR 同步更新 `index.yaml` 的 `file` 即可。`toc/` 文件名纯属源码组织，不影响扁平网址 `/docs/<page-id>` 或 `page.yaml` 的 `publish[].path`；存量一级分区由迁移脚本自动保留可选稳定 `key`，改名或改文件名不破坏既有日文侧边栏翻译。
+- **一级分区改名**。只改 `group` 不改变一级分区的翻译键。默认键由文件名派生，例如 `development.yaml` 对应 `category:tutorials/development`。文件改为 `build-and-query.yaml` 时，同步更新 `index.yaml` 的 `file`。要沿用原日文翻译，在该分区显式填写 `key: category:tutorials/development`，或在同一 PR 迁移分区及受影响子项的字典键。页面 URL 和 `publish[].path` 保持不变。
 - **严格一一对应**：`toc-validate` 校验 `index.yaml` 引用的全部 `file` 必须存在，且同目录下不存在未被 `index.yaml` 引用的游离 YAML 文件（`TOC_INDEX_FILE_MISMATCH`）。
 
 ```yaml
@@ -87,7 +87,7 @@ extra_sidebars:
    - **展开写法（仅带特殊选项时）**。写为 `{ page: <page-id>, ... }`，可选字段包括 `label`（覆写侧边栏标题，承接原 `sidebarLables.json`）、`targets: [saas]` 或 `[paas]`（收窄手册，CI 要求其为解析后发布目标的子集，`TOC_TARGET_EXCEEDS_PAGE`）、`status: hidden`（已登记但暂不产出路由，**不使用 `draft`** 以避免与飞书 `PUBLISHABLE_PROGRESS` 历史语义撞车）、`channel: current | next | retire-in-next`（默认 `current` 可省；Phase 4 扩展支持与 `channel` 互斥的 `feature` / `retired_by`，见[设计 14](./14-feature-based-release.md)）。
 2. **分组节点（`group` + `pages`）**：可折叠的二级/三级导航目录（支持继续嵌套）。
    - 保留现网必需的可选属性：`index`（点击分类本身跳转的概览 `<page-id>`，对应 Docusaurus `link: { type: 'doc' }`）、`icon`（对应原 `sidebar-overrides` 的 `customProps.icon`）、`collapsed`（布尔折叠态）、`targets`、`channel`（功能绑定仅限单个页面）。
-   - **日文侧边栏稳定 `key`（存量自动保留、新建可省略）**：现网 `scripts/docs-workflow/generate-ja-sidebar-labels.js` 按 `item.key ?? item.label` 查 `config/translation/ja-JP-sidebar-labels.json`，而现网分类 `key` 全量为 `category:tutorials/<section>/<subsection>`。存量导出工具自动为已有分类写出稳定 **`key`** 字段（修改 `group` 名称不改 `key`，避免既有 80+ 条日文侧边栏标签失配）；作者日常**新建**分组时无需手写 `key`（缺省由分组路径 slug 自动派生）。
+   - **日文侧栏翻译**。[编译器](https://github.com/zilliztech/zdoc/blob/4c86a012d8/packages/docs-tooling/src/toc/core/compile.ts#L33-L81)默认按父路径和子分组名派生 `key`。改名或移动分组可能改变它和下级分类、链接的键。可以显式指定旧键，也可以同步更新 `config/translation/ja-JP-sidebar-labels.json`。检查受影响的 SaaS 和 BYOC 日文侧栏，确认标签没有回退到英文。
 3. **链接节点（`label` + `link`）**：跨目录快捷入口、站内锚点跳转或跨手册/外链（可出现任意次，不占正文唯一归属位），可选 `targets`、`channel`（功能绑定仅限单个页面）。
    - **智能目标解析**：`link` 不以 `/` 或 `https://` 开头时（如 `database` 或 `filtered-search#iterative-filtering`），识别为**站内页面/锚点快捷入口**——编译时按手册自动拼接 `/docs/<page>` 或 `/docs/byoc/<page>`（加 `#anchor`），PR 门禁强校验目标页与锚点实测存在（`TOC_LINK_TARGET_UNRESOLVED`）；以 `/` 或 `https://` 开头时（如 `/reference/python`、`/docs/changelogs` 或外部 URL），识别为**跨手册或外链**原样输出。
 
@@ -98,9 +98,9 @@ pages:
   - delete-entities
   # - { page: delete-entities, label: Delete Entities, targets: [saas], status: hidden, channel: next }
 
-  # 2. 分组节点：group + pages（存量分类由导出脚本自动保留可选 key / icon / collapsed）
-  - group: Access Control
-    key: category:tutorials/management/access-control   # 存量自动保留，日常新建分组可省略
+  # 2. 分组节点。示例将 Access Control 改名并保留旧翻译键
+  - group: Access Management
+    key: category:tutorials/management/access-control
     # index: access-control-overview                    # 可选：点分组标题打开的概览页
     # icon: shield                                      # 可选：原 sidebar-overrides customProps.icon
     # collapsed: true                                   # 可选：默认折叠态
@@ -120,19 +120,19 @@ pages:
 
 | 既有历史文件 / 模块 | 原职责 | Phase 3 收编与迁改方式 |
 |---|---|---|
-| `sidebar-overrides/en/guides.json` & `guides-byoc.json` | 事后覆写英文侧边栏顺序、icon、collapsed、hideCategoriesDeep、inject（`/docs/changelogs`） | `toc export-feishu` 一次性折叠进 `toc/en/guides/*.yaml`；Step 4 删除并更新 `master-tooling-sync.json` |
-| `packages/docs-tooling/src/lark/meta/sidebarLables.json` | 7 篇英文文档的硬编码侧边栏标题覆写 | 导出时折叠为对应页面节点的 `{ page, label }` 覆写；Step 4 删除 |
-| `packages/site-config/src/sidebars/zh-CN/guides-layout.ts` 及 `guides.legacy.ts` / `zh-CN/guides.ts` 中的 `transformReleaseNotes` | 中文“工具”插槽补丁与中英文 `releasesSidebar` 抽离补丁 | 分别收编进 `toc/zh-CN/guides/index.yaml`、`tools.yaml` 与 `releases.yaml`；Step 4 移除硬编码补丁 |
-| `packages/docs-tooling/src/shared-docs/adapters/`（`build-page.ts`、`promotion.ts`、`updates/batch-collection-contract.ts`）与 `shared-docs-promote-guides.yml` | 现网强依赖 `guides-uat-last-success.json`、`active.json` 与飞书 `record_id` / `tableId` 获取 `release_channel` 并核验 WP13 UAT 证据 | **`TOC-WP3`/`TOC-WP5` 显式改造**：将 Guides 控制面数据源从飞书快照/`record_id` 切换为 Git `toc/` + `shared-pages/` 发布凭据（按 `page_id` 验签，不改 `shared-docs/core/` 与 `lock.yaml` 语义） |
-| `deploy/contracts/master-tooling-sync.json` | 声明 `devOwnedPaths`（含 `sidebar-overrides/en` 与 `lark/meta/{assembly,reports,snapshots}`） | Step 4 同步收窄/移除已退役的 Guides 覆盖与飞书快照路径，保持 `master`/`dev` 所有权契约与实际文件一致 |
+| `sidebar-overrides/en/guides.json` & `guides-byoc.json` | 事后覆写英文侧边栏顺序、icon、collapsed、hideCategoriesDeep、inject（`/docs/changelogs`） | `toc export-feishu` 一次性折叠进 `toc/en/guides/*.yaml`。先验证旧目录回退与导出依赖，再按 dev 所有权清理 |
+| `packages/docs-tooling/src/lark/meta/sidebarLables.json` | 7 篇英文文档的硬编码侧边栏标题覆写 | 导出时折叠为对应页面节点的 `{ page, label }` 覆写。待 WP5 证实无消费者后再清理 |
+| `packages/site-config/src/sidebars/zh-CN/guides-layout.ts` 及 `guides.legacy.ts` / `zh-CN/guides.ts` 中的 `transformReleaseNotes` | 中文“工具”插槽补丁与中英文 `releasesSidebar` 抽离补丁 | 分别收编进 `toc/zh-CN/guides/index.yaml`、`tools.yaml` 与 `releases.yaml`。待双手册行为等价后再移除补丁 |
+| `packages/docs-tooling/src/shared-docs/adapters/`（`build-page.ts`、`promotion.ts`、`updates/batch-collection-contract.ts`）与 `shared-docs-promote-guides.yml` | 历史实现依赖 `guides-uat-last-success.json`、`active.json` 与飞书 `record_id` / `tableId` 获取 `release_channel` 并核验 WP13 UAT 证据 | **`TOC-WP3`/`TOC-WP5` 显式改造**：将 Guides 控制面数据源从飞书快照/`record_id` 切换为 Git `toc/` + `shared-pages/` 发布凭据（按 `page_id` 验签，不改 `shared-docs/core/` 与 `lock.yaml` 语义） |
+| `deploy/contracts/master-tooling-sync.json` | 定义 `devOwnedPaths` 和精确例外 | 保留 Reference 依赖的父目录。核对消费者和替代路径后，按 WP5 对账 Guides 专属文件。不得在 master 手删 dev 发布状态 |
 
 ### 2.4 PR 门禁（`toc-validate`）
 
-- **通道路由约束**：有效通道为 `retire-in-next` 的页面禁止包含块级 `<NextChannel>`（Phase 4 起同步禁止 `<Feature>`），否则报 `RETIRE_IN_NEXT_WITH_NEXT_CHANNEL`。
+- **通道路由约束**：有效通道为 `retire-in-next` 的页面禁止包含块级 `<NextChannel>`（含 `<Feature>` 或通道代码指令的页面也受此限制），否则报 `RETIRE_IN_NEXT_WITH_NEXT_CHANNEL`。
 - **全局完整性检查**：
   1. 来源唯一性：每个页面节点引用的 `page` 在对应站点合法源目录中有且仅有 1 个所有者（英文：`shared-docs` XOR `cloud-docs`；中文：`localized-docs`），且全站 `toc/` 至多出现 1 个页面归属位（跨目录复用一律走 `link` 快捷入口）。
-  2. 页面节点显式声明的 `targets` 必须是该页解析后发布目标的子集（`TOC_TARGET_EXCEEDS_PAGE`）。
-  3. 孤儿页与死引用：目录指向不存在的 `page` 报 `TOC_PAGE_NOT_FOUND`；源目录存在但未挂目录（且未显式标 `unlisted: true`，亦未被 Phase 4 `retired_by: <current-feature>` 豁免）报 `TOC_ORPHAN_PAGE`。
+  2. 页面节点显式声明的 `targets` 不得超出父分组限定的范围。显式或继承的目标必须是该页解析后发布目标的子集（`TOC_TARGET_EXCEEDS_PAGE`）。
+  3. 孤儿页与死引用：目录指向不存在的 `page` 报 `TOC_PAGE_NOT_FOUND`；源目录存在但未挂目录（且未显式标 `unlisted: true`，`retired_by` 旧页仍保留目录挂载）报 `TOC_ORPHAN_PAGE`。
   4. 路由唯一与站内链接锚点：同站点同手册同有效通道下禁止重复 `slug`；所有站内 `link`（`<page-id>` 或 `<page-id>#<anchor>`）的目标页与锚点须实测存在（`TOC_LINK_TARGET_UNRESOLVED`）。
   5. **索引与文件一一对应**：`index.yaml` 列出的 `file` 与同目录分区 YAML 文件严格一一对应（`TOC_INDEX_FILE_MISMATCH`）。
   6. **EN↔ZH 交叉巡检与日文标签提示（非阻断报告）**：英文目录增删页面时输出中文目录状态对照表；新增分组或修改英文 `group` 显示名时提醒核对 `config/translation/ja-JP-sidebar-labels.json`。
@@ -147,10 +147,10 @@ pages:
    - 新增两篇 `cloud-docs/guides/pages/{manage-personal-api-keys,manage-service-accounts}/`；
    - 在 `toc/en/guides/management.yaml` 挂入两篇新页并标 `channel: next`，同时给旧页 `manage-api-keys` 标 `channel: retire-in-next`；
    - 在 `toc/en/guides/ai-models.yaml` 增加 `{ label: Create Key, link: manage-service-accounts#create-key, channel: next }`。
-   - **效果**：合入后数分钟内自动发布到 `dev`：UAT（`next`）完整呈现拆分后的新目录与新快捷入口、隐藏旧页；Prod（`current`）100% 保持原样，且新页面自动进入 `release-channel-routes.txt` 屏蔽。
+   - **验收**。核对发布收据及实际部署的候选。在 UAT 的 `next` 视图检查新页和快捷入口、旧页隐藏及直接路由。在 `current` 检查旧页仍可访问、新页仍被屏蔽。保留阶段 A 的证据后再推进阶段 B，避免排队合批跳过预演。
 2. **阶段 B（发版 PR，1 次原子提交切换）**：
    - 文档负责人提 1 个 PR 在 `toc/` 中将两篇新页恢复为简写一行、去掉快捷链接上的 `channel: next`，同时移除旧页条目与源目录。
-   - **效果**：单次纯 Git 增量发布同步删除旧页路由（并联动淘汰 `dev` 中对应 `i18n/ja-JP` 与翻译缓存条目）并放开两篇新页与快捷入口，彻底根除飞书时代“改两步中间撞 Fetch 产生坏站”的历史事故。（采用功能绑定时，新旧页面可以引用同一 ID，快捷链接仍需单独管理。）
+   - **验收**。验证新候选的两份视图、旧页移除、快捷链接、日文产物和翻译缓存。若采用 [Feature 绑定](./14-feature-based-release.md)，单独评审声明转正，保留退役页源稿和绑定至清理，快捷链接另行管理。
 3. **阶段 C（301 跳转 PR，严守既有先后顺序）**：
    - 待阶段 B 的 `dev` 产物在 Prod 部署完成后，再提 PR 在 `deploy/{en,zh-CN}/nginx.conf` 添加 `location = /docs/manage-api-keys { return 301 /docs/manage-personal-api-keys; }`（切勿早于阶段 B 部署，避免把线上访问者重定向到尚未放开的 `NEXT` 404 页面）。
 
@@ -158,9 +158,9 @@ pages:
 
 ## 4. Shadow Mode 影子比对协议
 
-在 Phase 2 Wave 2 期间即可启动 Shadow Mode 提前排雷：
+以下是历史目录迁移的验收方法。`GUIDES_TOC_SOURCE=git` 下旧比对会跳过，无法用切流后的绿色运行补证。发布器的 `GUIDES_PUBLISH_MODE=shadow` 见 第 5.2 节。
 
-1. **导出基线**。`pnpm docs-tooling toc export-feishu --site <en|zh-CN>` 从 `origin/dev` Bitable 快照 + 英文 `sidebar-overrides/en/guides*.json` + `lark/meta/sidebarLables.json` + 中文 `guides-layout.ts` + `transformReleaseNotes` 生成初始 `toc/` YAML（含存量稳定 `key`、`icon`、`collapsed`、`index` 与 `releases.yaml`）。原计划同时补齐存量中文页的 `publish`/`metadata.beta`，现行规则保留原有 YAML。
+1. **导出基线**。例如 `pnpm docs-tooling toc export-feishu --site en --dev-root <dev-checkout> --out <empty-dir>`。中文用 `zh-CN`。从已生成的侧栏与页面清单导出到隔离目录。旧覆写需显式选择 `--include-legacy-overrides`。保留已有中文页的 `publish` 和 `metadata.beta`。
 2. **旁路比对 6 项规范化产物**（在 Fetch 组装阶段执行，只读告警不阻断发布）：
    - `guides.sidebar.js`、`guides-byoc.sidebar.js` 与 `releasesSidebar` 的规范化节点树（层级、顺序、`key`、`label`、`icon`、`collapsed`、`link`/`docId`/`href`、`customProps.channel`）；
    - SaaS 与 BYOC 有效发布页面集合（slug 集合与目标归属）；
@@ -172,39 +172,34 @@ pages:
 
 ---
 
-## 5. 纯 Git 增量自动发布与单一 `push: master` 分流架构
+## 5. 工具同步与 Git Guides 自动发布
 
-### 5.1 依赖图驱动的精准增量计算
+### 5.1 发布基线与影响范围
 
-以 `dev` 上记录的 `last_published_master_sha` 与当前最新 `origin/master` HEAD 做 `git diff --name-only`，按受影响面最小化重编（取代现网需人工传入飞书 URL 的 `fetch-guides-requested.yml` 与全量表分片 `_render-guides-table.yml`）：
+[生产发布器](https://github.com/zilliztech/zdoc/blob/4c86a012d8/scripts/docs-workflow/pure-git-guides-publish.js#L348-L375)读取同步后 dev 上的 `generated/guides-publish-state.json`。Schema v1 用全局 `last_published_master_sha` 计算至选定 master 的差异，`sites` 记录各站结果。校验两条分支历史和元数据。文件缺失触发首次双站重建，状态无效或历史分叉时停止。生产路径不使用 `merge-base` 推断已发布版本。
 
-| 改动路径 | 受影响编译范围 | 预计耗时 |
+| 改动路径 | 受影响编译范围 | 持锁执行耗时预算（不含排队） |
 |---|---|---:|
-| `cloud-docs/guides/pages/<id>/**` 或 `shared-docs/guides/pages/<id>/**` | 重编对应英文页并增量校验链接。只改英文正文时，仅处理英文。变更页面根目录的 `page.yaml` 还会触发中文增量检查，见下文。 | **3–5 min** |
-| `localized-docs/zh-CN/guides/pages/<id>/**` | 按解析后的发布目标重编对应中文页并增量校验链接 | **3–5 min** |
-| `toc/{en,zh-CN}/guides/*.yaml` | 重算对应站点双侧边栏（含 `releasesSidebar`）、通道路由清单、刷新 `localization-inputs.inventory.json` 及受 `channel`/`targets` 变化的页面 front matter | **4–6 min** |
-| `config/guides/<site>/**` 或 `packages/docs-tooling/**` 编译内核改动 | 重编对应站点的受影响组全量 Guides 页面（安全兜底） | **8–12 min** |
+| `cloud-docs/guides/pages/<id>/**` 或 `shared-docs/guides/pages/<id>/**`（非结构性正文改动） | 优先按受影响页面规划英文 SaaS/BYOC，证据不足时扩大范围并重新校验（`cloud-docs` 图片已在 PR 阶段上云；`shared-docs` 按真实 receipt 预检决定是否拉取上游并校验/条件上传 S3） | **单站热路径目标 ≤ 10 min**（共享上游重建 15–30 min） |
+| `localized-docs/zh-CN/guides/pages/<id>/**`（非结构性正文改动） | 仅重编对应 `<id>` 的中文 SaaS/BYOC + 代码语言规范化 + 真实 OSS validator（图片已在 PR 阶段上传阿里云 OSS） | **单站热路径目标 ≤ 10 min**（双站并行/串行 10–15 min） |
+| `toc/{en,zh-CN}/guides/*.yaml` | 在同一 `sync` 作业内先核验同步结果，再按站点规划目录变更。检查侧边栏、通道路由、本地化清单和受影响页面的 front matter | **单站目标 ≤ 10 min / 双站 10–15 min** |
+| `config/guides/<site>/**` 或 `packages/docs-tooling/**` 编译内核改动 | 重编对应站点的受影响组全量 Guides 页面（按规划器识别的路径和站点决定范围） | **15–30 min** |
+
+> 表中预算只计算持锁执行时间。[PRD §5.1](../prd/git-toc-and-feishu-retirement.md) 的 10 分钟目标从典型文档或目录 PR 合入 `master` 算到对应发布提交写入 `dev`，包括排队、同步和发布。合批时按各 PR 的合入时间分别计时，另列排队和执行耗时。实测结果待[WP4](../implementation/tasks/TOC-WP4-single-push-router-and-incremental-publish.md) 验收。
 
 **中文译页的路径依赖**。英文页和译页的 ID 可以不同。离线纯 Git 增量发布在英文页面的 `page.yaml` 变更后，会重新核对中文发布凭据。继承路径变化的译页随之更新，输入和目标都未变化的页面复用原产物。
 
 > Phase 4 试点中，`releases/features/*.yaml` 变更会触发中英文全量处理。按引用缩小范围仍需通过 [FF-WP1](../implementation/tasks/FF-WP1-feature-release-pilot.md) 的对照验收。
 
-### 5.2 单一 `push: master` 路径分流、清单刷新与 `ja-JP` 翻译衔接（关键硬约束）
+### 5.2 同步、发布与部署边界
 
-为彻底避免双 workflow 并发竞态与 `master-tooling-sync.js` 拒签 `devOwnedPaths` 改动，**将 `push: master` 收口为唯一路由入口**（不再让旧 `sync-master-tooling-to-dev.yml` 在 `push: master` 独立并行触发）：
+[同步工作流](https://github.com/zilliztech/zdoc/blob/4c86a012d8/.github/workflows/sync-master-tooling-to-dev.yml)用一个 `sync` 作业执行以下步骤。实际运行和恢复以 [zdoc 操作手册](https://github.com/zilliztech/zdoc/blob/master/README.md#git-guides-publication-and-rollback)为准。
 
-| `master` 合入 PR 改动类型 | 执行路径（统一持 `docs-production-dev` 串行锁） | 动作与产物契约 |
-|---|---|---|
-| **仅文档/目录/手册变量**（`config/guides/`、`shared-docs/`、`cloud-docs/`、`localized-docs/`、`toc/`，及 Phase 4 的 `releases/`） | 纯 Git Guides 增量发布路径 | 拉取最新 `origin/master` HEAD（并发合批）→ 增量编译 `content/` + `generated/` → **重跑 `pnpm generate:localization-input-inventory` 并 `git add` 新增侧边栏与 `deploy/contracts/localization-inputs.inventory.json`** → 站点校验 → 原子写入 `dev` |
-| **仅工具/前端/站点配置/部署规则**（`deploy/` 含 Nginx 301 PR、`packages/site-config/`、`apps/docs/`、`packages/docs-ui/`、REST/CLI OpenAPI 等） | 既有 `master-tooling-sync` 路径 | 照常执行 `masterAuthoritativePaths` 与 `candidateDerivedPaths`（REST/CLI + `localization-inputs.inventory.json`）同步与站点验证 PR 合入 `dev` |
-| **混合改动**（如 `packages/docs-tooling/` 编译内核 + 文档源） | 先 sync 工具/候选推导，再串联 Guides 增量发布 | 严格遵守 `master-tooling-sync` 契约同步工具与 REST/CLI 推导，随后按安全兜底重编受影响 Guides 并原子写入 `dev` |
-
-**三项必须守住的 `zdoc` 现网硬约束**：
-1. **强制刷新本地化输入清单**：`.github/workflows/_build-publish-site.yml` 在 `pnpm build:en` 前强检 `pnpm check:localization-input-inventory`，且 `write-provenance.mjs` 要求所有侧边栏与 `i18n/ja-JP/**` 必须 Git 已跟踪。纯 Git 增删侧边栏或页面时，必须在同一次 `dev` 提交内重跑 `pnpm generate:localization-input-inventory` 并 `git add`。
-2. **保护 `ja-JP` 翻译派发锚点**：现网 `packages/docs-tooling/src/manuals/derive/workflowUnits.ts` 与 `build-manual-translation-handoff.js` 依赖 `dev` 历史中的英文 Guides 检查点提交签名（`commitMessage: 'docs(guides): publish fetched content'`）来计算 `sourceCheckpointSha` 并派发日文翻译。纯 Git 发布英文 Guides 时须**保留独立的英文 Guides 检查点提交**（或同步改造 `resolvePublishedSourceUnit` 识别结构化 Git trailer + manifest SHA），避免把中/英/工具混成陌生提交导致 `ja-JP` 停译。
-3. **并发合批与低频兜底**：排队等待 `docs-production-dev` 锁的任务在真正获取锁启动时，统一解析最新 `origin/master` HEAD（不加人工防抖延迟，5 分钟内连合 5 个 PR 最多执行 2 次）；保留每日 1 次定时巡检（校验一致性并继续触发未迁离 Lark Drive 的 SDK Reference）；Step 3 稳定后退役 `_render-guides-table.yml` 与 `fetch-guides-requested.yml`。
-
----
+1. **选择版本。** 自动模式下，push 和定时任务进入队列后选择当前 master，允许纳入排队期间合入的提交。手动指定 `tooling_sha` 只做精确同步。发生控制器变化时需新运行。
+2. **同步源稿与工具。** 需要同步时，按所有权契约组成候选、重新生成派生产物、验证精确提交、通过 PR 合入 dev 并核对双亲。无需同步时也要确认 dev 没有变化。`guides-only`、`tooling-only`、`mixed` 和 `noop` 属于后续规划结果。
+3. **确认发布方。** `GUIDES_PUBLISH_MODE` 默认为 `fetch`。`shadow` 保留 Fetch 的 Guides 写权并验证 Git 候选，工具同步仍可写入 dev。`git` 让同步工作流发布 Guides，Fetch 对 dev 的 `all` 发布仅覆盖 Reference。后两种模式均要求 `GUIDES_TOC_SOURCE=git`。
+4. **生成和验证。** 需要发布时，在同步后的 dev 基线上计算第 5.1 节的差异。核对本地化输入清单、受影响站点侧栏、正文及路由。英文构建包括日文。检查链接报告并保留独立英文检查点 `docs(guides): publish fetched content`。中英文生成提交一次快进推送，工具同步与产物发布可分别成功或失败。
+5. **核实交付。** 将 `publication.json` 关联至正确的运行、尝试次数、目标提交和站点提交。仅状态更新不能证明正文已交付。日文派发、中文翻译、Jenkins UAT 与生产部署分别核验。旧方案与待验证目标见 [WP4](../implementation/tasks/TOC-WP4-single-push-router-and-incremental-publish.md)。
 
 ## 6. 异常、并发与回滚处理矩阵与错误码
 
@@ -212,11 +207,11 @@ pages:
 
 | 场景 | 触发条件 | 预期行为与恢复路径 |
 |---|---|---|
-| **并发合批期间某次发布失败** | 连合 PR #1/#2/#3，合批构建时 PR #2 引入编译或站点错误 | 本次发布原子中止，`dev` 停在上一稳定 SHA 并保留 `last_published_master_sha`；修复 PR #4 合入后，下一次发布自动覆盖 `#1..#4` 全部增量 diff 一次性恢复 |
+| **同步成功后发布验证失败** | 生成或站点验证在推送前失败 | dev 可能已有同步合并提交。核对上次成功水位，通过受审 PR 修复，下次 push 或定时同步重算未发布范围 |
 | **Shadow Mode 出现非零 Diff** | 有人在飞书表格改了顺序/标题但未同步更新 `toc/`（或导出规则遗漏边界） | 旁路报告精准指出差异节点与字段（含 `key`/`icon`/`releasesSidebar`），不阻断现网发布；补齐导出脚本或同步 YAML 后重测连续 3–5 天 0-diff |
-| **切流 Step 2 后突发严重异常需紧急回退** | 切至 `GUIDES_TOC_SOURCE=git` 后 1–2 周过渡窗内出现未预见故障 | 先查清无在途写任务，将变量切回 `feishu` 并解冻只读 Bitable（切回前须补齐过渡窗内的目录增量）；超 2 周并进入 Step 4 后统一用 Git `revert` 回滚 |
+| **发布器需要回退** | Git 发布异常，已确认远端状态 | 先排空生产队列，由发布负责人恢复 `GUIDES_PUBLISH_MODE=fetch`，保持 Git TOC。验证正常 Fetch 提交和两站 UAT，回切前对账并重做 shadow |
 | **`RETIRE-IN-NEXT` 节点仍含块级通道差异** | 作者同时给即将下线的旧页加了 `<NextChannel>` 修改 | `toc-validate` 在 PR 阶段报 `RETIRE_IN_NEXT_WITH_NEXT_CHANNEL` 直接拦截 |
-| **写入 `dev` 时出现 `REMOTE_STATE_UNKNOWN`** | Git push 超时或网络中断导致远端状态未知 | 遵循既定安全铁律：立即安全停机告警，严禁强推、重置或盲目重试，人工核实远端后再恢复 |
+| **`REMOTE_STATE_UNKNOWN`** | 推送超时或远端结果不明 | 停止继续写入，核实远端祖先、候选和收据。禁止强推、重置或盲目重试。不得假设已有跨运行自动熔断 |
 | **切流后有人误尝试编辑只读 Bitable** | 飞书权限已降为只读归档 | 编辑被飞书权限层拦截，不再产生双写分叉 |
 
 ### 6.2 统一错误码目录
@@ -226,16 +221,18 @@ pages:
 | `TOC_INDEX_FILE_MISMATCH` | PR 校验 / 构建 | `index.yaml` 引用的分区文件不存在，或目录下存在未被 `index.yaml` 引用的游离 YAML 文件 |
 | `TOC_PAGE_NOT_FOUND` | PR 校验 / 构建 | 页面节点引用的 `page` 在对应站点合法源目录中不存在 |
 | `TOC_PAGE_AMBIGUOUS_OWNER` | PR 校验 / 构建 | 同一个 `page` 同时存在于 `shared-docs` 与 `cloud-docs` |
-| `TOC_TARGET_EXCEEDS_PAGE` | PR 校验 / 构建 | 页面节点显式声明的 `targets` 超出该页解析后的发布手册集合 |
-| `TOC_ORPHAN_PAGE` | PR 校验 / 构建 | 源目录存在页面但未在 `toc/` 挂入且未声明 `unlisted: true`（Phase 4 豁免已标 `retired_by` 待清理旧页） |
+| `TOC_TARGET_EXCEEDS_PAGE` | PR 校验 / 构建 | 页面节点的 `targets` 越过父分组限制，或显式、继承的目标超出该页解析后的发布手册集合 |
+| `TOC_ORPHAN_PAGE` | PR 校验 / 构建 | 源目录存在页面但未在 `toc/` 挂入且未声明 `unlisted: true`（`retired_by` 旧页保留挂载用于归属检查） |
 | `TOC_DUPLICATE_SLUG` | PR 校验 / 构建 | 同站点同手册同有效通道下出现重复 `slug`（含同一页面在 `toc/` 重复挂作页面归属位） |
 | `TOC_LINK_TARGET_UNRESOLVED` | PR 校验 / 构建 | 站内快捷 `link` 指向的目标 `<page-id>` 或 `#anchor` 不存在 |
-| `RETIRE_IN_NEXT_WITH_NEXT_CHANNEL` | PR 校验 / 构建 | 有效通道为 `retire-in-next` 的页面包含 `<NextChannel>`（Phase 4 起同步包含 `<Feature>`）块 |
+| `RETIRE_IN_NEXT_WITH_NEXT_CHANNEL` | PR 校验 / 构建 | 有效通道为 `retire-in-next` 的页面包含 `<NextChannel>`、`<Feature>` 或通道代码指令 |
 | `TOC_SHADOW_DIFF_NONZERO` | Shadow Mode 旁路 | Git `toc/` 与 Bitable 生成产物存在结构、`key`、路由或日文标签差异 |
 
 ---
 
-## 7. 四步退役验收场景与已确认治理决策
+## 7. 退役验收场景与治理决策
+
+下表列出目标。逐项结论见[实施计划](../implementation/git-toc-and-feishu-retirement.md)，不能据此推断所有场景都已验收。
 
 ### 7.1 Phase 3 6 类核心验收场景
 
@@ -243,8 +240,8 @@ pages:
 |---|---|
 | **1. Shadow Mode 连续 0-diff** | EN 与 ZH 两站连续 3–5 天真实生产 Fetch 的 6 项规范化对比结果全部为 0 差异（含双侧边栏、`releasesSidebar`、分类 `key`、站内/跨手册 `link`、通道路由清单与 `ja-JP` 标签映射） |
 | **2. 单 PR 新增页面与挂目录** | 同一 PR 提交正文与 `toc/` 节点，孤儿页/目标越界/重名 slug/断链静态拦截生效，合入后自动编译并同步刷新 `localization-inputs.inventory.json` 写入 `dev` |
-| **3. 原子页面拆分、侧边栏重构与模块改名** | 预演期 UAT/Prod 双视图严格隔离；单 PR 原子放开新页并移除旧页；重命名分区 `group`/文件不改 `key` 不挪磁盘文件、不丢 `ja-JP` 标签 |
-| **4. 单一入口分流、并发合批与 `ja-JP` 触发** | 连续合入 3–5 个文档 PR 自动合批为 ≤ 2 次执行，典型耗时 ≤ 10 分钟；混合 PR 与纯 Nginx/工具 PR 分流无竞态；英文检查点正确触发 `ja-JP` 增量翻译与 `publish-translation.yml` |
+| **3. 原子页面拆分、侧边栏重构与模块改名** | 预演期 UAT/Prod 双视图严格隔离。单 PR 原子放开新页并移除旧页。分区或分组改名后正文路径不变，核验受影响的 `ja-JP` 标签 |
+| **4. 单一入口分流、并发合批与 `ja-JP` 触发** | 连续合入多个文档 PR 后按队列内选定的 master 合批。按 §5.1 验收典型 PR 端到端耗时 ≤ 10 分钟，双站与全量重建单列。验证混合、结构性和纯工具改动无竞态，英文检查点与纯删页对账正确衔接日文翻译 |
 | **5. 零飞书凭证全站发布、`shared-docs` 适配与隔离回放** | 移除 Guides 工作流全部飞书凭证后，通过 `shared-docs-promote-guides`（无飞书快照/`record_id`）、全站构建、隔离 bare remote 回放与真实发布 |
 | **6. 跨系统零回归** | `ja-JP` 翻译输入清单、`zh-CN` 08:00 增量翻译、`shared-guides-update` 上游更新与 SDK Reference（`python`/`java`/`go`/`cpp`）均零回归 |
 
@@ -252,7 +249,7 @@ pages:
 
 | 决策项 | 已确认方案 | 落地要点 |
 |---|---|---|
-| **1. 合并自动发布是否加延迟防抖** | **方案 A：不加人工等待，走串行队列自动合批** | 首 PR 零等待启动，排队期间新合入的 PR 自动合批消费最新 `origin/master` HEAD |
+| **1. 合并自动发布是否加延迟防抖** | **方案 A：不加人工等待，走串行队列自动合批** | 不额外防抖，进入共享队列后的等待时间单列。取得执行权后可合批 |
 | **2. 源目录中未挂目录的页面处理** | **方案 A：目录显式登记 + 禁静默孤儿文件** | 暂不产出路由的页面在 `toc/` 标记 `status: hidden`；仅极少数落地页例外允许 `unlisted: true` |
-| **3. 切流后的飞书 Bitable 保留窗** | **方案 A：只读归档保留 1–2 周回退窗** | 切流后收回 Bitable 写权限并保留 1–2 周可配置回退开关，稳定后进入 Step 4 清理 |
-| **4. 日文侧边栏标签翻译衔接** | **稳定 `key` + 纳入 `TOC-WP2` Shadow Mode 同步校验** | 分类显式保留 `category:tutorials/...` 稳定 `key`（改 `label` 不改 `key`），全量核验 `ja-JP-sidebar-labels.json` |
+| **3. 切流后的飞书 Bitable 保留窗** | **方案 A：只读归档保留 1–2 周回退窗** | 切流后收回 Bitable 写权限并保留 1–2 周可配置回退开关，观察和回退验证通过后评估 WP5 清理 |
+| **4. 日文侧边栏标签翻译衔接** | **保持翻译键映射，迁移期纳入 WP2 比对** | 按 §2.1–§2.2 核对派生键。发生变化时保留旧键或同步迁移字典，验证日文侧栏 |

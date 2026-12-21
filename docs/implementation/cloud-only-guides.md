@@ -1,6 +1,6 @@
 # Phase 2：Cloud-only Guides 上 Git 工程实施计划与任务拆解
 
-**状态**：任务卡全部定稿（2026-12-08，基于 `zilliztech/zdoc` `origin/master@1a5aeb70a` 核验） · **产品需求**：[Phase 2 PRD：Cloud-only Guides 上 Git](../prd/cloud-only-guides.md) · **技术契约**：[12 Cloud-only 文档源码、共享资产收口与全量迁移](../design/12-cloud-only-guides.md) · **跨阶段总览**：[Phase 2–4 实施路线图](./phase-2-to-4-roadmap.md)
+**状态**：✅ **Phase 2 全量结项上线（2026-12-16）**——`CD-WP0`–`CD-WP6` 全部工程工作包与 Wave 0–4 全量正文迁移已激活上线（EN Guides **428/428** = `294` Cloud-only + `134` Shared，ZH Guides **367/367** Localized，**0 飞书正文源、0 飞书图片媒体**；最终激活验收 Fetch [`#49729073742`](https://github.com/zilliztech/zdoc/actions/runs/49729073742) → `origin/dev@711154b11`） · **产品需求**：[Phase 2 PRD：Cloud-only Guides 上 Git](../prd/cloud-only-guides.md) · **技术契约**：[12 Cloud-only 文档源码、共享资产收口与全量迁移](../design/12-cloud-only-guides.md) · **跨阶段总览**：[Phase 2–4 实施路线图](./phase-2-to-4-roadmap.md)
 
 本文定义 Phase 2（Cloud-only Guides 上 Git + 零图片入库 + 手册级共享资产收口 + 中文 `cloud_page`/`zh_only`/BYOC 扩展）在 [`zilliztech/zdoc`](https://github.com/zilliztech/zdoc) 中的工程拆包、并行波次、核心边界以及 **Controller（拆包、接口锁定与审阅）+ 并行 Worker + 一卡一 PR** 协作规约。
 
@@ -13,7 +13,7 @@
   - **实现 Worker**：在独立 worktree（严格位于 `zdoc/.claude/worktrees/`）中按单张任务卡实现代码与测试，不越界修改其他工作包路径或 `devOwnedPaths`；交付前自跑任务卡「完成的定义」列出的全部检查命令并给出实跑证据。
 - **一卡一 PR**：7 个工作包（`CD-WP0`–`CD-WP6`）各自对应 `zilliztech/zdoc` `master` 上的独立 PR；不叠 PR，前置依赖合入 `master` 后下游再从最新 `master` 拉出分支（同波次并发包严格不重叠核心文件）。
 - **代码语言约定**：合入 `zilliztech/zdoc` 的代码、注释、测试名、报错文案、提交信息、PR 标题与说明一律使用英文（Conventional Commits，如 `feat(cloud-docs): ...`）。
-- **与 Phase 1 收尾解耦**：剩余可共源页面的核查与扩面迁移作为 Phase 1 收尾在独立通道推进，不阻塞 `CD-WP0`–`CD-WP6` 与 Wave 0–2 确定性 Cloud-only 池切流；仅 Wave 3 最终收尾等待 Phase 1 共源清单锁定。
+- **与 Phase 1 收尾解耦**：剩余可共源页面的核查与扩面迁移作为 Phase 1 收尾在独立通道推进，不阻塞 `CD-WP0`–`CD-WP6` 与 Wave 0–2 确定性 Cloud-only 池切流；仅最终收尾等待 Phase 1 共源清单锁定。
 
 ---
 
@@ -47,7 +47,7 @@
   CD-WP6 (真实保留产物隔离 bare remote 回放 + AGENTS.md 登记 + 7 类试点验收 + Wave 0 样本页切流)
                                       │
                                       ▼
-               内容迁移波次：Wave 1 → Wave 2（确定性 Cloud-only 池）→ Wave 3（全量收尾）
+               内容迁移波次：Wave 1 → Wave 2（确定性 Cloud-only 池）→ Wave 3 → Wave 4（全量收尾）
 ```
 
 > **关于波次 2a / 2b 协作边界**：`CD-WP2`、`CD-WP3`、`CD-WP5` 在 `CD-WP1` 合入后即可**三路完全并行**；`CD-WP4` 的纯核心部分（`config.ts`/`baseline.ts`/`draft.ts`/`assemble.ts`/`en-reader.ts`/`schedule.ts`）也可在 `CD-WP1` 后提前开发，但其共享编排接线（`guides-tables.js`、`validate-guides-source-contract.js`）与 `localized-docs-validate.yml` 门禁等待 `CD-WP3` 与 `CD-WP2` 合入 `master` 后再收尾合入，避免跨卡合并冲突。所有新增 `.js` 编排脚本若需引用 `.ts` 模块，统一经 `scripts/lib/load-typescript.js` 加载以遵守 `pnpm test:typescript-runtime-boundary`。
@@ -92,4 +92,5 @@
 | **Wave 0（试点）** | 6–8 篇高代表性样本页（普通双手册页、含 `<NextChannel>` 同名标题页、实质 SaaS/BYOC 差异页、`platform-privileges` 复杂表格页、无后缀相对互链页、1 篇 `zh_only` 中文页 + 1 篇 `en_source.cloud_page` 中文页；另视时间整组原子切流 `faqs` 或在 Wave 1 首批整组原子切流） | 由 `CD-WP6` 交付，7 类试点场景全部通过，只读 Fetch + 正式零翻译 Fetch + UAT 验收 0 意外漂移 |
 | **Wave 1** | 确定性 Cloud-only 核心模块（如 Access Control / Billing / Organization / Clusters 管理页，约 30–50 篇 EN + 对应 ZH） | 逐模块批导 PR，每篇通过 `cloud-docs import-feishu` 零回归 Diff 门禁与 `cloud-docs-validate`；无 `IMPORT_UNRESOLVED_FEISHU_LINK` 遗留 |
 | **Wave 2** | 剩余确定性 Cloud-only 英文页与全部对应中文页（含剩余 `zh_only` 原生中文页） | 批量切流后确认连续多日生产 Fetch 0 回退、0 断链；此时可并行提前启动 Phase 3 `TOC-WP1`/`TOC-WP2` Shadow Mode |
-| **Wave 3（收尾）** | 等待 Phase 1 剩余可共源清单锁定后，将最终归属 Cloud-only 的少量页面全部迁入 Git | Guides 中英文正文 **100% 脱离飞书**，满足 Phase 3 `TOC-WP3` 切流前提 |
+| **Wave 3** | 迁移开发、部署和工具等指南，如 [英文开发指南 #2268](https://github.com/zilliztech/zdoc/pull/2268) 与[中文开发指南 #2300](https://github.com/zilliztech/zdoc/pull/2300) | 对齐英文和中文页面归属、路径及手册 |
+| **Wave 4（实际收尾）** | 补齐[发布说明 #2347](https://github.com/zilliztech/zdoc/pull/2347)、[FAQ #2338](https://github.com/zilliztech/zdoc/pull/2338)、[存储集成 #2339](https://github.com/zilliztech/zdoc/pull/2339)与[中文尾批 #2362](https://github.com/zilliztech/zdoc/pull/2362) | 完成正文迁移，进入 Phase 3 目录切流验收 |
