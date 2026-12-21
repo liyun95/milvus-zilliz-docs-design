@@ -10,5 +10,5 @@
 | **中文 Guides 翻译** | [中文 Guides 翻译方案（对齐稿）](./zh-cn-guides.md) | 中文 Guides 迁入 Git、日常增量审校、双通道发布与平滑切流方案 | 已落地（As-Built） |
 | **Cloud-only Guides（Phase 2）** | [Cloud-only Guides 上 Git](./cloud-only-guides.md) | 零图片入库（PR Bot 自动上云剥离）、Cloud-only 中英文迁入 Git、既有 `<include>` 双手册过滤与分波次切流 | 已对齐（2026-12-08） |
 | **Git 目录与退役飞书（Phase 3）** | [Git 目录（`toc/`）、飞书多维表格退役与纯 Git 自动发布](./git-toc-and-feishu-retirement.md) | EN/ZH 独立 `toc/` 目录树、Shadow Mode 零停机退役 Bitable、合入自动触发纯 Git 增量发布 | 已对齐（2026-12-08） |
-| **按特性发布（Phase 4）** | [按特性发布（Feature-based Release）](./feature-based-release.md) | `releases/features/<id>.yaml`、唯一 `<Feature>` 标签、`toc/` 整页联动、Hotfix 检测与一键清理（与 `shared-docs` 解耦） | 已对齐（2026-12-08） |
+| **按特性发布（Phase 4）** | [按特性发布（Feature-based Release）](./feature-based-release.md) | 功能归属、发布通道、独立转正与撤回、兼容条件 | 英文 UAT 试点（2026-12-21） |
 | **SDK Reference** | [SDK Reference 产品需求](./sdk-reference.md) | 从 `web-content` 生成 Cloud SDK Reference（Rust 试点）的产品需求 | 草稿 / 演进中 |

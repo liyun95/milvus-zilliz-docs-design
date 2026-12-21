@@ -40,9 +40,9 @@ zdoc (master)
 │       └── source.md                       # pre-md2md 英文源稿（图片均为 S3 不可变 HTTPS URL；支持变量、片段、<UI>、<include>/<exclude>、过渡期 <NextChannel>）
 └── localized-docs/zh-CN/guides/            # 复用并扩展：全部中文 Guides 页面（纯文本，零二进制图片入库）
     └── pages/<page-id>/
-        ├── page.yaml                       # mode + en_source + publish + metadata.beta + 可选 bilingual_sync
+        ├── page.yaml                       # 翻译页绑定 en_source，zh_only 只需版本与模式（见 §2.2）
         ├── source.md                       # pre-md2md 中文源稿（zh_only 同样直接存于此，换图由 PR Bot 自动上传阿里云 OSS）
-        └── .baseline.json                  # 有 en_source 时必需；mode: zh_only 时禁止存在
+        └── .baseline.json                  # 增量页由首译 PR 创建，zh_only 禁止存在
 ```
 
 ```text
@@ -87,46 +87,59 @@ legacy_feishu:                              # 仅存量迁移页保留，Phase 3
 
 ### 2.2 `localized-docs/zh-CN/guides/pages/<page-id>/page.yaml` 扩展（补齐 Phase 3 单一真相源）
 
-保留 `schema_version: 1` 与既有字段向后兼容（不破坏已有 Phase 1 配置），并补齐 Phase 3 退役飞书所需的编译元数据：
+> **中文页默认值**。Phase 2 曾计划在导出 Git 导航前批量补齐 `publish`。现行规则保留迁移基线中的 367 份中文 `page.yaml` 和 641 条输出路径，英文页配置规则不变。
 
-1. **`publish` 与 `metadata.beta`（同构对齐 `cloud-docs`）**：声明中文页输出手册（`guides` / `guides-byoc`）与输出路径及 `beta` 标签（Phase 2 过渡期对存量 Phase 1 中文页可选，在 Phase 3 `toc export-feishu` 前由迁移脚本全量补齐），使 Phase 3 `toc/` 可以零双写直接继承 `page.yaml`；同步放开 `localized-docs/core/handoff/receipt.ts` 与 `adapters/handoff/fetch-build.ts` 对 `content/zh-CN/byoc/` 输出路径的限制（取代现网依赖飞书 Base 与 `localizedPageBundle.js` 机械改写 front matter 的做法）。
+1. **可选的 `publish` 与 `metadata.beta`**。显式 `publish` 指定完整的中文输出手册与编译路径，适用于自定义路径或发布到 `guides-byoc`。`metadata.beta` 控制 beta 标签。
 2. **`mode` 新增 `zh_only`**：枚举扩展为 `incremental | manual | paused | zh_only`。
 3. **`en_source` 扩展支持 `cloud_page` 与 `guides-byoc`**：当 `mode !== 'zh_only'` 时必填，`shared_page` 与 `cloud_page` 二选一互斥；`en_source.manual` 默认为 `'guides'`（可省略，兼容已有显式填写 `manual: guides`），同时放开允许 `'guides-byoc'` 以支持仅发往 BYOC 的英文页面；`mode === 'zh_only'` 时**禁止填写 `en_source`**。
 4. **新增可选布尔 `bilingual_sync`**：默认省略即 `false`（中英文各自独立发版），仅双语卡点同发页显式写 `bilingual_sync: true`。代码层继续向后兼容读取既有 `sync_policy: independent | bilingual_sync`；若两者同时出现且语义冲突，报 `CONFIG_FIELD_INVALID`。
 
-典型配置示例：
+**新建翻译页**。用 `shared_page` 或 `cloud_page` 绑定英文页。省略 `sync_policy` 和 `bilingual_sync` 时按 `independent` 独立发版。`en_source.manual` 只选择英文输入。省略 `publish` 时仅继承英文 `guides` 的路径。英文页没有 `guides` 输出时须显式配置中文 `publish`，并用 `en_source.manual` 选取有效的英文手册。
 
 ```yaml
-# 1) Cloud-only 英译中常规页（同目录存放 source.md 与 .baseline.json）
 schema_version: 1
 mode: incremental
 en_source:
-  manual: guides                            # 可选，默认 guides；BYOC 专属页填 guides-byoc
-  cloud_page: billing-overview
-publish:
-  - manual: guides
-    path: tutorials/management/billing/billing-overview
-  - manual: guides-byoc
-    path: tutorials/management/billing/billing-overview
-
-# 2) 中国站原生独有页（同目录存放中文正文 source.md，禁止 en_source 与 .baseline.json）
-schema_version: 1
-mode: zh_only
-publish:
-  - manual: guides
-    path: tutorials/management/billing/aliyun-marketplace
+  cloud_page: schema-best-practices
 ```
 
-完整行为矩阵：
+**新建中国站原创页**。同目录提交 `source.md`。省略 `publish` 时，默认生成 `content/zh-CN/guides/tutorials/<page-id>.md`。在 `toc/zh-CN/guides/` 按页面 ID 安排导航，目录层级与编译路径无关。
+
+```yaml
+schema_version: 1
+mode: zh_only
+```
+
+**显式指定双手册输出**。以下示例取自 `prometheus-monitoring`，省略了默认值。
+
+```yaml
+schema_version: 1
+mode: incremental
+en_source:
+  cloud_page: prometheus-monitoring
+publish:
+  - manual: guides
+    path: tutorials/management/metrics-alerts/observability-integrations/prometheus-monitoring
+  - manual: guides-byoc
+    path: tutorials/management/metrics-alerts/observability-integrations/prometheus-monitoring
+```
+
+**存量兼容和路径变更**
+
+- `packages/docs-tooling/src/localized-docs/core/legacy-publish.ts` 记录了 124 篇原本就双发的共享译页。名单内的页面在 `en_source.shared_page` 与页面 ID 相同、且未写 `publish` 时，默认仍发往两本手册。`multi-tenancy` 继续使用 `tutorials/product-architecture/best-practices/multi-tenancy`。新双发页需显式列出两个目标。
+- 移除 `publish` 后，工具按当前默认规则重新计算输出。已发布页面继续用原 `page_url` 查找凭据。复用缓存前还要核对手册和实际文件路径。目标变化时，发布流程会清理被替换的旧文件。
+- Git 导航中的 `targets` 只能收窄发布范围。切回飞书时，快照记录解析后的中文发布目标，即使表格仍勾选两本手册，新单发页也只输出一本。对于缺少英文 Git 配置文件的旧式独立飞书快照，未指定 `publish` 的译页沿用原记录路径。Git 读取失败会报错。
+
+**各模式的行为**
 
 | `mode` | `en_source` 约束 | 英文输入来源（`adapters/en-reader.ts`） | `.baseline.json` | 08:00 翻译调度 |
 |---|---|---|---|---|
-| `incremental` | 必填：`shared_page` 或 `cloud_page` 二选一 | 按 `en_source.manual` 读 `shared-pages/` 或 `cloud-pages/` 凭据的 `outputs[<manual>]` | 必需 | 扫描英文变化并按段增量起草 PR |
+| `incremental` | 必填，`shared_page` 与 `cloud_page` 二选一 | 按 `en_source.manual` 读 `shared-pages/` 或 `cloud-pages/` 凭据的 `outputs[<manual>]` | 首译 PR 生成，之后必需 | 无正文和基线时起草首译 PR，之后按段增量起草 PR |
 | `manual` | 必填：`shared_page` 或 `cloud_page` 二选一 | 同上 | 必需 | 跳过自动改稿；按 `notify_on_en_change` 提醒英文变动 |
-| `paused` | 必填：`shared_page` 或 `cloud_page` 二选一（须填 `pause_reason`） | 同上 | 必需 | 跳过调度直至解除暂停 |
+| `paused` | 必填，保留原英文绑定，填写 `pause_reason` | 同上 | 已有正文时必需，首译前可与正文一同省略 | 暂停自动翻译，恢复后继续 |
 | `zh_only` | **禁止存在** | 无 | **禁止存在** | 自动跳过；人工 PR 维护 + `localized-docs-validate` 校验 |
 
-> **实现要点**：`packages/docs-tooling/src/localized-docs/adapters/en-reader.ts` 当前硬编码调用 `sharedReceiptPath`（`generated/en/manifests/shared-pages/guides/<page>.json`，`provenanceMode: 'shared-receipt'`）；`CD-WP4` 须扩展该适配器新增 `provenanceMode: 'cloud-receipt'`，按 `en_source.manual`（`guides` / `guides-byoc`）读取 `cloud-pages/guides/<cloud_page>.json` 中对应的 `outputs[<manual>]`，保持上游消费接口完全同构。
+> **Phase 2 实现记录**。`packages/docs-tooling/src/localized-docs/adapters/en-reader.ts` 最初只支持 `shared-receipt`。加入 `cloud-receipt` 后，工具也能从 `generated/en/manifests/cloud-pages/guides/<cloud_page>.json` 读取 `en_source.manual` 对应的英文输出。
 
 ### 2.3 发布凭据（`dev:generated/en/manifests/cloud-pages/guides/<page-id>.json`）
 
@@ -179,7 +192,7 @@ publish:
 因此，从 Phase 2 `CD-WP1` 起即采用与 Phase 4 完全同构的双路编译流水线：
 
 1. **前置校验**：校验 `page.yaml`、`validateSourceShell` 与 `validateChannelTags`。
-2. **轻量双路投影（`projectCurrentNext`）**：将 `source.md` 中的 `<NextChannel>` 与 `# current/next-channel-*` 代码指令投影为纯净的 `current_raw.md` 与 `next_raw.md`（**到 Phase 4 时仅需将此一步替换为 `features/project.ts`，下游全链路零重构**）。
+2. **双路投影**。英文 Cloud 编译器通过 `projectFeatures` 生成两份正文。既有通道页沿用 `projectCurrentNext`，新功能页使用[设计 14](./14-feature-based-release.md)中的源稿语法，同页不能混用。
 3. **分手册 × 分通道独立编译**：对 `page.yaml` `publish` 中的每个目标手册（`guides` → `zilliz.saas`、`guides-byoc` → `zilliz.paas`）及每个通道（`current` / `next`）：
    - 执行 `filter.ts` + `codeVariantFilter.js`；
    - 调用 `@zilliz/mdtomd` 展开 `config/guides/en/` 的变量与片段；
@@ -246,6 +259,7 @@ publish:
 | `CLOUD_UNTRUSTED_IMAGE_URL` | PR 校验 / 构建 | `source.md` 中的图片链接不属于官方 S3/OSS 图床白名单域名或非 HTTPS |
 | `CLOUD_IMAGE_UNREACHABLE` | PR 校验 | PR 新增或改动的图片 URL `HEAD` 校验未返回 `200 OK` 或 `Content-Type` 非图片 |
 | `CLOUD_FORK_IMAGE_OFFLOAD_UNSUPPORTED` | PR Bot / 校验 | 来自个人 Fork 仓库的 PR 携带本地图片无法获取 Secrets 回写，需改用 `zilliztech/zdoc` 同仓分支提 PR 或先贴图床 URL |
+| `LOCALIZED_PUBLISH_SOURCE_MISSING` | 中文校验、TOC 或发布 | 译页省略 `publish`，英文配置无法提供唯一有效的 `guides` 路径。核对 `en_source` 和英文发布配置。英文仅发 BYOC 时，指定 `en_source.manual: guides-byoc` 并显式声明中文 `publish`。 |
 | `ZH_ONLY_PAGE_HAS_BASELINE` | 中文 PR 校验 | `mode: zh_only` 的中文原生页非法存在 `.baseline.json` |
 | `CONFIG_FIELD_INVALID` | EN / ZH PR 校验 | 复用既有错误码：`mode: zh_only` 非法填写 `en_source`、`en_source` 同时填 `shared_page` 与 `cloud_page`，或 `bilingual_sync` 与旧 `sync_policy` 语义冲突 |
 | `CLOUD_FEISHU_DUPLICATE` | Fetch 混源路由 | 同 `page_url` / `slug` 同时存在 Git `cloud-docs` 与飞书源记录，fail-closed 阻断 |
@@ -266,3 +280,6 @@ publish:
 | **5. 中文 `en_source.cloud_page`、BYOC 输出与增量翻译** | 英文 Cloud-only 页面写入 `dev` 后，`adapters/en-reader.ts` 按 `manual` 正确读取 `cloud-pages/` 凭据，08:00 调度按段生成滚动 PR；中文支持 `publish` 与 `content/zh-CN/byoc/` 输出，旧 `sync_policy` 兼容无回归 |
 | **6. 中文 `mode: zh_only` 原生页与 PR Bot 零图片入库闭环** | 原生中文页（如 `aliyun-marketplace`）无 `en_source`/`.baseline.json` 通过校验且 08:00 调度自动跳过；EN（S3）与 ZH（阿里云 OSS）带本地图 PR 经 `cloud-docs-image-offload` 自动上传、改写绝对 URL、删图并 `--force-with-lease` 重写为单 commit，随后自动触发校验变绿；纯文字修改 PR 不触发 Bot；`CLOUD_LOCAL_IMAGE_FORBIDDEN` / `CLOUD_UNTRUSTED_IMAGE_URL` 拦截生效 |
 | **7. 真实保留产物隔离回放、双源冲突拦截与 WP14 守卫** | 隔离 bare remote 回放覆盖冷热缓存、`page_url` 混源路由、`CLOUD_FEISHU_DUPLICATE` 阻断、旧飞书互链解析、切流回退与飞书侧误改拦截全绿 |
+| **8. 中文页默认值与历史兼容** | 对照迁移基线验证冷启动、带旧快照启动及飞书回退。124 篇历史双发页保留 248 个输出，新页默认只发 SaaS。撤销自定义路径或只改英文 `page.yaml` 路径时，相应中文页更新，未变化的页面继续复用。 |
+
+在 `zdoc` 中运行 `pnpm test:replay:pure-git-publish` 和 `pnpm test:replay:localized-pages` 检查发布流程。全量路径和侧栏还需用真实保留的中文 Fetch 检查点在隔离仓库中核对。

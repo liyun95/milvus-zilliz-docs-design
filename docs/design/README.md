@@ -98,7 +98,7 @@ packages/docs-tooling/src/lark/                                # 认得 Docs 指
 | 11 | [中文 Guides 翻译与发布](./11-zh-cn-translation-pipeline.md) | 人审门禁、英文基线、增量翻译、通道提升、逐页切流与分支/源形态评审问答 | [中文 Guides 翻译方案](../prd/zh-cn-guides.md) | Phase 1 收口 |
 | 12 | [Cloud-only 文档源码、共享资产收口与全量迁移](./12-cloud-only-guides.md) | `config/guides/{en,zh-CN}/` 前置收口、`cloud-docs/`、复用 `<include>/<exclude>` 双手册过滤、`localized-docs`（`cloud_page`/`zh_only` + OSS 上传）与存量导入切流 | [Phase 2 产品需求](../prd/cloud-only-guides.md) | Phase 2（已对齐） |
 | 13 | [Git 目录（`toc/`）、飞书退役与纯 Git 发布](./13-git-toc-and-pure-git-fetch.md) | `toc/{en,zh-CN}/guides/` Schema、历史补丁收编、Shadow Mode 比对、纯 Git 增量自动发布与 `master→dev` 融合、异常矩阵与 6 类验收 | [Phase 3 产品需求](../prd/git-toc-and-feishu-retirement.md) | Phase 3（已对齐） |
-| 14 | [按特性发布（Feature-based Release）](./14-feature-based-release.md) | `releases/features/<id>.yaml`、唯一 `<Feature>` 标签（含表格整行替换）、`toc/` 整页联动、Hotfix 哈希检测、清理 CLI、中文联动与 6 类验收 | [Phase 4 产品需求](../prd/feature-based-release.md) | Phase 4（已对齐） |
+| 14 | [按特性发布（Feature-based Release）](./14-feature-based-release.md) | 英文 Cloud 正文投影、中英文单页绑定、影响报告与部署证据 | [Phase 4 产品需求](../prd/feature-based-release.md) | [英文试点与实施计划](../implementation/feature-based-release.md) |
 
 ## 每篇的结构
 
