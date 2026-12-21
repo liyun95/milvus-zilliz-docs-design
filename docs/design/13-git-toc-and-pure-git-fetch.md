@@ -86,9 +86,9 @@ extra_sidebars:
    - **简写（占现网 95%+）**。直接写 `<page-id>` 字符串（如 `- platform-privileges`）。标题取自页面 `title`，手册取自解析后的发布目标，`beta` 取自 `metadata.beta`。中文页省略 `publish` 的规则见[设计 12 §2.2](./12-cloud-only-guides.md)。侧边栏按 `docId` 绑定，重排目录**无需挪动文件**，不影响 URL 与日文翻译路径追踪。
    - **展开写法（仅带特殊选项时）**。写为 `{ page: <page-id>, ... }`，可选字段包括 `label`（覆写侧边栏标题，承接原 `sidebarLables.json`）、`targets: [saas]` 或 `[paas]`（收窄手册，CI 要求其为解析后发布目标的子集，`TOC_TARGET_EXCEEDS_PAGE`）、`status: hidden`（已登记但暂不产出路由，**不使用 `draft`** 以避免与飞书 `PUBLISHABLE_PROGRESS` 历史语义撞车）、`channel: current | next | retire-in-next`（默认 `current` 可省；Phase 4 扩展支持与 `channel` 互斥的 `feature` / `retired_by`，见[设计 14](./14-feature-based-release.md)）。
 2. **分组节点（`group` + `pages`）**：可折叠的二级/三级导航目录（支持继续嵌套）。
-   - 保留现网必需的可选属性：`index`（点击分类本身跳转的概览 `<page-id>`，对应 Docusaurus `link: { type: 'doc' }`）、`icon`（对应原 `sidebar-overrides` 的 `customProps.icon`）、`collapsed`（布尔折叠态）、`targets`、`channel`（或 Phase 4 `feature` / `retired_by`）。
+   - 保留现网必需的可选属性：`index`（点击分类本身跳转的概览 `<page-id>`，对应 Docusaurus `link: { type: 'doc' }`）、`icon`（对应原 `sidebar-overrides` 的 `customProps.icon`）、`collapsed`（布尔折叠态）、`targets`、`channel`（功能绑定仅限单个页面）。
    - **日文侧边栏稳定 `key`（存量自动保留、新建可省略）**：现网 `scripts/docs-workflow/generate-ja-sidebar-labels.js` 按 `item.key ?? item.label` 查 `config/translation/ja-JP-sidebar-labels.json`，而现网分类 `key` 全量为 `category:tutorials/<section>/<subsection>`。存量导出工具自动为已有分类写出稳定 **`key`** 字段（修改 `group` 名称不改 `key`，避免既有 80+ 条日文侧边栏标签失配）；作者日常**新建**分组时无需手写 `key`（缺省由分组路径 slug 自动派生）。
-3. **链接节点（`label` + `link`）**：跨目录快捷入口、站内锚点跳转或跨手册/外链（可出现任意次，不占正文唯一归属位），可选 `targets`、`channel`（或 Phase 4 `feature` / `retired_by`）。
+3. **链接节点（`label` + `link`）**：跨目录快捷入口、站内锚点跳转或跨手册/外链（可出现任意次，不占正文唯一归属位），可选 `targets`、`channel`（功能绑定仅限单个页面）。
    - **智能目标解析**：`link` 不以 `/` 或 `https://` 开头时（如 `database` 或 `filtered-search#iterative-filtering`），识别为**站内页面/锚点快捷入口**——编译时按手册自动拼接 `/docs/<page>` 或 `/docs/byoc/<page>`（加 `#anchor`），PR 门禁强校验目标页与锚点实测存在（`TOC_LINK_TARGET_UNRESOLVED`）；以 `/` 或 `https://` 开头时（如 `/reference/python`、`/docs/changelogs` 或外部 URL），识别为**跨手册或外链**原样输出。
 
 ```yaml
@@ -150,7 +150,7 @@ pages:
    - **效果**：合入后数分钟内自动发布到 `dev`：UAT（`next`）完整呈现拆分后的新目录与新快捷入口、隐藏旧页；Prod（`current`）100% 保持原样，且新页面自动进入 `release-channel-routes.txt` 屏蔽。
 2. **阶段 B（发版 PR，1 次原子提交切换）**：
    - 文档负责人提 1 个 PR 在 `toc/` 中将两篇新页恢复为简写一行、去掉快捷链接上的 `channel: next`，同时移除旧页条目与源目录。
-   - **效果**：单次纯 Git 增量发布同步删除旧页路由（并联动淘汰 `dev` 中对应 `i18n/ja-JP` 与翻译缓存条目）并放开两篇新页与快捷入口，彻底根除飞书时代“改两步中间撞 Fetch 产生坏站”的历史事故。（Phase 4 上线后，阶段 A/B 进一步升级为绑定同一 `feature` ID、改 1 行 YAML 切换。）
+   - **效果**：单次纯 Git 增量发布同步删除旧页路由（并联动淘汰 `dev` 中对应 `i18n/ja-JP` 与翻译缓存条目）并放开两篇新页与快捷入口，彻底根除飞书时代“改两步中间撞 Fetch 产生坏站”的历史事故。（采用功能绑定时，新旧页面可以引用同一 ID，快捷链接仍需单独管理。）
 3. **阶段 C（301 跳转 PR，严守既有先后顺序）**：
    - 待阶段 B 的 `dev` 产物在 Prod 部署完成后，再提 PR 在 `deploy/{en,zh-CN}/nginx.conf` 添加 `location = /docs/manage-api-keys { return 301 /docs/manage-personal-api-keys; }`（切勿早于阶段 B 部署，避免把线上访问者重定向到尚未放开的 `NEXT` 404 页面）。
 
@@ -187,7 +187,7 @@ pages:
 
 **中文译页的路径依赖**。英文页和译页的 ID 可以不同。离线纯 Git 增量发布在英文页面的 `page.yaml` 变更后，会重新核对中文发布凭据。继承路径变化的译页随之更新，输入和目标都未变化的页面复用原产物。
 
-> Phase 4 上线后，依赖图同步纳入 `releases/features/*.yaml`（扫描受影响的特性 ID 对应页面与 `toc/` 节点，预计 **4–8 min**）。
+> Phase 4 试点中，`releases/features/*.yaml` 变更会触发中英文全量处理。按引用缩小范围仍需通过 [FF-WP1](../implementation/tasks/FF-WP1-feature-release-pilot.md) 的对照验收。
 
 ### 5.2 单一 `push: master` 路径分流、清单刷新与 `ja-JP` 翻译衔接（关键硬约束）
 
