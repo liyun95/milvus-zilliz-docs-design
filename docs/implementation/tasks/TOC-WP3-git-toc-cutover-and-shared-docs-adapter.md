@@ -1,8 +1,10 @@
 # TOC-WP3 `GUIDES_TOC_SOURCE=git` 权威切流、`shared-docs` 适配与飞书多维表格冻结
 
-**仓库**：[zdoc](https://github.com/zilliztech/zdoc)　**阶段**：Phase 3 · 波次 3（权威源切换）　**依赖**：[TOC-WP2](./TOC-WP2-shadow-mode-comparison.md) + Phase 2 100% 正文上 Git　**状态**：✅ 已完成并切流上线（PR [`#2330`](https://github.com/zilliztech/zdoc/pull/2330) `cea9491cc` + PR [`#2332`](https://github.com/zilliztech/zdoc/pull/2332) `bd00253eb`；仓库变量 `GUIDES_TOC_SOURCE=git` 已生效，干跑 [`#49736736456`](https://github.com/zilliztech/zdoc/actions/runs/49736736456) 1,362 文件零正文漂移，首班线上生产 Fetch [`#49741344361`](https://github.com/zilliztech/zdoc/actions/runs/49741344361) → `origin/dev@ab174f1ee` 验收通过，当前处于 1–2 周 `feishu` 一键回退观察窗）
+**依赖**　[TOC-WP2](./TOC-WP2-shadow-mode-comparison.md) 与 Phase 2 正文迁移。**状态**　[#2330](https://github.com/zilliztech/zdoc/pull/2330) 和 [#2332](https://github.com/zilliztech/zdoc/pull/2332) 已交付。当前 Git 目录与发布器分别配置。
 
-## 目标
+## 迁移期目标
+
+本文记录原目录切换设计。Git 发布器的故障恢复见 [WP4](./TOC-WP4-single-push-router-and-incremental-publish.md)。恢复 Fetch 时保留 `GUIDES_TOC_SOURCE=git`。
 
 将 EN 与 ZH Guides 的侧边栏导航和整页通道路由权威源从飞书多维表格切换至 `master:toc/`（通过可配置变量 `GUIDES_TOC_SOURCE=git`，保留 1–2 周切回 `feishu` 的应急回退开关）；同步将 `packages/docs-tooling/src/shared-docs/adapters/` 与 `shared-docs-promote-guides.yml` 从飞书快照/`record_id` 切换至 Git `toc/` + `shared-pages/` 发布凭据（严守 `shared-docs/core/` 纯核零改动）；交付 `pnpm test:replay:git-toc` 隔离回放套件，并在生产验收通过后将 EN/ZH Guides 飞书多维表格降权为只读归档。
 
@@ -22,7 +24,7 @@
 |---|---|
 | `packages/docs-tooling/src/toc/adapters/control-plane.ts`（新增：将 `toc/` + `shared-docs`/`cloud-docs`/`localized-docs` 清单投影为统一控制面视图） | `packages/docs-tooling/src/shared-docs/core/**`（严格禁止改 `shared-docs` 纯核与 `lock.yaml` 语义） |
 | `scripts/docs-workflow/generate-guides-sidebars.js`、`guides-tables.js`、`guides-assembly-identity.js`、`guides-shared-publication.js`、`guides-cloud-sources.js`、`guides-localized-sources.js`、`validate-guides-source-contract.js` | `packages/docs-tooling/src/lark/` 中 SDK Reference（`python`/`java`/`go`/`cpp`/`node`/`cli`）代码 |
-| `.github/workflows/_assemble-guides.yml`、`fetch-docs.yml`（支持 `GUIDES_TOC_SOURCE=git\|feishu` 开关，默认切换至 `git` 并保留应急回退） | `devOwnedPaths` |
+| `.github/workflows/_assemble-guides.yml`、`fetch-docs.yml`（支持 `GUIDES_TOC_SOURCE=git\|feishu` 开关，通过仓库变量显式选用 `git`，保留原目录分支） | `devOwnedPaths` |
 | `packages/site-config/src/sidebars/{en/guides.legacy.ts,zh-CN/guides.ts}`（兼容加载 `releases.sidebar.js`，过渡期不破坏既有回退） | 不删除飞书代码或飞书凭证（留待 1–2 周回退窗满后的 `TOC-WP5`） |
 | `packages/docs-tooling/src/shared-docs/adapters/**`、`commands/build.ts`、`.github/workflows/shared-docs-promote-guides.yml`、`scripts/docs-workflow/shared-guides-promote/**`（`toc` 控制面适配） | |
 | `scripts/docs-workflow/replay-git-toc.test.js`、`package.json`（新增 `test:replay:git-toc`）、`scripts/docs-workflow/test-matrix.json`、`.claude/specs/2026-08-31-docs-workflow-code-test-matrix.md`、`scripts/validate-workflow-policy.{js,test.js}` | |
@@ -36,7 +38,7 @@
      - 页面 frontmatter 的 `channel: next | retire-in-next` 与 `sidebar_custom_props` 由 `toc/` 节点有效通道驱动（`apps/docs/plugins/release-channel-routes/index.js` 自动据此产出 `release-channel-routes.txt` 与 `release-channel-retired-routes.txt`）；
      - `guides-assembly-identity.js` 缓存指纹纳入 `toc/{en,zh-CN}/guides/**` 树哈希；
      - `generate-ja-sidebar-labels.js` 消费由 `toc/` 编译的 EN 双手册侧边栏，129 条日文标签 0 丢失。
-   - 当紧急切回 `GUIDES_TOC_SOURCE=feishu` 时，仍可完整回退至既有飞书组装路径（保留 1–2 周窗口）。
+   - 旧 `feishu` 分支仅作为历史兼容路径。目录来源变更需要单独检查依赖和归档状态，不能在 Git 自动发布模式下直接切换。
 
 2. **`shared-docs/adapters/` 脱离飞书快照与 `record_id`（严守 `shared-docs/core/` 零改动）**：
    - 在 `packages/docs-tooling/src/shared-docs/adapters/` 引入 `TocGuidesAdapter`（读取 `master:toc/en/guides/` + `dev:generated/en/manifests/shared-pages/guides/<page>.json`）：
@@ -49,9 +51,11 @@
      - EN + ZH 在 `GUIDES_TOC_SOURCE=git` 下零飞书 API 调用完成组装、构建与 `validate-guides-source-contract` / `validate-guides-coverage` / `validate-generated-sidebars` / `build:en` / `build:zh-CN`；
      - 原子页面拆分预演（`channel: next` + `retire-in-next`）与发版原子切换（删旧放新）两阶段 UAT/Prod 隔离；
      - `shared-docs promote-guides` 与 `shared-guides-update` 离线校验通过；
-     - 切回 `GUIDES_TOC_SOURCE=feishu` 回退路径仍可用。
+     - 隔离验证旧目录兼容路径，禁止在自动发布中直接变更目录来源。
 
-## 完成的定义
+## 原始验收清单
+
+以下记录当时提出的验收条件，空框表示本卡未逐项附上验收证据。当前交付状态和证据缺口见[实施计划](../git-toc-and-feishu-retirement.md)。
 
 - [ ] 切流前置硬条件全部归档确认：Phase 2 Wave 0–4 正文 100% 上 Git 且 0 fallback；`TOC-WP2` Shadow Mode EN/ZH 均连续 3–5 天 `total_diffs === 0`。
 - [ ] `packages/docs-tooling/src/shared-docs/core/**` 保持 0 改动（`git diff origin/master -- packages/docs-tooling/src/shared-docs/core/` 为空）。

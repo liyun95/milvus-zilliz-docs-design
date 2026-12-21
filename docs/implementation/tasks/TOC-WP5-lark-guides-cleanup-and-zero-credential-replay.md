@@ -1,58 +1,32 @@
-# TOC-WP5 零飞书凭证收官、历史桥接与 Lark Guides 代码清理
+# TOC-WP5 · Guides 历史依赖与飞书凭证清理
 
-**仓库**：[zdoc](https://github.com/zilliztech/zdoc)　**阶段**：Phase 3 · 波次 5（最终收官）　**依赖**：[TOC-WP4](./TOC-WP4-single-push-router-and-incremental-publish.md) + 切流稳定 ≥ 1–2 周　**状态**：待启动
+**待验收。** 依赖 [WP4](./TOC-WP4-single-push-router-and-incremental-publish.md) 的稳定运行、可恢复性和消费方迁移。原计划保留 1–2 周观察窗。时间届满后仍需逐项确认退出条件。此任务不阻塞已经开始的 [Phase 4 英文试点](../feature-release-pilot.md)。
 
-## 目标
+[设计 13](../../design/13-git-toc-and-pure-git-fetch.md) · [实施计划](../git-toc-and-feishu-retirement.md) · [发布与回退手册](https://github.com/zilliztech/zdoc/blob/master/README.md#git-guides-publication-and-rollback)
 
-在 1–2 周只读回退观察窗确认零异常满期后，完成 Guides 对飞书多维表格与飞书 API 的彻底解耦：全仓扫描确认 0 残留 `feishu.cn` 互链，退役旧飞书触发工作流（`_render-guides-table.yml`、`fetch-guides-requested.yml`、`_fetch-guides-requested-sources.yml`，原计划在 WP4 退役、现承接至回退窗满期后统一清理），删除死代码（`sidebar-overrides/en/guides*.json`、`sidebarLables.json`、`zh-CN/guides-layout.ts`、`transformReleaseNotes` 硬编码补丁）、移除 `GUIDES_TOC_SOURCE=feishu` 回退分支与纯飞书过渡回退逻辑（**在 T1/T2/T3 与发布权威完成迁移解耦前，保留仍在被消费的 Guides 快照与必需 `active.json` 历史证据**）、移除 Guides 工作流全部飞书 API 凭证依赖（同时**严格保留 SDK Reference `python`/`java`/`go`/`cpp` 的最小 Lark Drive 路径与 `devOwnedPaths` 父目录**），并通过**零飞书 API 凭证**的全站构建与隔离回放验收。
+## 先核查依赖
 
-## 要读的
+以下是 [zdoc 4c86a012d8](https://github.com/zilliztech/zdoc/tree/4c86a012d8e43c60afbfc103d1d280ccdd55ec13) 的检查范围。实施前重新核查受审版本、真实 dev 基线、工作流调用和恢复演练。
 
-| 文档 / 源码 | 位置 | 读它为了什么 |
-|---|---|---|
-| Phase 3 技术设计 | [13 §1.1、§2.3、§7.1](../../design/13-git-toc-and-pure-git-fetch.md) | 零飞书凭证验收门槛、SDK Reference 隔离边界与历史补丁清理清单 |
-| Phase 3 校准表 #1 & #6 | [git-toc-and-feishu-retirement.md §1](../git-toc-and-feishu-retirement.md) | 确认 `devOwnedPaths` 父目录仍为 SDK Reference 服务，只删 Guides 专属文件不删父目录 |
-| 历史覆写与补丁文件 | `zdoc:sidebar-overrides/en/guides.json`、`sidebar-overrides/en/guides-byoc.json`、`packages/docs-tooling/src/lark/meta/sidebarLables.json`、`packages/site-config/src/sidebars/{en/guides.legacy.ts,zh-CN/guides.ts,zh-CN/guides-layout.ts}` | 逐项核实零调用方后安全删除/简化 |
-| Lark 凭证与 SDK 边界 | `zdoc:config/lark-docs.config.ts`、`packages/docs-tooling/src/lark/**`、`.github/workflows/fetch-docs.yml`、`scripts/validate-workflow-policy.js` | 精准剥离 Guides 专属 Lark 代码与 `APP_ID`/`APP_SECRET` 依赖，严禁伤及 SDK Reference |
+| 范围 | 风险 | 允许清理的条件 |
+| --- | --- | --- |
+| `_fetch-guides-sources.yml`、`_render-guides-table.yml` | [fetch-docs.yml](https://github.com/zilliztech/zdoc/blob/4c86a012d8/.github/workflows/fetch-docs.yml) 仍在两站调用。`fetch-guides-requested.yml` 与 `_fetch-guides-requested-sources.yml` 已不在这版工作流目录 | 先迁移全部调用方，验证 Git 正常发布、Fetch 回退和只读诊断，更新工作流策略与回放合同后再移除无引用文件 |
+| 历史侧栏覆写、`sidebarLables.json`、`guides-layout.ts`、`transformReleaseNotes` 和 `insertToolsSidebarFragment` | 旧目录分支、导出器、回放、日文映射或其他手册可能仍使用 | 分项记录调用图与替代路径。比较两站 SaaS、BYOC、Tools、Release Notes、路由及日文标签 |
+| `guides-uat-last-success.json`、`guides-zh-CN-uat-last-success.json`、`active.json` 和产物凭据 | 真实快照回放、Shared、Cloud 和中文发布校验仍需历史证据 | 替代读取路径须通过历史产物与恢复回放，保留旧记录可追溯性。不可按文件名批量删除 |
+| `GUIDES_TOC_SOURCE=feishu` 与旧表格 | 旧目录回退和发布方回退是两项独立变更 | 归档只读权限记录、目录差异和恢复方案。证明保留 Git TOC 的 Fetch 回退路径可用后，再评审旧目录分支 |
+| Reference 与共享基础设施 | SDK 仍可能使用 Lark Drive、快照和覆写目录 | 保留 `config/lark-docs.config.ts` 中仍在用的配置、共享依赖以及 `devOwnedPaths` 父目录。此卡不迁移 SDK 或修改 Shared 核心 |
 
-## 范围
+## 验收顺序
 
-| 可以改 | 不能改 |
-|---|---|
-| 删除 `packages/docs-tooling/src/lark/meta/sidebarLables.json`、简化 `packages/site-config/src/sidebars/{en/guides.legacy.ts,zh-CN/guides.ts}`（移除 `transformReleaseNotes` 与 `insertToolsSidebarFragment`，直接读取 `toc/` 生成的 `guides.sidebar.js` / `guides-byoc.sidebar.js` / `releases.sidebar.js`），删除 `packages/site-config/src/sidebars/zh-CN/guides-layout.ts` | `config/lark-docs.config.ts` 中 SDK Reference（`python`/`java`/`go`/`cpp`）配置与对应 Lark Drive 抓取代码 |
-| 清理 Guides 专用 Lark 模块、退役删除 `.github/workflows/_render-guides-table.yml`、`.github/workflows/fetch-guides-requested.yml` 与 `.github/workflows/_fetch-guides-requested-sources.yml`（同步清理 `validate-workflow-policy.js` 中引用）、按需评估调整 `fetch-docs.yml` Guides 巡检频率、移除 `GUIDES_TOC_SOURCE=feishu` 回退分支及纯飞书过渡回退逻辑（保留 T1/T2/T3 与发布权威仍在消费的快照与必需 `active.json` 证据，待消费方迁离后再行清理） | `deploy/contracts/master-tooling-sync.json` 中 SDK Reference 仍依赖的 `devOwnedPaths` 父目录（`sidebar-overrides/en`、`packages/docs-tooling/src/lark/meta/snapshots` 等） |
-| 清理 Guides 工作流中的飞书 API 凭证注入（`APP_ID`、`APP_SECRET`、`LARK_*` 等不再传给 Guides 作业），并在 `scripts/validate-workflow-policy.js` 锁定「Guides 工作流禁止声明飞书 API 凭证」规则 | `packages/docs-tooling/src/shared-docs/core/**` |
-| 更新 `deploy/contracts/path-filters.json`、`scripts/validate-guides-coverage.js`、`scripts/docs-workflow/test-matrix.json`、`.claude/specs/2026-08-31-docs-workflow-code-test-matrix.md`、`README.md` 与 `runbook/` 运维手册 | ① 不在 `master` 直接删除 `devOwnedPaths` 里的文件（`sidebar-overrides/en/guides*.json`、`zh-CN/sidebars/tools.sidebar.js` 等通过受控 `dev` 对账步骤与 `localization-inputs.inventory.json` 刷新同步移除）；② **在 T1/T2/T3 实资产回放（`replay-cloud-pages.js`）及 `shared-pages`/`cloud-pages`/`localized-pages` 发布权威完成迁移解耦前，严禁删除仍在被消费的 `guides-uat-last-success.json`、`guides-zh-CN-uat-last-success.json` 与必需的 `active.json` 历史证据** |
+1. **链接审计。** 在 `cloud-docs/`、`shared-docs/`、`localized-docs/`、`toc/` 与 dev 的 `content/{en,zh-CN}/{guides,byoc}` 中检查读者可见的链接和图片。列出未改写的内部飞书或 Lark 地址，逐条修复并重扫。公开帮助页和历史来源元数据单列。验收要求可发布内容中内部文档互链为零。
+2. **凭证隔离。** 用空环境启动隔离验证，仅允许必要的工具链路径、临时目录和非敏感构建参数。使用干净的临时 HOME，不继承 `APP_ID`、`APP_SECRET`、`FEISHU_*`、`LARK_*` 或其他飞书凭证。预置锁定依赖和真实保留输入，阻断并记录对飞书 API 的请求。仅保存变量名和请求计数。验收同时要求凭证注入和 API 调用为零。
+3. **所有权。** 对照 [master-tooling-sync.json](https://github.com/zilliztech/zdoc/blob/4c86a012d8/deploy/contracts/master-tooling-sync.json) 和测试矩阵区分工具、dev 发布状态和派生文件。工具和策略经 master PR 同步。dev 专属文件只能经受控发布或修复流程对账，派生文件在精确候选上重新生成。禁止在 master 直接删除 dev 专属快照或侧栏。
+4. **隔离回放。** 预检归档，使用本地裸仓和固定提交，保留原始证据。确认 `test -e apps/docs/node_modules/jiti`，运行 `pnpm test:replay:git-toc`、`pnpm test:replay:cloud-pages`、`pnpm test:replay:pure-git-publish` 和 `pnpm test:replay:all`。另做真实保留产物回放，核对本地化输入清单、发布凭据和完整链接报告。禁止向真实 dev 写入或为补证启动付费翻译。
+5. **发布决策。** 每项清理独立提审，附涉及的调用方、变更前后对照、失败恢复方法和负责人。变更前运行 `pnpm test:for-change -- <paths>`，交付前运行 `pnpm test:for-change -- --base origin/master --head HEAD` 并执行选中测试。任一依赖未迁离、证据缺失或远端状态未知时保留原路径。
 
-## 接口与行为约定
+## 完成条件
 
-1. **全仓零飞书互链前置审计**：
-   - 扫描 `cloud-docs/`、`shared-docs/`、`localized-docs/`、`toc/` 与 `origin/dev:content/{en,zh-CN}/{guides,byoc}`，确认 0 条未改写的内部 `zilliverse.feishu.cn` / `larksuite.com` 文档互链（允许公开帮助页 `open.feishu.cn` / `open.larksuite.com`）。
-2. **Guides 零飞书 API 凭证运行契约**：
-   - 在完全清空 `APP_ID`、`APP_SECRET`、`FEISHU_*`、`LARK_*` 环境变量的隔离环境中，Guides 校验、编译、隔离 bare remote 回放、EN 整站构建（含 `ja-JP`）与 ZH 整站构建全部 100% 通过。
-   - `scripts/validate-workflow-policy.js` 新增策略守卫：任何 Guides 发布/校验工作流不得引用飞书 API Secrets。
-3. **SDK Reference 零回归证明**：
-   - 保留 `sidebar-overrides/en/{cli,go,java,node,python,restful}.json` 及 `packages/docs-tooling/src/lark/meta/snapshots/{pymilvus30,javaV230,gov230,cppv30,nodejs30,cliv14}-uat-last-success.json` 与对应单测/契约测试全部绿灯。
-4. **运维文档同步更新**：
-   - 更新 `README.md` 与 `runbook/` 中涉及 Guides 飞书多维表格发布与恢复的旧操作说明，替换为 `toc/` 目录管理与纯 Git 发布 runbook。
-
-## 完成的定义
-
-- [ ] 全仓内部 `feishu.cn` 互链扫描结果为 0。
-- [ ] 在 `env -u APP_ID -u APP_SECRET` 零飞书凭证隔离环境下，全部通过：
-  - `pnpm test:replay:git-toc`、`pnpm test:replay:cloud-pages`、`pnpm test:replay:all`
-  - `pnpm check:localization-input-inventory`
-  - `pnpm build:en`（含 `ja-JP`）与 `pnpm build:zh-CN`（隔离验证前确认 `test -e apps/docs/node_modules/jiti`）。
-- [ ] SDK Reference 相关全部单测与 REST/CLI 契约测试（`pnpm test:rest-publication-contract`）0 回归。
-- [ ] `pnpm test:for-change -- --base origin/master --head HEAD`、`pnpm test:workflow-matrix`、`pnpm test:workflow-policy`、`pnpm test:typescript-runtime-boundary`、`pnpm typecheck`、`git diff --check` 全绿。
-- [ ] Guides 飞书多维表格归档确认，Phase 3 全部 DoD 达成，可正式进入 Phase 4（`FF-WP1`）。
-
-## 不做
-
-- 不迁移或改动 SDK Reference（`python`/`java`/`go`/`cpp`/`node`）的 Lark Drive 抓取链路。
-- 不提前引入 Phase 4 `<Feature>` 语法或特性开关（归属 `FF-WP1`）。
-
-## 已知的坑
-
-1. **切勿在 `master` PR 直接 `git rm` `devOwnedPaths` 文件，且严禁提前删除仍在消费的快照**：`sidebar-overrides/en/guides*.json`、`generated/zh-CN/sidebars/tools.sidebar.js` 属于 `devOwnedPaths`，须按仓库分支所有权契约在 `dev` 对账清理并同步更新 `localization-inputs.inventory.json`；而 `packages/docs-tooling/src/lark/meta/snapshots/guides*.json` 与必要 `active.json` 证据目前仍被 T1/T2/T3 回放（`replay-cloud-pages.js`）与发布权威消费，**必须在所有消费方完成迁移替代后再行清理**，避免误断 PR CI 与回放门禁。
-2. **清理死测试前先核验是否覆盖 SDK Reference**：删除 Guides 专用 Lark 测试时，确保未误删共享给 SDK Reference 的通用工具测试。
+- [ ] 链接、工作流权限和零飞书凭证审计通过。策略测试覆盖所有仍能进入 Guides 的工作流及共享调用方，保留 Reference 所需权限。
+- [ ] `pnpm check:localization-input-inventory`、`pnpm build:en`（含日文）和 `pnpm build:zh-CN` 在隔离基线通过。检查两站目录、直达链接、待发和退役路由以及已绑定功能的页面。
+- [ ] 覆盖 SDK Reference、REST、CLI、Shared Promote、日文派发与中文增量翻译。运行 `pnpm test:rest-publication-contract`、`pnpm test:workflow-policy`、`pnpm test:workflow-matrix`、`pnpm test:typescript-runtime-boundary`、`pnpm typecheck` 和 `git diff --check`。
+- [ ] 记录回放输入、结果、环境、归档权限与恢复验收。真实 UAT、翻译及生产证据分别核查，不将本地构建视为线上验收。

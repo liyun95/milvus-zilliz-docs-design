@@ -46,7 +46,7 @@
      1. **页面节点**：字符串 `<page-id>` 简写，或 `{ page: string, label?: string, targets?: ('saas' | 'paas')[], status?: 'hidden', channel?: 'current' | 'next' | 'retire-in-next', key?: string, nav_only?: boolean }`；
         - 禁止使用 `status: draft`（明确报错提示改用 `status: hidden`）；
         - 禁止在节点上重复写 `beta`（`beta` 归页面 `page.yaml` 单一真相源）；
-        - 预留 Phase 4 拒绝/提示：`feature` / `retired_by` 字段在 Phase 3 暂未启用时给出清晰 schema 错误。
+        - 兼容 [Phase 4](../../design/14-feature-based-release.md) 已支持的单页 `feature` / `retired_by` 绑定。同一节点不得混用 `channel` 或 `nav_only: true`，分组和链接不接受绑定。
      2. **分组节点**：`{ group: string, pages: TocNode[], key?: string, index?: string, icon?: string, collapsed?: boolean, targets?: ('saas' | 'paas')[], channel?: 'current' | 'next' | 'retire-in-next' }`；
         - `index` 引用一个 `<page-id>`，作为该分类标题点击跳转的概览页（Docusaurus `link: { type: 'doc', id }`），**算作该页面的唯一归属位**（不得同时在别处重复挂为页面节点）。
      3. **链接节点**：`{ label: string, link: string, key?: string, targets?: ('saas' | 'paas')[], channel?: 'current' | 'next' | 'retire-in-next' }`；
@@ -92,7 +92,9 @@
    - `.github/workflows/toc-validate.yml`：无 `paths` 过滤（遇无关 PR 快速跳过输出绿灯，符合 `validate-workflow-policy.js` 规则）；当 `toc/**` 或 `packages/docs-tooling/src/toc/**` 变更时运行 `toc validate`。
    - `site-validation.yml` 与 `deploy/contracts/path-filters.json` 接入 `toc_tests`（`pnpm exec vitest run packages/docs-tooling/src/toc --pool=forks --isolate --maxWorkers=1`），并在 `site_validation` 汇总门禁中校验。
 
-## 完成的定义
+## 原始验收清单
+
+以下记录当时提出的验收条件，空框表示本卡未逐项附上验收证据。当前交付状态和证据缺口见[实施计划](../git-toc-and-feishu-retirement.md)。
 
 - [ ] `packages/docs-tooling/src/toc/testing/core-boundary.test.ts` 锁定 `toc/core/**` 零引入 `node:fs`、`node:child_process`、网络、`lark/`、`adapters/`、`commands/`。
 - [ ] 全套 Vitest 单测覆盖：
@@ -117,5 +119,5 @@
 
 1. **macOS `/var` 符号链接**：临时目录路径统一 `realpath`，防止安全路径守卫误拒。
 2. **部分克隆（`blob:none`）安全**：测试读取 `origin/dev` 时优先使用合成 fixtures；实网验证用 `git archive origin/dev -- <exact-paths>`，严禁全量扫描对象。
-3. **现网 `guides.sidebar.js` 仍含部分未迁完的飞书页**：在 Phase 2 Wave 4 收尾前，`toc validate` 须支持 `--dev-root` 回退解析尚未迁入 `cloud-docs`/`localized-docs` 的现网页面（用于 Shadow Mode 过渡期校验），全量迁完后默认严格仅认 Git 源目录。
+3. **历史过渡期的未迁移页面**：在 Phase 2 Wave 4 收尾前，`toc validate` 须支持 `--dev-root` 回退解析尚未迁入 `cloud-docs`/`localized-docs` 的现网页面（用于 Shadow Mode 过渡期校验），全量迁完后默认严格仅认 Git 源目录。
 4. **中文 `tools.sidebar.js` 拆合**：现网 `generate-guides-sidebars.js` 将中文 `工具` 拆入 `tools.sidebar.js` 后再由 `zh-CN/guides.ts` 插回第 5 位；导出器须将 `guides.sidebar.js` 与 `tools.sidebar.js` 合并还原完整 8 分区顺序，避免漏掉 `tools.yaml`！

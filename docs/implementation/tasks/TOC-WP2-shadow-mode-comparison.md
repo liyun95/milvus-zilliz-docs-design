@@ -1,8 +1,10 @@
 # TOC-WP2 Shadow Mode 影子比对引擎与 Fetch 旁路接入
 
-**仓库**：[zdoc](https://github.com/zilliztech/zdoc)　**阶段**：Phase 3 · 波次 2（零停机安全网）　**依赖**：[TOC-WP1](./TOC-WP1-toc-schema-validator-and-exporter.md)　**状态**：✅ 已完成并达成退出门槛（PR [`#2326`](https://github.com/zilliztech/zdoc/pull/2326) `origin/master@7ec168b64`；连续多轮生产 Fetch EN/ZH 均达成 0-diff，切流 `GUIDES_TOC_SOURCE=git` 后由 PR [`#2386`](https://github.com/zilliztech/zdoc/pull/2386) 在 `git` 模式自动跳过飞书影子比对）
+**依赖**　[TOC-WP1](./TOC-WP1-toc-schema-validator-and-exporter.md)　**状态**　[比对引擎 #2326](https://github.com/zilliztech/zdoc/pull/2326) 已交付。[#2386](https://github.com/zilliztech/zdoc/pull/2386) 后 Git TOC 跳过此旁路。连续 3–5 天的历史比对结果尚未在本卡归档。
 
-## 目标
+## 迁移期目标
+
+下文记录切流前的目录比对流程。当前 Git 发布器的 shadow 验收见 [WP4](./TOC-WP4-single-push-router-and-incremental-publish.md)。
 
 交付 `packages/docs-tooling/src/toc/core/shadow-compare.ts`、`pnpm docs-tooling toc shadow-compare` CLI，提交由 `toc export-feishu` 生成并审校通过的初始 `toc/{en,zh-CN}/guides/` 基线文件，并将只读旁路影子比对接入 `.github/workflows/_assemble-guides.yml`。在不改变现网权威发布路径的前提下，每次生产 Fetch 自动比对 6 项规范化产物并产出结构化 `toc-shadow-diff.json` 报告，直至达到 **连续 3–5 天生产 Fetch Diff = 0** 的切流退出门槛。
 
@@ -43,11 +45,13 @@
 3. **只读隔离保证**：
    - `guides-toc-shadow-compare.js` 不得修改工作区中任何 `content/`、`generated/`、`i18n/` 文件，报告一律写入 `tmp/` 或 `$RUNNER_TEMP`。
 
-## 完成的定义
+## 原始验收清单
+
+以下记录当时提出的验收条件，空框表示本卡未逐项附上验收证据。当前交付状态和证据缺口见[实施计划](../git-toc-and-feishu-retirement.md)。
 
 - [ ] `shadow-compare.ts` 位于 `toc/core/` 并通过 `core-boundary.test.ts` 纯核边界测试。
 - [ ] Vitest 单测覆盖 6 个对比轴的 0-diff 通过与每一轴的精准差异检出（`TOC_SHADOW_DIFF_NONZERO`），含 `ja-JP` 键失配、顺序偏移、遗漏 `releasesSidebar` 项、遗漏 `next` 路由等合成故障。
-- [ ] 在本地隔离目录用真实 `origin/dev` 快照运行 `toc shadow-compare --site en` 与 `--site zh-CN`，实测 6 项对比轴全部 **0 diff**。
+- [ ] 使用对应时期的 dev 快照，在隔离目录运行 `pnpm docs-tooling toc shadow-compare --site all --dev-root <dev-checkout>`，核对双站六项差异及报告。
 - [ ] `_assemble-guides.yml` 接入只读旁路步骤，并通过 `pnpm test:for-change -- --base origin/master --head HEAD`、`pnpm test:workflow-policy`、`pnpm test:typescript-runtime-boundary`、`pnpm test:replay:fetch`（或 `cloud-pages`）与 `git diff --check`。
 - [ ] 上线观察退出条件（由人工/验收记录确认，不阻塞本 PR 合入）：连续 **3–5 天**真实生产 Fetch 的 EN 与 ZH `toc-shadow-diff.json` 均为 `total_diffs === 0`。
 
