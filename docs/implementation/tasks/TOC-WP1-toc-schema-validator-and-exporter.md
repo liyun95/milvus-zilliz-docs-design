@@ -2,7 +2,7 @@
 
 **仓库**：[zdoc](https://github.com/zilliztech/zdoc)　**阶段**：Phase 3 · 波次 1（核心底座）　**依赖**：`CD-WP1`、`CD-WP4`　**状态**：✅ 已完成上线（PR [`#2319`](https://github.com/zilliztech/zdoc/pull/2319) `origin/master@f6aa9e33f`；切流后经 PR [`#2386`](https://github.com/zilliztech/zdoc/pull/2386) & [`#2387`](https://github.com/zilliztech/zdoc/pull/2387) 完成 Writer 体验瘦身：全仓 `toc/` 显式 `key:` 清零 `220→0`、`extra_sidebars` 简写、`toc pr-diff` 防误发 Prod 提醒与 `ja-JP` 标签对齐）
 
-## 目标
+## 迁移期目标
 
 在 `packages/docs-tooling/src/toc/` 建立中英文 Guides 声明式 Git 目录树（`toc/{en,zh-CN}/guides/`）的纯核心引擎、适配器与 CLI（`toc validate`、`toc build`、`toc export-feishu`），接入 `site-validation.yml` Vitest 门禁与 `.github/workflows/toc-validate.yml` PR 校验工作流。本工作包**零生产影响**（不改变现有 Fetch 行为），完成后即可支持一键从现网 `origin/dev` 导出与实产 100% 等价的 EN/ZH 初始 `toc/` YAML，为 `TOC-WP2` Shadow Mode 影子比对做好全部底座准备。
 
@@ -11,7 +11,7 @@
 | 文档 / 源码 | 位置 | 读它为了什么 |
 |---|---|---|
 | Phase 3 技术设计 | [13 §1–§2、§6.2](../../design/13-git-toc-and-pure-git-fetch.md) | `toc/` 目录布局、3 形态极简 Schema、8 个静态错误码与历史补丁映射 |
-| Phase 3 实施计划校准表 | [git-toc-and-feishu-retirement.md §1](../git-toc-and-feishu-retirement.md) | 现网 6 项源码核验校准（`sidebar-overrides` 死代码、`ja-JP` 22 条 `ref:`/`link:` 键、EN BYOC `Deployment` 首位顺序、ZH `product-architecture`/`solutions` 键） |
+| 迁移期源码调查 | [12 月 17 日实施计划 §1](https://github.com/liyun95/milvus-zilliz-docs-design/blob/fd1c987d11d43f368a6f2b00b32c1a26575ffd7a/docs/implementation/git-toc-and-feishu-retirement.md) | 查阅当时的侧栏覆写、日文翻译键和分区顺序。当前证据见[实施计划](../git-toc-and-feishu-retirement.md)，清理前按 [WP5](./TOC-WP5-lark-guides-cleanup-and-zero-credential-replay.md) 重新核对调用方 |
 | 现网侧边栏生成器与键规则 | `zdoc:packages/docs-tooling/src/lark/larkDocWriter.js`、`guidesBaseRecordSemantics.js`、`guidesTableSlugs.js` | 确认 `category:` / `doc:` / `link:` / `ref:` 键派生规则、`customProps.channel` / `navOnly` 与多目标输出结构 |
 | 现网运行时侧边栏转换 | `zdoc:packages/site-config/src/sidebars/runtime.ts`、`en/guides.legacy.ts`、`en/byoc.legacy.ts`、`zh-CN/guides.ts`、`zh-CN/guides-layout.ts`、`zh-CN/byoc.ts` | 确认 `toDocusaurusSidebar` 空分类裁剪、`transformReleaseNotes` / `releasesSidebar` 与中文 `tools.sidebar` 拼接逻辑 |
 | 日文侧边栏翻译词典 | `zdoc:scripts/docs-workflow/generate-ja-sidebar-labels.js`、`config/translation/ja-JP-sidebar-labels.json` | 确认 129 条 `category:` / `ref:` / `link:` 键的精确查表逻辑 |
@@ -37,7 +37,7 @@
    - `sections`：必填非空数组，每项 `{ group: string, file: string, key?: string, targets?: ('saas' | 'paas')[], collapsed?: boolean, icon?: string, index?: string }`：
      - `file` 为单层安全文件名（`*.yaml`，禁止路径穿越、斜杠或等于 `index.yaml`）；
      - 同一 `index.yaml` 内 `file` 不得重复；
-     - **`key` 可选**：存量一级分区由导出工具写出 `category:tutorials/<section-slug>`（例如 EN `category:tutorials/get-started`、ZH `category:tutorials/product-architecture`、`category:tutorials/solutions`），日常新建可省略（自动由 `file` stem 派生 `category:tutorials/<stem>`）。
+     - **`key` 可选**。默认由文件名派生 `category:tutorials/<stem>`。文件或子分组改名时按设计 13 §2.1–§2.2 核对日文翻译键。
    - `extra_sidebars`：可选对象，当前支持 `releasesSidebar: { file: string, key?: string, label?: string, targets?: ('saas' | 'paas')[] }`，其 `file` 亦纳入同目录文件一一对应校验（`TOC_INDEX_FILE_MISMATCH`）。
 
 2. **分区文件 `<section>.yaml` 3 形态节点契约（`core/schema.ts`）**：
@@ -57,11 +57,11 @@
    - `TOC_INDEX_FILE_MISMATCH`：`index.yaml`（含 `extra_sidebars`）引用的文件缺失，或目录中存在未被 `index.yaml` 引用的游离 `.yaml` 文件。
    - `TOC_PAGE_NOT_FOUND`：页面节点或 `group.index` 引用的 `page` 在对应站点源目录（EN：`shared-docs` ∪ `cloud-docs`；ZH：`localized-docs`）中不存在。
    - `TOC_PAGE_AMBIGUOUS_OWNER`：EN 站点中同一 `page` 同时存在于 `shared-docs` 与 `cloud-docs`。
-   - `TOC_TARGET_EXCEEDS_PAGE`：节点显式（或继承父分组）收窄后的 `targets` 包含该页面 `page.yaml` `publish` 未声明的手册（`saas` ↔ `guides`，`paas` ↔ `guides-byoc`）。
+   - `TOC_TARGET_EXCEEDS_PAGE` 适用于页面节点超出父分组的手册限制，或显式、继承的 `targets` 超出页面解析后的发布手册集合。中文页省略 `publish` 时，先按[设计 12 §2.2](../../design/12-cloud-only-guides.md)解析继承路径。
    - `TOC_ORPHAN_PAGE`：源目录存在页面但未在 `toc/`（含 `extra_sidebars` 与 `status: hidden` 节点）挂入，且 `page.yaml` 未显式豁免 `unlisted: true`。
    - `TOC_DUPLICATE_SLUG`：同一 `<page-id>` 在 `toc/` 被多次挂作页面归属位（或同站点同手册同有效通道下出现重复有效路由 slug；允许同 slug 下 1 条 `retire-in-next` 与 1 条 `next` 合法配对）。
    - `TOC_LINK_TARGET_UNRESOLVED`：站内快捷 `link`（`<page-id>` 或 `<page-id>#<anchor>`）的目标页面在该链接的有效手册下不存在，或 `#<anchor>` 不在目标页面已解析锚点集合中。
-   - `RETIRE_IN_NEXT_WITH_NEXT_CHANNEL`：有效通道为 `retire-in-next` 的页面正文包含块级 `<NextChannel>` 标签或 `# current-channel-*` / `# next-channel-*` 代码块通道指令。
+   - `RETIRE_IN_NEXT_WITH_NEXT_CHANNEL` 适用于有效通道为 `retire-in-next` 的页面仍含 `<NextChannel>`、`<Feature>` 或通道代码指令的情况。
    - **非阻断提示报告（warnings）**：
      - EN 校验时若提供 ZH `toc/`，输出 EN↔ZH 差异提示；
      - 校验 `config/translation/ja-JP-sidebar-labels.json` 覆盖率，报告缺失 `ja-JP` 标签的新增 EN `group`/`link` 键（不阻断 PR）。
@@ -82,7 +82,7 @@
      - 95%+ 常规页面自动折叠为单行 `<page-id>` 简写（仅在 `label` 不同于正文标题、`targets` 窄于页面 `publish`、`channel !== 'current'` 或 `key` 非默认派生值时展开为对象）；
      - 自动将 EN `Get Started > Release notes` / ZH `从这里开始 > 版本说明书` 子树抽离到 `releases.yaml`，并在 `get-started.yaml` 对应位置保留 `{ label: ..., link: /docs/changelogs, targets: [saas] }`；
      - 自动将 `Deployment`（`targets: [paas]`）置于 EN `index.yaml` 首位，确保单份 `index.yaml` 同时精确编译出 EN SaaS 与 EN BYOC 顺序；
-     - 自动保留全部既有 `category:`、`ref:`、`link:` 稳定 `key`（含 129 条 `ja-JP-sidebar-labels.json` 键）；
+     - 往返编译后核对 `category:`、`ref:`、`link:` 的有效键与日文字典映射，允许省略能派生出相同值的 `key`。
      - 严禁覆盖非空目录或跟随符号链接（先写临时目录再原子落盘）。
 
 6. **CLI 命令与 PR 门禁**：

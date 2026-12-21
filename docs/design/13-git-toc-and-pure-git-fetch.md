@@ -58,7 +58,7 @@ zdoc (master)
 
 `index.yaml` 只负责**一级分区**的顺序、显示名（`group`）与对应子文件名（`file`），以及独立输出 `releasesSidebar` 的入口；站点（`en`/`zh-CN`）与手册（`guides`）由目录路径 `toc/<site>/guides/index.yaml` 唯一确定，无需在文件头重复声明（`schema_version` 缺省为 `1`）。二级及以下子模块全部写在各分区 YAML 内部的 `group` + `pages` 嵌套结构中。
 
-- **自由改名、零断链**：一级分区改名只需改 `group`；若同时重命名子文件（如 `development.yaml` → `build-and-query.yaml`），在同一 PR 同步更新 `index.yaml` 的 `file` 即可。`toc/` 文件名纯属源码组织，不影响扁平网址 `/docs/<page-id>` 或 `page.yaml` 的 `publish[].path`；存量一级分区由迁移脚本自动保留可选稳定 `key`，改名或改文件名不破坏既有日文侧边栏翻译。
+- **一级分区改名**。只改 `group` 不改变一级分区的翻译键。默认键由文件名派生，例如 `development.yaml` 对应 `category:tutorials/development`。文件改为 `build-and-query.yaml` 时，同步更新 `index.yaml` 的 `file`。要沿用原日文翻译，在该分区显式填写 `key: category:tutorials/development`，或在同一 PR 迁移分区及受影响子项的字典键。页面 URL 和 `publish[].path` 保持不变。
 - **严格一一对应**：`toc-validate` 校验 `index.yaml` 引用的全部 `file` 必须存在，且同目录下不存在未被 `index.yaml` 引用的游离 YAML 文件（`TOC_INDEX_FILE_MISMATCH`）。
 
 ```yaml
@@ -87,7 +87,7 @@ extra_sidebars:
    - **展开写法（仅带特殊选项时）**。写为 `{ page: <page-id>, ... }`，可选字段包括 `label`（覆写侧边栏标题，承接原 `sidebarLables.json`）、`targets: [saas]` 或 `[paas]`（收窄手册，CI 要求其为解析后发布目标的子集，`TOC_TARGET_EXCEEDS_PAGE`）、`status: hidden`（已登记但暂不产出路由，**不使用 `draft`** 以避免与飞书 `PUBLISHABLE_PROGRESS` 历史语义撞车）、`channel: current | next | retire-in-next`（默认 `current` 可省；Phase 4 扩展支持与 `channel` 互斥的 `feature` / `retired_by`，见[设计 14](./14-feature-based-release.md)）。
 2. **分组节点（`group` + `pages`）**：可折叠的二级/三级导航目录（支持继续嵌套）。
    - 保留现网必需的可选属性：`index`（点击分类本身跳转的概览 `<page-id>`，对应 Docusaurus `link: { type: 'doc' }`）、`icon`（对应原 `sidebar-overrides` 的 `customProps.icon`）、`collapsed`（布尔折叠态）、`targets`、`channel`（功能绑定仅限单个页面）。
-   - **日文侧边栏稳定 `key`（存量自动保留、新建可省略）**：现网 `scripts/docs-workflow/generate-ja-sidebar-labels.js` 按 `item.key ?? item.label` 查 `config/translation/ja-JP-sidebar-labels.json`，而现网分类 `key` 全量为 `category:tutorials/<section>/<subsection>`。存量导出工具自动为已有分类写出稳定 **`key`** 字段（修改 `group` 名称不改 `key`，避免既有 80+ 条日文侧边栏标签失配）；作者日常**新建**分组时无需手写 `key`（缺省由分组路径 slug 自动派生）。
+   - **日文侧栏翻译**。[编译器](https://github.com/zilliztech/zdoc/blob/4c86a012d8/packages/docs-tooling/src/toc/core/compile.ts#L33-L81)默认按父路径和子分组名派生 `key`。改名或移动分组可能改变它和下级分类、链接的键。可以显式指定旧键，也可以同步更新 `config/translation/ja-JP-sidebar-labels.json`。检查受影响的 SaaS 和 BYOC 日文侧栏，确认标签没有回退到英文。
 3. **链接节点（`label` + `link`）**：跨目录快捷入口、站内锚点跳转或跨手册/外链（可出现任意次，不占正文唯一归属位），可选 `targets`、`channel`（功能绑定仅限单个页面）。
    - **智能目标解析**：`link` 不以 `/` 或 `https://` 开头时（如 `database` 或 `filtered-search#iterative-filtering`），识别为**站内页面/锚点快捷入口**——编译时按手册自动拼接 `/docs/<page>` 或 `/docs/byoc/<page>`（加 `#anchor`），PR 门禁强校验目标页与锚点实测存在（`TOC_LINK_TARGET_UNRESOLVED`）；以 `/` 或 `https://` 开头时（如 `/reference/python`、`/docs/changelogs` 或外部 URL），识别为**跨手册或外链**原样输出。
 
@@ -98,9 +98,9 @@ pages:
   - delete-entities
   # - { page: delete-entities, label: Delete Entities, targets: [saas], status: hidden, channel: next }
 
-  # 2. 分组节点：group + pages（存量分类由导出脚本自动保留可选 key / icon / collapsed）
-  - group: Access Control
-    key: category:tutorials/management/access-control   # 存量自动保留，日常新建分组可省略
+  # 2. 分组节点。示例将 Access Control 改名并保留旧翻译键
+  - group: Access Management
+    key: category:tutorials/management/access-control
     # index: access-control-overview                    # 可选：点分组标题打开的概览页
     # icon: shield                                      # 可选：原 sidebar-overrides customProps.icon
     # collapsed: true                                   # 可选：默认折叠态
@@ -131,7 +131,7 @@ pages:
 - **通道路由约束**：有效通道为 `retire-in-next` 的页面禁止包含块级 `<NextChannel>`（含 `<Feature>` 或通道代码指令的页面也受此限制），否则报 `RETIRE_IN_NEXT_WITH_NEXT_CHANNEL`。
 - **全局完整性检查**：
   1. 来源唯一性：每个页面节点引用的 `page` 在对应站点合法源目录中有且仅有 1 个所有者（英文：`shared-docs` XOR `cloud-docs`；中文：`localized-docs`），且全站 `toc/` 至多出现 1 个页面归属位（跨目录复用一律走 `link` 快捷入口）。
-  2. 页面节点显式声明的 `targets` 必须是该页解析后发布目标的子集（`TOC_TARGET_EXCEEDS_PAGE`）。
+  2. 页面节点显式声明的 `targets` 不得超出父分组限定的范围。显式或继承的目标必须是该页解析后发布目标的子集（`TOC_TARGET_EXCEEDS_PAGE`）。
   3. 孤儿页与死引用：目录指向不存在的 `page` 报 `TOC_PAGE_NOT_FOUND`；源目录存在但未挂目录（且未显式标 `unlisted: true`，`retired_by` 旧页仍保留目录挂载）报 `TOC_ORPHAN_PAGE`。
   4. 路由唯一与站内链接锚点：同站点同手册同有效通道下禁止重复 `slug`；所有站内 `link`（`<page-id>` 或 `<page-id>#<anchor>`）的目标页与锚点须实测存在（`TOC_LINK_TARGET_UNRESOLVED`）。
   5. **索引与文件一一对应**：`index.yaml` 列出的 `file` 与同目录分区 YAML 文件严格一一对应（`TOC_INDEX_FILE_MISMATCH`）。
@@ -182,10 +182,10 @@ pages:
 |---|---|---:|
 | `cloud-docs/guides/pages/<id>/**` 或 `shared-docs/guides/pages/<id>/**`（非结构性正文改动） | 优先按受影响页面规划英文 SaaS/BYOC，证据不足时扩大范围并重新校验（`cloud-docs` 图片已在 PR 阶段上云；`shared-docs` 按真实 receipt 预检决定是否拉取上游并校验/条件上传 S3） | **单站热路径目标 ≤ 10 min**（共享上游重建 15–30 min） |
 | `localized-docs/zh-CN/guides/pages/<id>/**`（非结构性正文改动） | 仅重编对应 `<id>` 的中文 SaaS/BYOC + 代码语言规范化 + 真实 OSS validator（图片已在 PR 阶段上传阿里云 OSS） | **单站热路径目标 ≤ 10 min**（双站并行/串行 10–15 min） |
-| `toc/{en,zh-CN}/guides/*.yaml` | 重算对应站点双侧边栏（含 `releasesSidebar`）、通道路由清单、刷新 `localization-inputs.inventory.json` 及受 `channel`/`targets` 变化的页面 front matter（涉及跨站 `canonicalEnglishTools` 时触发双站验证；增删页目录等结构性变更先走 `sync_tooling`） | **单站目标 ≤ 10 min / 双站 10–15 min** |
+| `toc/{en,zh-CN}/guides/*.yaml` | 在同一 `sync` 作业内先核验同步结果，再按站点规划目录变更。检查侧边栏、通道路由、本地化清单和受影响页面的 front matter | **单站目标 ≤ 10 min / 双站 10–15 min** |
 | `config/guides/<site>/**` 或 `packages/docs-tooling/**` 编译内核改动 | 重编对应站点的受影响组全量 Guides 页面（按规划器识别的路径和站点决定范围） | **15–30 min** |
 
-> 以上为持锁执行耗时参考预算，正式 SLA 以灰度实测 P50/P95 为准（详见 [TOC-WP4 任务卡](../implementation/tasks/TOC-WP4-single-push-router-and-incremental-publish.md)）。
+> 表中预算只计算持锁执行时间。[PRD §5.1](../prd/git-toc-and-feishu-retirement.md) 的 10 分钟目标从典型文档或目录 PR 合入 `master` 算到对应发布提交写入 `dev`，包括排队、同步和发布。合批时按各 PR 的合入时间分别计时，另列排队和执行耗时。实测结果待[WP4](../implementation/tasks/TOC-WP4-single-push-router-and-incremental-publish.md) 验收。
 
 **中文译页的路径依赖**。英文页和译页的 ID 可以不同。离线纯 Git 增量发布在英文页面的 `page.yaml` 变更后，会重新核对中文发布凭据。继承路径变化的译页随之更新，输入和目标都未变化的页面复用原产物。
 
@@ -221,7 +221,7 @@ pages:
 | `TOC_INDEX_FILE_MISMATCH` | PR 校验 / 构建 | `index.yaml` 引用的分区文件不存在，或目录下存在未被 `index.yaml` 引用的游离 YAML 文件 |
 | `TOC_PAGE_NOT_FOUND` | PR 校验 / 构建 | 页面节点引用的 `page` 在对应站点合法源目录中不存在 |
 | `TOC_PAGE_AMBIGUOUS_OWNER` | PR 校验 / 构建 | 同一个 `page` 同时存在于 `shared-docs` 与 `cloud-docs` |
-| `TOC_TARGET_EXCEEDS_PAGE` | PR 校验 / 构建 | 页面节点显式声明的 `targets` 超出该页解析后的发布手册集合 |
+| `TOC_TARGET_EXCEEDS_PAGE` | PR 校验 / 构建 | 页面节点的 `targets` 越过父分组限制，或显式、继承的目标超出该页解析后的发布手册集合 |
 | `TOC_ORPHAN_PAGE` | PR 校验 / 构建 | 源目录存在页面但未在 `toc/` 挂入且未声明 `unlisted: true`（`retired_by` 旧页保留挂载用于归属检查） |
 | `TOC_DUPLICATE_SLUG` | PR 校验 / 构建 | 同站点同手册同有效通道下出现重复 `slug`（含同一页面在 `toc/` 重复挂作页面归属位） |
 | `TOC_LINK_TARGET_UNRESOLVED` | PR 校验 / 构建 | 站内快捷 `link` 指向的目标 `<page-id>` 或 `#anchor` 不存在 |
@@ -240,8 +240,8 @@ pages:
 |---|---|
 | **1. Shadow Mode 连续 0-diff** | EN 与 ZH 两站连续 3–5 天真实生产 Fetch 的 6 项规范化对比结果全部为 0 差异（含双侧边栏、`releasesSidebar`、分类 `key`、站内/跨手册 `link`、通道路由清单与 `ja-JP` 标签映射） |
 | **2. 单 PR 新增页面与挂目录** | 同一 PR 提交正文与 `toc/` 节点，孤儿页/目标越界/重名 slug/断链静态拦截生效，合入后自动编译并同步刷新 `localization-inputs.inventory.json` 写入 `dev` |
-| **3. 原子页面拆分、侧边栏重构与模块改名** | 预演期 UAT/Prod 双视图严格隔离；单 PR 原子放开新页并移除旧页；重命名分区 `group`/文件不改 `key` 不挪磁盘文件、不丢 `ja-JP` 标签 |
-| **4. 单一入口分流、并发合批与 `ja-JP` 触发** | 连续合入多个文档 PR 在锁内消费最新 `origin/master` HEAD 实现合批压缩（单站热路径持锁执行目标 ≤ 10 分钟，双站/重建分级设预算，排队与执行耗时分开统计）；混合 PR、结构性增删与纯 Nginx/工具 PR 分流无竞态；英文检查点与纯删页对账正确衔接 `ja-JP` 翻译与 `publish-translation.yml` |
+| **3. 原子页面拆分、侧边栏重构与模块改名** | 预演期 UAT/Prod 双视图严格隔离。单 PR 原子放开新页并移除旧页。分区或分组改名后正文路径不变，核验受影响的 `ja-JP` 标签 |
+| **4. 单一入口分流、并发合批与 `ja-JP` 触发** | 连续合入多个文档 PR 后按队列内选定的 master 合批。按 §5.1 验收典型 PR 端到端耗时 ≤ 10 分钟，双站与全量重建单列。验证混合、结构性和纯工具改动无竞态，英文检查点与纯删页对账正确衔接日文翻译 |
 | **5. 零飞书凭证全站发布、`shared-docs` 适配与隔离回放** | 移除 Guides 工作流全部飞书凭证后，通过 `shared-docs-promote-guides`（无飞书快照/`record_id`）、全站构建、隔离 bare remote 回放与真实发布 |
 | **6. 跨系统零回归** | `ja-JP` 翻译输入清单、`zh-CN` 08:00 增量翻译、`shared-guides-update` 上游更新与 SDK Reference（`python`/`java`/`go`/`cpp`）均零回归 |
 
@@ -252,4 +252,4 @@ pages:
 | **1. 合并自动发布是否加延迟防抖** | **方案 A：不加人工等待，走串行队列自动合批** | 不额外防抖，进入共享队列后的等待时间单列。取得执行权后可合批 |
 | **2. 源目录中未挂目录的页面处理** | **方案 A：目录显式登记 + 禁静默孤儿文件** | 暂不产出路由的页面在 `toc/` 标记 `status: hidden`；仅极少数落地页例外允许 `unlisted: true` |
 | **3. 切流后的飞书 Bitable 保留窗** | **方案 A：只读归档保留 1–2 周回退窗** | 切流后收回 Bitable 写权限并保留 1–2 周可配置回退开关，观察和回退验证通过后评估 WP5 清理 |
-| **4. 日文侧边栏标签翻译衔接** | **稳定 `key` + 纳入 `TOC-WP2` Shadow Mode 同步校验** | 分类显式保留 `category:tutorials/...` 稳定 `key`（改 `label` 不改 `key`），全量核验 `ja-JP-sidebar-labels.json` |
+| **4. 日文侧边栏标签翻译衔接** | **保持翻译键映射，迁移期纳入 WP2 比对** | 按 §2.1–§2.2 核对派生键。发生变化时保留旧键或同步迁移字典，验证日文侧栏 |
