@@ -118,7 +118,7 @@ depends_on: []
 | `feature` | `next` | `current` |
 | `retired_by` | `retire-in-next` | `status: hidden`，保留源文件及挂载用于归属校验 |
 
-[目录解析](https://github.com/zilliztech/zdoc/blob/master/packages/docs-tooling/src/toc/core/schema.ts)要求 `channel`、`feature`、`retired_by` 三选一或都省略。绑定不得与 `nav_only: true` 组合，也不能写在分组或链接上。同站点同一页面的所有挂载和手册必须使用相同绑定，不得搭配相反通道的挂载或快捷入口。检查父级限制、目标手册和直达 URL。退役页在实际移除后再提重定向变更。
+[目录解析](https://github.com/zilliztech/zdoc/blob/master/packages/docs-tooling/src/toc/core/schema.ts)要求 `channel`、`feature`、`retired_by` 三选一或都省略。绑定不得与 `nav_only: true` 组合，也不能写在分组或链接上。同站点同一页面的所有挂载和手册必须使用相同绑定，不得搭配相反通道的挂载或快捷入口。检查父级限制、目标手册和直达 URL。待发的 `retired_by` 会将旧页解析为 `retire-in-next`。先处理旧页中的功能块、通道标签和通道代码指令，否则会触发 `RETIRE_IN_NEXT_WITH_NEXT_CHANNEL`。预览期间保留正式视图的旧文和原路由，实际移除后再提重定向变更。
 
 ### 3.4 校验与兼容
 
