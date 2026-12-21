@@ -192,7 +192,7 @@ publish:
 因此，从 Phase 2 `CD-WP1` 起即采用与 Phase 4 完全同构的双路编译流水线：
 
 1. **前置校验**：校验 `page.yaml`、`validateSourceShell` 与 `validateChannelTags`。
-2. **轻量双路投影（`projectCurrentNext`）**：将 `source.md` 中的 `<NextChannel>` 与 `# current/next-channel-*` 代码指令投影为纯净的 `current_raw.md` 与 `next_raw.md`（**到 Phase 4 时仅需将此一步替换为 `features/project.ts`，下游全链路零重构**）。
+2. **双路投影**。英文 Cloud 编译器通过 `projectFeatures` 生成两份正文。既有通道页沿用 `projectCurrentNext`，新功能页使用[设计 14](./14-feature-based-release.md)中的源稿语法，同页不能混用。
 3. **分手册 × 分通道独立编译**：对 `page.yaml` `publish` 中的每个目标手册（`guides` → `zilliz.saas`、`guides-byoc` → `zilliz.paas`）及每个通道（`current` / `next`）：
    - 执行 `filter.ts` + `codeVariantFilter.js`；
    - 调用 `@zilliz/mdtomd` 展开 `config/guides/en/` 的变量与片段；

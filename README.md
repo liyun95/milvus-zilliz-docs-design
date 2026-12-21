@@ -27,15 +27,15 @@ Milvus × Zilliz Cloud 文档协作体系的**维护指南、产品方案与技�
 
 ---
 
-## 各工作线全景（2026-12-08）
+## 各工作线全景
 
 | 工作线 | 当前状态 | 面向维护者 | 方案与技术设计 |
 | --- | --- | --- | --- |
-| **英文 Shared Guides（Phase 1）** | ✅ **工程结项，95 篇已上线**（存量同源页持续迁移中） | [英文共享页日常维护指南](docs/guides/en-shared-guides.md) | [Phase 1 PRD](docs/prd/shared-guides.md) · [技术设计 01–09](docs/design/README.md) |
-| **中文 Guides 翻译管线（Phase 1）** | ✅ **工程结项，95 篇已上线**（工作日 08:00 自动巡检） | [中文 Guides 翻译审校指南](docs/guides/zh-guides-review.md) | [中文 Guides 方案](docs/prd/zh-cn-guides.md) · [技术设计 11](docs/design/11-zh-cn-translation-pipeline.md) |
-| **Cloud-only Guides 上 Git（Phase 2）** | 📋 **方案与任务卡已定稿，待开发** | 待落地后补充指南 | [Phase 2 PRD](docs/prd/cloud-only-guides.md) · [技术设计 12](docs/design/12-cloud-only-guides.md) · [实施计划与任务卡](docs/implementation/cloud-only-guides.md) |
-| **Git 目录（`toc/`）与飞书退役（Phase 3）** | 📋 **方案已对齐，待开发** | 待落地后补充指南 | [Phase 3 PRD](docs/prd/git-toc-and-feishu-retirement.md) · [技术设计 13](docs/design/13-git-toc-and-pure-git-fetch.md) |
-| **按特性发布（Phase 4）** | 📋 **方案已对齐，待开发** | 待落地后补充指南 | [Phase 4 PRD](docs/prd/feature-based-release.md) · [技术设计 14](docs/design/14-feature-based-release.md) |
+| **英文 Shared Guides（Phase 1）** | ✅ **工程结项**（本次发布处理 134 篇 Shared） | [英文共享页日常维护指南](docs/guides/en-shared-guides.md) | [Phase 1 PRD](docs/prd/shared-guides.md) · [技术设计 01–09](docs/design/README.md) |
+| **中文 Guides 翻译管线（Phase 1）** | ✅ **工程结项**（本次发布处理 367 篇中文指南） | [中文 Guides 翻译审校指南](docs/guides/zh-guides-review.md) | [中文 Guides 方案](docs/prd/zh-cn-guides.md) · [技术设计 11](docs/design/11-zh-cn-translation-pipeline.md) |
+| **Cloud-only Guides 上 Git（Phase 2）** | 英文 Cloud 源稿已参与 Git 发布 | [试点来源](docs/implementation/feature-release-pilot.md) | [Phase 2 PRD](docs/prd/cloud-only-guides.md) · [技术设计 12](docs/design/12-cloud-only-guides.md) · [实施计划与任务卡](docs/implementation/cloud-only-guides.md) |
+| **Git 目录（`toc/`）与飞书退役（Phase 3）** | Git 目录与 Guides 发布已用于试点 | [发布记录](docs/implementation/feature-release-pilot.md) | [Phase 3 PRD](docs/prd/git-toc-and-feishu-retirement.md) · [技术设计 13](docs/design/13-git-toc-and-pure-git-fetch.md) |
+| **按特性发布（Phase 4）** | 英文 Cloud 试点已通过 UAT（2026-12-21），未发生产 | [操作手册](https://github.com/zilliztech/zdoc/blob/master/runbook/release-channel-gating.md#releasing-one-feature-in-git-managed-guides) · [试点复盘](docs/implementation/feature-release-pilot.md) | [PRD](docs/prd/feature-based-release.md) · [技术设计 14](docs/design/14-feature-based-release.md) · [实施计划](docs/implementation/feature-based-release.md) |
 | **SDK Reference** | 🚧 **试点 / 演进中** | — | [SDK Reference PRD](docs/prd/sdk-reference.md) · [技术设计 10](docs/design/10-sdk-reference.md) |
 
 > 完整 PRD 目录见 [docs/prd/README.md](docs/prd/README.md)。

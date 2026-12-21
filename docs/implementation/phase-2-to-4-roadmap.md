@@ -1,10 +1,10 @@
 # Phase 2–4 工程实施计划与工作包拆解
 
-**状态**：核心架构与治理决策已对齐（2026-12-08） · **产品需求**：[Phase 2 PRD](../prd/cloud-only-guides.md) / [Phase 3 PRD](../prd/git-toc-and-feishu-retirement.md) / [Phase 4 PRD](../prd/feature-based-release.md) · **技术契约**：[技术设计 12](../design/12-cloud-only-guides.md) / [技术设计 13](../design/13-git-toc-and-pure-git-fetch.md) / [技术设计 14](../design/14-feature-based-release.md)
+**状态**：Phase 4 英文预览试点通过（2026-12-21），详见[实施计划](feature-based-release.md) · **产品需求**：[Phase 2 PRD](../prd/cloud-only-guides.md) / [Phase 3 PRD](../prd/git-toc-and-feishu-retirement.md) / [Phase 4 PRD](../prd/feature-based-release.md) · **技术契约**：[技术设计 12](../design/12-cloud-only-guides.md) / [技术设计 13](../design/13-git-toc-and-pure-git-fetch.md) / [技术设计 14](../design/14-feature-based-release.md)
 
 沿用 Phase 1 与中文 Guides 已验证的 **Controller（拆包、接口锁定与审阅）+ 并行 Worker + 一卡一 PR** 协作模式；每张 PR 须满足 `pnpm test:for-change` 零矩阵缺口、分支保护检查全绿与真实保留产物隔离回放验收。
 
-按**三段线性路线（路线甲）**分阶段交付，每阶段聚焦单一目标：先完成 Cloud-only 正文上 Git（Phase 2），再完成 `toc/` 目录上 Git 与飞书多维表格退役（Phase 3），最后在 100% 纯 Git 正文 + `toc/` 底座上一步到位交付完整版按特性发布（Phase 4，与 `shared-docs` 上游版本线保持清晰解耦）。
+按**三段线性路线（路线甲）**分阶段交付，每阶段聚焦单一目标：先完成 Cloud-only 正文上 Git（Phase 2），再完成 `toc/` 目录上 Git 与飞书多维表格退役（Phase 3），最后在 Git 正文与目录之上分批验证按特性发布（Phase 4，与 `shared-docs` 上游版本线保持清晰解耦）。
 
 > **与 Phase 1 收尾的协作边界**：剩余可共源页面的核查与扩面迁移作为 Phase 1 收尾在独立工作流推进，不阻塞 Phase 2 工程研发与 Wave 0–2（优先切流确定性 Cloud-only 池）；仅 Wave 3 最终收尾等待 Phase 1 共源清单锁定即可。
 
@@ -62,14 +62,12 @@ CD-WP2 (PR 校验门禁 +         CD-WP3 (Fetch 混源路由 +        CD-WP4 (lo
 
 ---
 
-## 3. Phase 4：按特性发布（Feature-based Release，3 个轻量工程 WP）
+## 3. Phase 4 · 按特性发布
 
-经过与 `shared-docs` 的彻底解耦（不改动 `shared-docs` 内核与 `lock.yaml` Promote 链），Phase 4 在完备的纯 Git 正文 + `toc/` 底座上一步到位交付段落级 + 整页级按特性发布：
+**2026-12-21**　[英文业务试点](feature-release-pilot.md)已到 UAT。按[独立实施计划](feature-based-release.md)推进。保留 current / next 两个视图和 Shared 的独立版本流程。
 
-| 编号 | 名称 | 核心交付范围 | 依赖 | 退出门槛 |
-|---|---|---|---|---|
-| **FF-WP1** | Feature Flags 纯内核与 `cloud-docs`/`toc/` 接入 | `releases/features/<id>.yaml` Schema（必填 3 行 + 可选 `depends_on`/`sites`）、唯一 `<Feature>` 标签解析（含同表并发拦截）、以 `features/project.ts` 替换 Phase 2 `projectCurrentNext`、`toc/` 扩展 `feature`/`retired_by` 绑定（含观察期 `TOC_ORPHAN_PAGE` 豁免）、分级 `CODEOWNERS` 与发布依赖图纳入 `releases/features/` | TOC-WP4 | `platform-privileges` 表格整行替换、`toc/` 整页联动、冲突/同表/嵌套/外内序/倒序全拦 |
-| **FF-WP2** | Hotfix 检测、存量转换与一键清理 CLI | `hotfix.ts`（按 `section anchor + <Next> 相似度` 对比 `base`/`head` 哈希，覆盖所有未发 `<Next id="...">` 分支）；`features migrate-legacy-next` 存量零漂移转换并开启 `CLOUD_SOURCE_RAW_NEXT_CHANNEL_FORBIDDEN`；`features cleanup <id>` 折叠正文（含 `depends_on` 后继外层 ID 重绑定）、清理 `toc/` 与旧页 `ja-JP` 缓存、删除特性 YAML 与 100% 字节等价门禁 | FF-WP1 | Hotfix 不阻断急修；存量清零后禁原始 `<NextChannel>` 生效；清理 0 字节漂移 |
-| **FF-WP3** | 中文两类路径防噪音联动 | 守住设计 11 `dev` 英文单向消费边界：日常英译中复用 `handoff/promote.ts` 并增强 `diff.ts` 支持同页多特性（发 A 留 B）复用已有译文零重译；`zh_only` 与 `bilingual_sync` 页直接支持 `<Feature>` 投影并接入 `mergeMarkdown` 合并双路与 `cleanup-feature` 折叠 | FF-WP1 | 通道提升与清理 0 误触重译 PR；原生中文 `<Feature>` 双路合并全通；`shared-docs` 零回归 |
-
-- **工程周期预估（并行模式）**：3 个 WP 约 **3–4 天**完成交付与全生命周期闭环验收。
+| 工作包 | 已具备 | 待验收 | 依赖 |
+| --- | --- | --- | --- |
+| [FF-WP1 核心与发布验证](tasks/FF-WP1-feature-release-pilot.md) | 英文正文、单页目录、只读报告、英文 UAT | 组合验收、增量对照、审批和 UAT 自动化 | Git Guides 与目录 |
+| [FF-WP2 生命周期](tasks/FF-WP2-feature-lifecycle.md) | 旧页兼容、人工核对 | 急修提醒、分批迁移、等价清理 | WP1 组合样本，清理另需生产验收 |
+| [FF-WP3 中文](tasks/FF-WP3-feature-localization.md) | 中文单页绑定与现有翻译流程 | 译文复用、原生中文可行性 | WP1 已发布英文样本 |
