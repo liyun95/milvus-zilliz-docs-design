@@ -55,7 +55,7 @@ CD-WP2 (PR 校验门禁 +         CD-WP3 (Fetch 混源路由 +        CD-WP4 (lo
 | 编号 | 名称 | 状态 | 核心交付范围 | 任务卡 |
 |---|---|---|---|---|
 | **TOC-WP1** | `toc/` Schema、校验与导出 CLI | ✅ 已上线（[`#2319`](https://github.com/zilliztech/zdoc/pull/2319) + 瘦身 [`#2386`](https://github.com/zilliztech/zdoc/pull/2386)/[`#2387`](https://github.com/zilliztech/zdoc/pull/2387)） | `toc/{en,zh-CN}/guides/` 声明式目录、`toc validate`/`build`/`export-feishu`/`pr-diff`、默认派生零手写 `key:`、`extra_sidebars` 简写与 `toc-validate.yml` PR 门禁 | [TOC-WP1](./tasks/TOC-WP1-toc-schema-validator-and-exporter.md) |
-| **TOC-WP2** | 目录影子比对 | 比对工具已交付 | [#2326](https://github.com/zilliztech/zdoc/pull/2326) 实现六项比对。切换 Git 后跳过旧旁路，连续 3–5 天的历史报告待核实 | [TOC-WP2](./tasks/TOC-WP2-shadow-mode-comparison.md) |
+| **TOC-WP2** | 目录影子比对 | 比对工具已交付 | [#2326](https://github.com/zilliztech/zdoc/pull/2326) 实现六项比对。双站历史日志和侧栏结果已复核，连续观察时长未达 3–5 天，待负责人决定验收方式 | [TOC-WP2](./tasks/TOC-WP2-shadow-mode-comparison.md) |
 | **TOC-WP3** | Git 目录与 Shared 适配 | 已切流 | [#2330](https://github.com/zilliztech/zdoc/pull/2330) 和 [#2332](https://github.com/zilliztech/zdoc/pull/2332) 接入 Git 目录，发布收据确认 `toc_source: git` | [TOC-WP3](./tasks/TOC-WP3-git-toc-cutover-and-shared-docs-adapter.md) |
 | **TOC-WP4** | 同步与自动发布 | 已有生产写入 dev 的证据 | [#2343](https://github.com/zilliztech/zdoc/pull/2343) 提供离线内核，[#2440](https://github.com/zilliztech/zdoc/pull/2440) 将自动发布接入同步流程。[#2629](https://github.com/zilliztech/zdoc/pull/2629) 加入 Shared 复用和锁内提前退出，实际命中、翻译与异常恢复仍需分别验收 | [TOC-WP4](./tasks/TOC-WP4-single-push-router-and-incremental-publish.md) |
 | **TOC-WP5** | 旧依赖清理 | 待验收 | 先迁移工作流、快照和回放消费者，保留 Fetch 回退和 Reference，再逐项清理 | [TOC-WP5](./tasks/TOC-WP5-lark-guides-cleanup-and-zero-credential-replay.md) |

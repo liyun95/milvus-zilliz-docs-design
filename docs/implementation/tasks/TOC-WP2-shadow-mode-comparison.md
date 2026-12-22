@@ -1,6 +1,28 @@
 # TOC-WP2 Shadow Mode 影子比对引擎与 Fetch 旁路接入
 
-**依赖**　[TOC-WP1](./TOC-WP1-toc-schema-validator-and-exporter.md)　**状态**　[比对引擎 #2326](https://github.com/zilliztech/zdoc/pull/2326) 已交付。[#2386](https://github.com/zilliztech/zdoc/pull/2386) 后 Git TOC 跳过此旁路。连续 3–5 天的历史比对结果尚未在本卡归档。
+**依赖**　[TOC-WP1](./TOC-WP1-toc-schema-validator-and-exporter.md)　**状态**　[比对引擎 #2326](https://github.com/zilliztech/zdoc/pull/2326) 已交付。[#2386](https://github.com/zilliztech/zdoc/pull/2386) 后 Git TOC 跳过此旁路。已复核原始运行日志和切换前后产物。连续观察时长未达原门槛，待负责人决定如何验收。
+
+## 2026-12-23 历史复核
+
+**现有记录支持目录切换，无法证明连续 3–5 天的双站零差异。** 第一次双站零差异与首次观测到 Git 目录的两次任务，启动时间相隔约 20 小时。建议保留现有 Git 目录，由发布负责人决定是否接受下述历史对照和回退证据。若必须重新观察，应在隔离副本对同一版本的两套输入做只读对照。不得为补报告切换线上目录或把今日的结果回填为当时的观察。
+
+### 运行记录
+
+按 UTC 核对 12 月 15–21 日 `master` 上 [Fetch 工作流](https://github.com/zilliztech/zdoc/actions/workflows/fetch-docs.yml)的历史任务。排除 [#2326](https://github.com/zilliztech/zdoc/pull/2326) 之前启动的两次，剩余 33 次。原影子报告归档已无法检索。以下按两站执行日志的计数和步骤状态分类。英文包含日文侧栏标签，中文跳过该项。
+
+| 观察 | 次数 | 证据 |
+| --- | ---: | --- |
+| 两站所有适用项均为零 | 5 | [首次](https://github.com/zilliztech/zdoc/actions/runs/49516300189)、[第二次](https://github.com/zilliztech/zdoc/actions/runs/49612936076)、[第三次](https://github.com/zilliztech/zdoc/actions/runs/49699632356)、[第四次](https://github.com/zilliztech/zdoc/actions/runs/49715761927)、[切换前](https://github.com/zilliztech/zdoc/actions/runs/49729073742)。第三次 Fetch 整体失败，不计为一次成功发布 |
+| Git 目录启用后仍执行旧比对 | 3 | [手动检查](https://github.com/zilliztech/zdoc/actions/runs/49736736456)、[实际写入](https://github.com/zilliztech/zdoc/actions/runs/49741344361)和[定时检查](https://github.com/zilliztech/zdoc/actions/runs/49771973129)均报英文 168 项、中文 136 项 |
+| 日志明确跳过 | 9 | [#2386](https://github.com/zilliztech/zdoc/pull/2386) 让 Git 目录跳过旧比对，见[后续任务](https://github.com/zilliztech/zdoc/actions/runs/49868750241) |
+| 没有双站比对结果 | 16 | 不计为零差异。无比对输出也不能证明发布成功 |
+
+### 重放和差异定位
+
+1. 使用当前比对器和 [#2326 的源码](https://github.com/zilliztech/zdoc/tree/7ec168b64b3c1293064f8e2d95efd9dff513f243)，对照[同轮双站发布完成时的目录](https://github.com/zilliztech/zdoc/tree/d0926ab3ff2f598c1a92dfa8ae08f7cd71fd2316)。`toc shadow-compare --site all --fail-on-diff` 通过。
+2. 固定 [12 月 16 日同一份发布源码和比对器](https://github.com/zilliztech/zdoc/tree/34a4a8711d76c3dad242ada5539e908c6fc1d692)。隔离读取[切换前](https://github.com/zilliztech/zdoc/tree/711154b116cf09298a3c4d4f05e8542c8c1343fb)和[切换后](https://github.com/zilliztech/zdoc/tree/f1f07272615a1f570b0154680b4e58c90b99c22d)的两站文档、侧栏与快照。工具依赖使用本地已安装版本。两次输出逐轴符合原始日志。用今天的编译器读取同一份切换后产物，还会多出英文 8 项和中文 4 项，涉及后来派生的链接键和日文标签键。历史结论按当时的工具计数。
+3. 旧比对器[只加载原有侧栏](https://github.com/zilliztech/zdoc/blob/34a4a8711d76c3dad242ada5539e908c6fc1d692/packages/docs-tooling/src/toc/adapters/dev-sidebar-reader.ts#L224-L252)。切换后新增独立的 `releases.sidebar.js`。英文 42 项、中文 34 项发布说明均逐项匹配原记录。每项在侧栏、文档 ID、归属和源稿绑定各计一次，共 304 项。
+4. 用[英文](https://github.com/zilliztech/zdoc/blob/34a4a8711d76c3dad242ada5539e908c6fc1d692/packages/site-config/src/sidebars/en/guides-layout.ts#L43-L59)和[中文](https://github.com/zilliztech/zdoc/blob/34a4a8711d76c3dad242ada5539e908c6fc1d692/packages/site-config/src/sidebars/zh-CN/guides-layout.ts#L62-L81)站点实际的侧栏转换函数复核。两站的主目录、BYOC 目录、发布说明共六组，层级、顺序、标签、文档 ID 与链接目标一致。两站发布说明的转换结果分别完全相同。本项比较没有运行历史站点浏览器或重现线上部署。
 
 ## 迁移期目标
 

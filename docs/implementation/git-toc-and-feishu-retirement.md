@@ -14,7 +14,7 @@
 
 | PRD 目标 | 可复核证据 | 仍需补齐 |
 | --- | --- | --- |
-| 中英文目录由 Git 驱动 | [首轮 Git TOC Fetch](https://github.com/zilliztech/zdoc/actions/runs/49741344361)、定时运行 [49771973129](https://github.com/zilliztech/zdoc/actions/runs/49771973129) 与 [49868750241](https://github.com/zilliztech/zdoc/actions/runs/49868750241)和后续 `toc_source: git` 收据 | 历史连续 3–5 天的双站比对报告、Bitable 权限归档和硬编码依赖清单。切流后成功运行不能替代切流前的比对 |
+| 中英文目录由 Git 驱动 | [Git TOC 写入](https://github.com/zilliztech/zdoc/actions/runs/49741344361)、定时运行 [49771973129](https://github.com/zilliztech/zdoc/actions/runs/49771973129) 与 [49868750241](https://github.com/zilliztech/zdoc/actions/runs/49868750241)和后续 `toc_source: git` 收据 | [历史双站复核](./tasks/TOC-WP2-shadow-mode-comparison.md)覆盖五次零差异与切换前后目录。连续观察不足 3–5 天，需决定替代验收方式。另待 Bitable 权限归档和硬编码依赖清单 |
 | 自动合批并写入 dev | [同步 #2572](https://github.com/zilliztech/zdoc/pull/2572) 及 [Guides 发布](https://github.com/zilliztech/zdoc/actions/runs/50777550441)包含多个 master 提交，另有[仅 Guides 样本](https://github.com/zilliztech/zdoc/actions/runs/50793281695) | 对典型文档变更分别统计合并至 dev、排队和执行耗时，验证 10 分钟目标及失败后的补发。混合改动和全量重建单列 |
 | Guides 零飞书依赖 | 现有 Git TOC 和发布器提供验证入口 | 在隔离环境验证零凭证构建、历史回放、UAT 路由、中文和日文翻译以及 Reference 回归。发布收据无法证明这些结果 |
 
