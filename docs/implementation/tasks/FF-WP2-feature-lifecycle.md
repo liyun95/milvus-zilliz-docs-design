@@ -1,6 +1,6 @@
 # FF-WP2 · 急修、迁移与清理
 
-[实施计划](../feature-based-release.md) · 依赖 [FF-WP1 的组合样本](FF-WP1-feature-release-pilot.md)。文档工程负责工具，作者确认业务归属，文档负责人审核删除。**规划中，当前没有迁移或清理命令。**
+[实施计划](../feature-based-release.md) · 依赖 [FF-WP1 的组合样本](FF-WP1-feature-release-pilot.md)。文档工程负责工具，作者确认业务归属，文档负责人审核删除。[只读急修提醒和迁移清单设计](../../design/14b-feature-lifecycle-audit.md)先行，自动迁移和清理尚未开放。
 
 ## 2A · 急修影响提示
 
