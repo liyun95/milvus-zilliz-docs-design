@@ -1,15 +1,15 @@
 # Phase 4 实施计划 · 按特性发布
 
-2026-12-21 更新。适用于 zdoc Git Guides。[PRD](../prd/feature-based-release.md) · [技术设计 14](../design/14-feature-based-release.md) · [路线图](phase-2-to-4-roadmap.md) · [StructArray 复盘](feature-release-pilot.md)
+2026-12-22 更新。适用于 zdoc Git Guides。[PRD](../prd/feature-based-release.md) · [技术设计 14](../design/14-feature-based-release.md) · [路线图](phase-2-to-4-roadmap.md) · [StructArray 复盘](feature-release-pilot.md)
 
 ## 当前基线
 
 | 能力 | 证据 | 下一道验收 |
 | --- | --- | --- |
-| 功能声明、英文投影、单页目录绑定、只读影响报告 | [工具 PR #2557](https://github.com/zilliztech/zdoc/pull/2557) 和[测试](https://github.com/zilliztech/zdoc/tree/master/packages/docs-tooling/src/features/testing) | 把正文、目录和依赖放入同一候选回放 |
+| 功能声明、英文投影、单页目录绑定、只读影响报告 | [工具 PR #2557](https://github.com/zilliztech/zdoc/pull/2557) 和[测试](https://github.com/zilliztech/zdoc/tree/master/packages/docs-tooling/src/features/testing) | 复核目录、依赖与页面组合样本 |
 | 跨页预览和产品过滤 | [内容 PR #2562](https://github.com/zilliztech/zdoc/pull/2562) 和[同步 PR #2564](https://github.com/zilliztech/zdoc/pull/2564)，英文 UAT 四个页面符合预期 | 由另一位作者独立操作 |
-| 发 A 留 B、回到预览 | 已在隔离环境演练正文 | 补齐目录、依赖及新候选验收。首次生产发布按业务窗口另行授权 |
-| 站点构建和审批 | 声明变化触发两站全量处理。负责人审核靠人工执行 | 先验证只读增量计划和审批差异判断 |
+| 发 A 留 B、回到预览 | 已完成隔离组合与[转正和撤回对照](https://github.com/liyun95/zdoc/actions/runs/50974001481) | 由第二位作者复核新候选。首次生产发布按业务窗口另行授权 |
+| 站点构建和审批 | 声明变化仍触发两站处理。已有只读负责人审核检查 | [内部任务、页面验收与人工放行](tasks/FF-WP1-jenkins-acceptance.md) |
 | 兼容、清理和中文 | 旧页可继续使用现有语法。中文目录可绑定单页 | 待评估急修、迁移、清理和中文正文扩展 |
 
 ## 交付顺序
@@ -18,7 +18,7 @@
 | --- | --- | --- | --- |
 | 0 · 统一作者入口 | 文档团队，基于已合入的工具 | PRD、技术设计、本文、任务卡、复盘、Toolkit 和 zdoc Skill | 示例经真实 CLI 核验，网站构建和 Skill 契约通过。分别记录评审、合并和发布状态 |
 | 1 · 扩大试点 | 作者与文档负责人，依赖批次 0 | [FF-WP1](tasks/FF-WP1-feature-release-pilot.md) 的组合用例、第二位作者走读和发布检查表 | 同一候选中 A 进入 current、B 仍在 next，撤回后正文和目录恢复。未授权上线时止于隔离环境或指定 UAT |
-| 2 · 降低等待与误发风险 | 工程与发布负责人，依赖批次 1 的基准用例 | FF-WP1 的增量对照、审批和英文 UAT 自动验收分别提案 | 等价、拒绝错误版本、重复事件去重和失败回退均有证据，生产仍需审批 |
+| 2 · 降低等待与误发风险 | 工程与发布负责人，依赖批次 1 的基准用例 | 按[设计 14A](../design/14a-english-guides-uat.md)接入已验证的工具，先只读再联调 | 等价、拒绝错误版本、重复事件去重和失败回退均有证据，生产仍需审批 |
 | 3 · 内容生命周期 | 作者与工程，依赖批次 1 | [FF-WP2](tasks/FF-WP2-feature-lifecycle.md) 的急修提示、迁移及清理分别评审 | 在真实旧页比较通道输出，恢复演练通过后再考虑弃用 |
 | 4 · 中文扩展 | 本地化团队，依赖批次 1 的英文样本 | [FF-WP3](tasks/FF-WP3-feature-localization.md) 的译文复用验证与原生中文可行性结论 | 守住已发布英文输入边界，已有双发页保持兼容，由中文负责人决定是否扩大 |
 

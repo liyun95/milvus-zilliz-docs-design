@@ -4,6 +4,14 @@
 
 [Phase 3 实施计划](../git-toc-and-feishu-retirement.md) · [设计 13](../../design/13-git-toc-and-pure-git-fetch.md) · [zdoc 操作手册](https://github.com/zilliztech/zdoc/blob/master/README.md#git-guides-publication-and-rollback)
 
+## 12 月 22 日复核
+
+[#2614](https://github.com/zilliztech/zdoc/pull/2614) 缩小了只改发布 CLI 的重建范围。[#2629](https://github.com/zilliztech/zdoc/pull/2629) 接入按证据复用 Shared 页面和队列内的提前退出。[同步 PR #2630](https://github.com/zilliztech/zdoc/pull/2630) 合入后，[运行 51078112630](https://github.com/zilliztech/zdoc/actions/runs/51078112630) 写入了[两站发布结果](https://github.com/zilliztech/zdoc/blob/4b4243bd32763875a7860cdad3716cb74b4217e2/generated/guides-publish-state.json)。从 master 合并至该任务结束为 41 分 56 秒。这次变更包含构建工具，首次按新收据全量生成，不能用于判断日常文档更新的 10 分钟目标。
+
+- **重复任务。** [工作流](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/.github/workflows/sync-master-tooling-to-dev.yml#L112-L121)仍与其他写入者共用队列。在锁内重新选定 master，确认已同步、dev 未移动且水位匹配后，才跳过依赖安装、发布和归档。历史高峰的 20 个重复任务在隔离回放中均可提前退出。接下来采集真实跳过记录和锁内耗时。
+- **复用。** 下一次符合条件的发布须核对真实命中页数、生成和验证分别耗时、失败回退以及产物等价。分列纯文档、翻译、混合提交和工具变更。
+- **凭证选择。** [Shared 自动查找](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/packages/docs-tooling/src/shared-docs/adapters/updates/git-publisher.js#L9)的最近 20 次查询可能被无写入任务占满。覆盖有效发布落在第 21 次的情形。缺少可认证的发布时暂停，不能把无写入成功当作新凭证。
+
 ## 两次可复核的发布
 
 | 证据 | 合批与混合改动 | 仅 Guides 改动 |

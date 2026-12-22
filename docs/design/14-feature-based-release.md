@@ -146,8 +146,8 @@ pnpm docs-tooling features report --promote external-collection-structarray-proj
 
 ## 6. 演进约束
 
-[原始完整设计](https://github.com/liyun95/milvus-zilliz-docs-design/blob/54f3964fbd6b302eca6bfe432c8b3048ba497ae1/docs/design/14-feature-based-release.md)保留早期算法设想。当前功能 CLI 只提供报告。以下能力按[实施计划](../implementation/feature-based-release.md)分别交付。
+[原始完整设计](https://github.com/liyun95/milvus-zilliz-docs-design/blob/54f3964fbd6b302eca6bfe432c8b3048ba497ae1/docs/design/14-feature-based-release.md)保留早期算法设想。[单功能工具](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/runbook/feature-release.md)现已支持拟定阶段变更、差异比较、检查负责人批准、模拟 UAT 请求和核对部署及页面记录。它不触发部署。[设计 14A](14a-english-guides-uat.md)说明后续内部任务如何接入。以下能力按[实施计划](../implementation/feature-based-release.md)分别交付。
 
-- 增量规划先只读比较新旧依赖图，不能证明输出等价就保留全量。自动验收限已授权环境。
+- 转正和撤回已完成[隔离 CI 对照](https://github.com/liyun95/zdoc/actions/runs/50974001481)。生产中的声明变更仍保守处理两站，Shared 页面按收据单独判定能否复用。自动验收限已授权环境。
 - 急修提醒只提示待发分支可能遗漏的修改。迁移和清理需独立评审、可恢复并证明输出等价。暂不批量归类旧标签。
 - 中文原生投影和译文复用优化须先证明翻译边界和手册兼容性。英文旧语法的弃用需单独决策，保留双通道运行时。

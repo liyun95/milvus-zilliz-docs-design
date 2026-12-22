@@ -1,6 +1,6 @@
 # Phase 2–4 工程实施计划与工作包拆解
 
-**2026-12-21**　Phase 2 正文迁移完成。Phase 3 Git 目录和自动发布已落地，历史依赖尚待清理。Phase 4 英文预览试点已通过 UAT。各阶段的实施计划和证据见下表。
+**2026-12-22**　Phase 2 正文迁移完成。Phase 3 Git 目录和自动发布已落地，历史依赖尚待清理。Phase 4 英文预览试点已通过 UAT。各阶段的实施计划和证据见下表。
 
 沿用 Phase 1 与中文 Guides 已验证的 **Controller（拆包、接口锁定与审阅）+ 并行 Worker + 一卡一 PR** 协作模式；每张 PR 须满足 `pnpm test:for-change` 零矩阵缺口、分支保护检查全绿与真实保留产物隔离回放验收。
 
@@ -57,17 +57,17 @@ CD-WP2 (PR 校验门禁 +         CD-WP3 (Fetch 混源路由 +        CD-WP4 (lo
 | **TOC-WP1** | `toc/` Schema、校验与导出 CLI | ✅ 已上线（[`#2319`](https://github.com/zilliztech/zdoc/pull/2319) + 瘦身 [`#2386`](https://github.com/zilliztech/zdoc/pull/2386)/[`#2387`](https://github.com/zilliztech/zdoc/pull/2387)） | `toc/{en,zh-CN}/guides/` 声明式目录、`toc validate`/`build`/`export-feishu`/`pr-diff`、默认派生零手写 `key:`、`extra_sidebars` 简写与 `toc-validate.yml` PR 门禁 | [TOC-WP1](./tasks/TOC-WP1-toc-schema-validator-and-exporter.md) |
 | **TOC-WP2** | 目录影子比对 | 比对工具已交付 | [#2326](https://github.com/zilliztech/zdoc/pull/2326) 实现六项比对。切换 Git 后跳过旧旁路，连续 3–5 天的历史报告待核实 | [TOC-WP2](./tasks/TOC-WP2-shadow-mode-comparison.md) |
 | **TOC-WP3** | Git 目录与 Shared 适配 | 已切流 | [#2330](https://github.com/zilliztech/zdoc/pull/2330) 和 [#2332](https://github.com/zilliztech/zdoc/pull/2332) 接入 Git 目录，发布收据确认 `toc_source: git` | [TOC-WP3](./tasks/TOC-WP3-git-toc-cutover-and-shared-docs-adapter.md) |
-| **TOC-WP4** | 同步与自动发布 | 已有生产写入 dev 的证据 | [#2343](https://github.com/zilliztech/zdoc/pull/2343) 提供离线内核，[#2440](https://github.com/zilliztech/zdoc/pull/2440) 将自动发布接入同步流程。性能、翻译与异常恢复仍需分别验收 | [TOC-WP4](./tasks/TOC-WP4-single-push-router-and-incremental-publish.md) |
+| **TOC-WP4** | 同步与自动发布 | 已有生产写入 dev 的证据 | [#2343](https://github.com/zilliztech/zdoc/pull/2343) 提供离线内核，[#2440](https://github.com/zilliztech/zdoc/pull/2440) 将自动发布接入同步流程。[#2629](https://github.com/zilliztech/zdoc/pull/2629) 加入 Shared 复用和锁内提前退出，实际命中、翻译与异常恢复仍需分别验收 | [TOC-WP4](./tasks/TOC-WP4-single-push-router-and-incremental-publish.md) |
 | **TOC-WP5** | 旧依赖清理 | 待验收 | 先迁移工作流、快照和回放消费者，保留 Fetch 回退和 Reference，再逐项清理 | [TOC-WP5](./tasks/TOC-WP5-lark-guides-cleanup-and-zero-credential-replay.md) |
 
 ---
 
 ## 3. Phase 4 · 按特性发布
 
-**2026-12-21**　[英文业务试点](feature-release-pilot.md)已到 UAT。按[独立实施计划](feature-based-release.md)推进。保留 current / next 两个视图和 Shared 的独立版本流程。
+**2026-12-22**　[英文业务试点](feature-release-pilot.md)已到 UAT。按[独立实施计划](feature-based-release.md)推进。保留 current / next 两个视图和 Shared 的独立版本流程。
 
 | 工作包 | 已具备 | 待验收 | 依赖 |
 | --- | --- | --- | --- |
-| [FF-WP1 核心与发布验证](tasks/FF-WP1-feature-release-pilot.md) | 英文正文、单页目录、只读报告、英文 UAT | 组合验收、增量对照、审批和 UAT 自动化 | Git Guides 与目录 |
+| [FF-WP1 核心与发布验证](tasks/FF-WP1-feature-release-pilot.md) | 英文正文、单页目录、英文预览 UAT、隔离组合与增量对照、只读审批核验 | 第二位作者走读、[Jenkins 联调](tasks/FF-WP1-jenkins-acceptance.md)、首次转正与恢复 | Git Guides 与目录 |
 | [FF-WP2 生命周期](tasks/FF-WP2-feature-lifecycle.md) | 旧页兼容、人工核对 | 急修提醒、分批迁移、等价清理 | WP1 组合样本，清理另需生产验收 |
 | [FF-WP3 中文](tasks/FF-WP3-feature-localization.md) | 中文单页绑定与现有翻译流程 | 译文复用、原生中文可行性 | WP1 已发布英文样本 |
