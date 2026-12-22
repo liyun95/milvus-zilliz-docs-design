@@ -29,6 +29,8 @@
 
 先用 [`feature-release uat`](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/runbook/feature-release.md#check-the-candidate-after-deployment) 取得目标页面和可信构建身份，再独立采集浏览器观察，最后用同一请求重新核验。
 
+首次不传 `--views` 时，预期退出码为 2，结论为 `hold`。只有原因恰为 `page-checks-required` 时才继续自动采集。如果还要求 `confirm-current-build-in-jenkins`，保留人工核实路径，不能自动放行。其余暂停原因、命令错误或缺少部署身份均不得启动自动采集。带回观察后仍需核验部署记录，成功也只到 `manual-confirmation-required`。
+
 - **部署证明。** Jenkins 的固定构建可查成功的英文部署阶段、唯一的 `output.json`、源提交、构建镜像与实际部署摘要。固定构建或只读历史归档仍需人工确认当前环境。新部署开始、失败、回滚或环境无法查询时须停下。不能把最近一次成功的构建视作当前在线版本。
 - **查询路径。** 首选在内网复用现有只读能力。若团队选择由发布方维护 GitHub Deployments，则复用[专用发布者协议](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/runbook/shared-guides-generation.md#publish-english-uat-evidence)，失效旧记录并核实新记录。此次不创建 App，不回传内部地址或凭证。Shared Guides 的 WP13 与[早期凭证提案](https://github.com/liyun95/milvus-zilliz-docs-design/pull/97)单独评审。
 - **页面观察。** 使用无凭证的隔离浏览器执行者，由受信操作方指定两个同一候选的独立视图入口。校验路径、语言、手册、实际通道、页面加载与正文标记次数。每个目标都测两个视图，受产品条件过滤的位置仍需检查零次。若只能访问预览视图，不能以现有生产站替代候选的正式视图。允许把同一候选镜像在内网以两个通道运行，记录与实际 UAT 的区别。
@@ -38,6 +40,6 @@
 
 预览验收后，仅修改目标声明的 `stage`，单独开 PR。新 `current` 候选必须重新发布、部署 UAT 并检查两本手册的两个视图。B 留在 `next` 时不得出现在 `current`。发布负责人另行批准后，按站点使用同一新候选在 UAT 验收的镜像摘要。保留既有人工卡点，不要求把两次 Jenkins 运行合成一次。
 
-撤回按相反方向单独提审，先检查依赖，再重新构建和验收。紧急故障按既有运维流程先恢复已验收镜像并更新环境记录，之后对齐源稿。任何工具输出都不能批准生产。
+撤回按相反方向单独提审，先检查依赖，再重新构建和验收。紧急故障按既有运维流程先恢复[有成功生产发布记录的同站镜像](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/README.md#L545)并更新环境记录，之后对齐源稿。任何工具输出都不能批准生产。
 
 [工程顺序、责任人与验收用例](../implementation/tasks/FF-WP1-jenkins-acceptance.md) · [阶段总览](../implementation/phase-2-to-4-roadmap.md)

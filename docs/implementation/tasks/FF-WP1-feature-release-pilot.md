@@ -8,9 +8,11 @@
 
 | 工程交付 | 已核实 | 仍需验证 |
 | --- | --- | --- |
-| [#2586](https://github.com/zilliztech/zdoc/pull/2586) 与 [#2614](https://github.com/zilliztech/zdoc/pull/2614) | 全量和增量转正、撤回的[真实 CI 隔离对照](https://github.com/liyun95/zdoc/actions/runs/50974001481)通过，正文与目录组合、依赖和双手册已演练 | 真实转正、中文复用差异和独立作者验收 |
+| [#2586](https://github.com/zilliztech/zdoc/pull/2586) 与 [#2614](https://github.com/zilliztech/zdoc/pull/2614) | 以 StructArray 两篇现有页面完成单功能转正、撤回的[真实 CI 全量和增量对照](https://github.com/liyun95/zdoc/actions/runs/50974001481) | 真实转正、中文复用差异和独立作者验收 |
 | [#2587](https://github.com/zilliztech/zdoc/pull/2587) | 单功能补丁、差异、负责人核验、模拟事件和 UAT 观察核对。过期审批、旧镜像、重复和缺证会停止 | 负责人策略在受信环境启用、真实自动触发、当前部署证明 |
 | [#2629](https://github.com/zilliztech/zdoc/pull/2629) | [本次发布](https://github.com/zilliztech/zdoc/actions/runs/51078112630)认证到英文 `641cd7bc79` 和最终 `4b4243bd32`。两篇指南共四份输出匹配。空台账模拟可申请，已登记时暂停 | 未取得本候选的可信当前 UAT 记录。旧预览记录不能代替本候选 |
+
+另有[本地组合回放](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/scripts/docs-workflow/replay-pure-git-publish.test.js#L2146-L2268)使用 `account` 和 `backup` 两个样例，验证选发、撤回、双手册、正文、目录与新旧路由清单。依赖错误单独测试。真实网关直达与重定向仍需验证。
 
 下列复选项按完整退出条件勾选。已交付的工程能力与仍需人工或在线验收的部分分开记录。
 

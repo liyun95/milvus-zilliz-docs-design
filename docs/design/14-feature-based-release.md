@@ -2,7 +2,7 @@
 
 **决策记录 · 2026-12-21**　[产品需求](../prd/feature-based-release.md) · [实施计划](../implementation/feature-based-release.md) · [英文试点](../implementation/feature-release-pilot.md)
 
-对照 [zdoc 基线](https://github.com/zilliztech/zdoc/tree/c6a0fb1b7c6c854aba580800796661e4e9123cac) 和[操作手册](https://github.com/zilliztech/zdoc/blob/master/runbook/release-channel-gating.md#releasing-one-feature-in-git-managed-guides)。下文第 1–5 节描述试点契约，第 6 节列出尚待实现的能力。
+对照 [zdoc 基线](https://github.com/zilliztech/zdoc/tree/c6a0fb1b7c6c854aba580800796661e4e9123cac) 和[操作手册](https://github.com/zilliztech/zdoc/blob/master/runbook/release-channel-gating.md#releasing-one-feature-in-git-managed-guides)。下文第 1–5 节描述试点契约，第 6 节区分已验证能力和后续约束。
 
 ## 1. 分层与语法决策
 
@@ -142,7 +142,7 @@ pnpm docs-tooling features report --promote external-collection-structarray-proj
 1. 作者以 `stage: next` 登记预览，经正常评审后跟进同步、发布收据、站点提交和 UAT 页面。
 2. 转正时另提只改目标声明的 PR。文档负责人需审核转正、撤回和删除。CODEOWNERS 只能路由评审，分阶段强制审批尚未自动执行。
 3. 校验 `publication.json` 中发布状态、站点提交与 `result_sha`，确认包含预期变更。记录新候选的提交和各站镜像摘要。核查新 `current` 包含 A、不含待发 B，`next` 仍包含两者。经 Jenkins 审批后按站部署已验收的同一摘要，并核查线上结果。
-4. 延期可保持 `next`。撤回已转正的功能需先处理依赖，经评审改回 `next` 后重建重验。彻底取消还要恢复旧文、解除引用并检查目录。紧急恢复由发布负责人按运维流程恢复已验收镜像，再协调源码状态。
+4. 延期可保持 `next`。撤回已转正的功能需先处理依赖，经评审改回 `next` 后重建重验。彻底取消还要恢复旧文、解除引用并检查目录。紧急恢复由发布负责人按运维流程恢复有成功生产发布记录的同站镜像，再协调源码状态。
 
 ## 6. 演进约束
 
