@@ -1,6 +1,8 @@
 # Phase 4 实施计划 · 按特性发布
 
-2026-12-22 更新。适用于 zdoc Git Guides。[PRD](../prd/feature-based-release.md) · [技术设计 14](../design/14-feature-based-release.md) · [路线图](phase-2-to-4-roadmap.md) · [StructArray 复盘](feature-release-pilot.md)
+2026-12-23 更新。适用于 zdoc Git Guides。[PRD](../prd/feature-based-release.md) · [技术设计 14](../design/14-feature-based-release.md) · [路线图](phase-2-to-4-roadmap.md) · [StructArray 复盘](feature-release-pilot.md)
+
+[12 月 23 日隔离验收](feature-rollout-rehearsal-2026-12-23.md)包含两个功能、部署登记、双视图检查、历史迁移和中文复用。登记、浏览器采集和急修提示均为待评审的本地工程候选。已合入的发布工具仍按原手册操作。
 
 ## 当前基线
 
@@ -10,7 +12,7 @@
 | 跨页预览和产品过滤 | [内容 PR #2562](https://github.com/zilliztech/zdoc/pull/2562) 和[同步 PR #2564](https://github.com/zilliztech/zdoc/pull/2564)，英文 UAT 四个页面符合预期 | 由另一位作者独立操作 |
 | 发 A 留 B、回到预览 | 已完成隔离组合与[转正和撤回对照](https://github.com/liyun95/zdoc/actions/runs/50974001481) | 由第二位作者复核新候选。首次生产发布按业务窗口另行授权 |
 | 站点构建和审批 | 声明变化仍触发两站处理。已有只读负责人审核检查 | [内部任务、页面验收与人工放行](tasks/FF-WP1-jenkins-acceptance.md) |
-| 兼容、清理和中文 | 旧页可继续使用现有语法。中文目录可绑定单页 | 待评估急修、迁移、清理和中文正文扩展 |
+| 兼容、清理和中文 | 旧页可继续使用现有语法。中文目录可绑定单页 | 评审[作者工具](../design/14b-feature-lifecycle-audit.md)与[中文复用方案](../design/14c-feature-localization.md)，等待首发和恢复演练后再清理 |
 
 ## 交付顺序
 

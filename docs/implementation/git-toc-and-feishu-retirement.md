@@ -6,6 +6,8 @@
 
 ## 1. 核验基线与验收范围
 
+[12 月 23 日隔离核对](feature-rollout-rehearsal-2026-12-23.md)覆盖双站构建、链接报告、回退工作流和路由清单。Geometry 的两份英文输出仍有内部链接，旧抓取入口仍传递应用凭证。保留现有回退与权限配置。
+
 12 月 22 日的[优化与回放记录](tasks/TOC-WP4-single-push-router-and-incremental-publish.md#12-月-22-日复核)补充了后来合入的复用和快速退出能力。下面保留 12 月 21 日的取证基线。
 
 按 [master 4c86a012d8](https://github.com/zilliztech/zdoc/tree/4c86a012d8e43c60afbfc103d1d280ccdd55ec13) 核对实现，按 [dev 50123a692c](https://github.com/zilliztech/zdoc/blob/50123a692c2d6b39adebec35e475ad08fc1fe4a5/generated/guides-publish-state.json) 核对发布状态。该收据对应 `master ab5830d7ba56`。代码核验版本比这次发布更新。

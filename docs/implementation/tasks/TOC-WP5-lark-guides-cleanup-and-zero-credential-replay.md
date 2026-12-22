@@ -4,6 +4,10 @@
 
 [设计 13](../../design/13-git-toc-and-pure-git-fetch.md) · [实施计划](../git-toc-and-feishu-retirement.md) · [发布与回退手册](https://github.com/zilliztech/zdoc/blob/master/README.md#git-guides-publication-and-rollback)
 
+## 12 月 23 日核查结果
+
+[隔离验收](../feature-rollout-rehearsal-2026-12-23.md)在 master `34f171baac` 和 dev `4b4243bd32` 复核了既有依赖。空环境构建和三个离线回放套件通过。上游 Geometry 链接、Fetch 回退调用、历史权限归档与恢复核对尚未完成。下面各项按整体退出条件记录，不凭一次构建勾选清理完成。
+
 ## 先核查依赖
 
 以下是 [zdoc 4c86a012d8](https://github.com/zilliztech/zdoc/tree/4c86a012d8e43c60afbfc103d1d280ccdd55ec13) 的检查范围。实施前重新核查受审版本、真实 dev 基线、工作流调用和恢复演练。
