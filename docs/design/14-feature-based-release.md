@@ -2,7 +2,7 @@
 
 **决策记录 · 2026-12-21**　[产品需求](../prd/feature-based-release.md) · [实施计划](../implementation/feature-based-release.md) · [英文试点](../implementation/feature-release-pilot.md)
 
-对照 [zdoc 基线](https://github.com/zilliztech/zdoc/tree/c6a0fb1b7c6c854aba580800796661e4e9123cac) 和[操作手册](https://github.com/zilliztech/zdoc/blob/master/runbook/release-channel-gating.md#releasing-one-feature-in-git-managed-guides)。下文第 1–5 节描述试点契约，第 6 节列出尚待实现的能力。
+对照 [zdoc 基线](https://github.com/zilliztech/zdoc/tree/c6a0fb1b7c6c854aba580800796661e4e9123cac) 和[操作手册](https://github.com/zilliztech/zdoc/blob/master/runbook/release-channel-gating.md#releasing-one-feature-in-git-managed-guides)。下文第 1–5 节描述试点契约，第 6 节区分已验证能力和后续约束。
 
 ## 1. 分层与语法决策
 
@@ -142,12 +142,12 @@ pnpm docs-tooling features report --promote external-collection-structarray-proj
 1. 作者以 `stage: next` 登记预览，经正常评审后跟进同步、发布收据、站点提交和 UAT 页面。
 2. 转正时另提只改目标声明的 PR。文档负责人需审核转正、撤回和删除。CODEOWNERS 只能路由评审，分阶段强制审批尚未自动执行。
 3. 校验 `publication.json` 中发布状态、站点提交与 `result_sha`，确认包含预期变更。记录新候选的提交和各站镜像摘要。核查新 `current` 包含 A、不含待发 B，`next` 仍包含两者。经 Jenkins 审批后按站部署已验收的同一摘要，并核查线上结果。
-4. 延期可保持 `next`。撤回已转正的功能需先处理依赖，经评审改回 `next` 后重建重验。彻底取消还要恢复旧文、解除引用并检查目录。紧急恢复由发布负责人按运维流程恢复已验收镜像，再协调源码状态。
+4. 延期可保持 `next`。撤回已转正的功能需先处理依赖，经评审改回 `next` 后重建重验。彻底取消还要恢复旧文、解除引用并检查目录。紧急恢复由发布负责人按运维流程恢复有成功生产发布记录的同站镜像，再协调源码状态。
 
 ## 6. 演进约束
 
-[原始完整设计](https://github.com/liyun95/milvus-zilliz-docs-design/blob/54f3964fbd6b302eca6bfe432c8b3048ba497ae1/docs/design/14-feature-based-release.md)保留早期算法设想。当前功能 CLI 只提供报告。以下能力按[实施计划](../implementation/feature-based-release.md)分别交付。
+[原始完整设计](https://github.com/liyun95/milvus-zilliz-docs-design/blob/54f3964fbd6b302eca6bfe432c8b3048ba497ae1/docs/design/14-feature-based-release.md)保留早期算法设想。[单功能工具](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/runbook/feature-release.md)现已支持拟定阶段变更、差异比较、检查负责人批准、模拟 UAT 请求和核对部署及页面记录。它不触发部署。[设计 14A](14a-english-guides-uat.md)说明后续内部任务如何接入。以下能力按[实施计划](../implementation/feature-based-release.md)分别交付。
 
-- 增量规划先只读比较新旧依赖图，不能证明输出等价就保留全量。自动验收限已授权环境。
-- 急修提醒只提示待发分支可能遗漏的修改。迁移和清理需独立评审、可恢复并证明输出等价。暂不批量归类旧标签。
+- 转正和撤回已完成[隔离 CI 对照](https://github.com/liyun95/zdoc/actions/runs/50974001481)。生产中的声明变更仍保守处理两站，Shared 页面按收据单独判定能否复用。自动验收限已授权环境。
+- [急修提醒与迁移清单](14b-feature-lifecycle-audit.md)只提示待发分支可能遗漏的修改，并协助作者分类。迁移和清理需独立评审、可恢复并证明输出等价。暂不批量归类旧标签。
 - 中文原生投影和译文复用优化须先证明翻译边界和手册兼容性。英文旧语法的弃用需单独决策，保留双通道运行时。
