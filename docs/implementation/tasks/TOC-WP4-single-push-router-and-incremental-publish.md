@@ -11,7 +11,7 @@
 - **重复任务。** [工作流](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/.github/workflows/sync-master-tooling-to-dev.yml#L112-L121)仍与其他写入者共用队列。在锁内重新选定 master，确认已同步、dev 未移动且水位匹配后，才跳过依赖安装、发布和归档。历史高峰的 20 个重复任务在隔离回放中均可提前退出。12 月 23 日（北京时间）的[定时同步](https://github.com/zilliztech/zdoc/actions/runs/51134489188)执行了提前退出，未生成归档。总计 20 分 07 秒，其中从任务创建到首个作业开始为 19 分 53 秒，作业运行 13 秒，结束上报 1 秒。观察到等待状态，作业在[定时 Fetch](https://github.com/zilliztech/zdoc/actions/runs/51132797530)结束 8 秒后开始。开始前的耗时含调度开销，不能全部算作持锁时间。提前退出节省作业执行时间，仍须排队。
 - **第二次观察。** 同日 08:34（北京时间）的[定时同步](https://github.com/zilliztech/zdoc/actions/runs/51209540020)使用同一份 master 和相同的工作流。两次的步骤状态逐一相同，作业均执行 13 秒。这次启动前等待 6 秒，作业完成到任务结束不足 1 秒，总计 19 秒。两次总耗时差 19 分 48 秒，其中 19 分 47 秒来自启动前等待。两次均未发布 Guides，不能用这组数字估计有内容变更时的增量构建收益。
 - **复用。** 已观察到中文按页复用。仍须用符合条件的英文发布验证 Shared 复用、回退与产物等价，分开记录生成和验证时间。
-- **凭证选择。** [Shared 自动查找](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/packages/docs-tooling/src/shared-docs/adapters/updates/git-publisher.js#L9)的最近 20 次查询可能被无写入任务占满。复核 45 个历史窗口，36 个含在途任务，9 个能选出候选，工具改动前后结果一致。峰值窗口中 20 次无写入任务将[较近的同步发布](https://github.com/zilliztech/zdoc/actions/runs/50948492321)挤至第 21 位，查找工具选出[更早的 Fetch](https://github.com/zilliztech/zdoc/actions/runs/50273260237)。这只反映候选选择。Shared 的核验仍需认证对应发布和部署记录。英文 Feature 显式传入运行编号，不采用该查找机制。缺少可认证的发布时暂停，不能把无写入成功当作新凭证。
+- **修复前的凭证选择。** [Shared 自动查找](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/packages/docs-tooling/src/shared-docs/adapters/updates/git-publisher.js#L9)的最近 20 次查询可能被无写入任务占满。复核 45 个历史窗口，36 个含在途任务，9 个能选出候选，工具改动前后结果一致。峰值窗口中 20 次无写入任务将[较近的同步发布](https://github.com/zilliztech/zdoc/actions/runs/50948492321)挤至第 21 位，查找工具选出[更早的 Fetch](https://github.com/zilliztech/zdoc/actions/runs/50273260237)。这只反映候选选择。Shared 的核验仍需认证对应发布和部署记录。英文 Feature 显式传入运行编号，不采用该查找机制。缺少可认证的发布时暂停，不能把无写入成功当作新凭证。
 
 ## 12 月 23 日复核
 
@@ -41,7 +41,7 @@
 
 两次 Guides 步骤都成功，计时日志仅有读取基线和规划。基于[原发布状态](https://github.com/zilliztech/zdoc/blob/8c83d80adff12bb9b947745a88a8b21125365f0b/generated/guides-publish-state.json)与实际的 29 个变更路径，本地复核得到 `tooling-only`。两次均无新 Guides 发布收据，不能据此申请英文 UAT。此例包含两次工具变更，不计入日常稿件发布的耗时样本。
 
-建议在涉及同步控制器、选择规则和相关依赖的 PR 上，提前执行同一组专项测试。用这次缺少模块的副本作为反例，要求在合入前失败，补齐后通过。保留发布阶段的身份核对和验证。现有[站点检查](https://github.com/zilliztech/zdoc/blob/9f4bb30308cc3cb8d8533c23c8308a7b66df449f/.github/workflows/site-validation.yml#L222-L245)与本地测试选择器分开运行，前置检查仍需单独实施。
+[修复与反例](../phase-3-4-acceptance-2026-12-23.md#两处校验修复)已覆盖缺少模块的副本和第 21 条发布记录。[#2654](https://github.com/zilliztech/zdoc/pull/2654) 在合入前执行相同的专项测试。[#2655](https://github.com/zilliztech/zdoc/pull/2655) 为 Shared 增加有上限的查找。两者均保留来源核对和发布阶段的检查。
 
 ## 两次可复核的发布
 
@@ -102,8 +102,10 @@
 
 ### 下一轮工程的验收顺序
 
+勾选只记录[本轮两处修复](../phase-3-4-acceptance-2026-12-23.md#第三阶段)的工程核验。[耗时记录](../phase-3-4-acceptance-2026-12-23.md#合入后多久写入-dev)分开计算了站点验证与最后写入。后续优化须在各自候选上重跑。
+
 [双功能隔离对照](../feature-rollout-rehearsal-2026-12-23.md)已覆盖相同输入下的三轮产物比较。后续在不写入生产的 CI 作业中分别取英文段落转正、整页导航变化、仅译文变化三个样本。每个样本记录规划原因、缓存来源和拒绝原因，逐项核对内容、目录、收据归属及两站校验。仍按原规则验证生产候选。任何证据缺失或不匹配都不能用作放行依据。
 
-- [ ] 先记录输入版本、队列耗时、站点范围和上次已发布水位。对实际改动运行 `pnpm test:for-change -- --base origin/master --head HEAD`，执行选中命令的并集。
-- [ ] 在隔离环境运行 `pnpm test:replay:git-toc`、`pnpm test:replay:pure-git-publish` 和工作流策略测试。覆盖 Fetch、翻译或恢复时扩展至对应完整回放。真实保留产物先预检，使用独立裸仓，保留证据目录。
+- [x] 先记录输入版本、队列耗时、站点范围和上次已发布水位。对实际改动运行 `pnpm test:for-change -- --base origin/master --head HEAD`，执行选中命令的并集。
+- [x] 在隔离环境运行 `pnpm test:replay:git-toc`、`pnpm test:replay:pure-git-publish` 和工作流策略测试。覆盖 Fetch、翻译或恢复时扩展至对应完整回放。真实保留产物先预检，使用独立裸仓，保留证据目录。
 - [ ] 发布负责人分别记录发布、回退、站点验收和翻译结果。先完成 [WP5](./TOC-WP5-lark-guides-cleanup-and-zero-credential-replay.md) 的依赖审计，再决定哪些旧路径可以移除。[Feature 试点](../feature-release-pilot.md)仅通过英文 UAT，未发生产。Shared Promote 仍独立验收。

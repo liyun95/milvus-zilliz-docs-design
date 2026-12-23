@@ -8,6 +8,8 @@
 
 [隔离验收](../feature-rollout-rehearsal-2026-12-23.md)在 master `34f171baac` 和 dev `4b4243bd32` 复核了既有依赖。空环境构建和三个离线回放套件通过。上游 Geometry 链接、Fetch 回退调用、历史权限归档与恢复核对尚未完成。下面各项按整体退出条件记录，不凭一次构建勾选清理完成。
 
+[跟进结果](../phase-3-4-acceptance-2026-12-23.md#飞书依赖何时能退役)补查了日文手册。Milvus 已有[上游修复 PR](https://github.com/milvus-io/milvus-docs/pull/3953)。隔离构建已核对三种语言的 Guides 目录和全部待发整页。退役只覆盖隔离样本。待上游合入并更新 Shared 锁定版本，再核对英文两本手册、日文派生结果与既有中文。
+
 - **历史链接。** 134 条 Shared Guides 记录中，131 条能对应 262 个历史别名，另 3 条为 Git 独有。2,048 个提交的有界检查仅能覆盖 38 条，另外 93 条在更深的历史中可达。隔离裸仓验证恢复 19 个快照对象，其中 17 个历史快照，全部别名可复原，损坏归档被拒绝。尚未验证旧系统实际权限恢复。清理前要保留可查找的归档，不能只看最近一段历史。
 - **回退。** 在隔离环境按 `git → fetch → shadow → git` 检查写入路径，保留 Git TOC 和 14 个 Reference 单元。影子运行不产生发布凭证，旧基线、未知状态和不合规重跑均被阻止。未切换线上开关。
 - **日文 Guides。** [调度](https://github.com/zilliztech/zdoc/actions/runs/51058819236)记录 7 个待处理文件，[翻译任务](https://github.com/zilliztech/zdoc/actions/runs/51060106846)与[发布任务](https://github.com/zilliztech/zdoc/actions/runs/51062148926)分别认证。核对了 5 个进度版本、唯一队列单元、7 个日文文件及缓存、对账提交和后续祖先关系。[下一轮调度](https://github.com/zilliztech/zdoc/actions/runs/51070558522)显示该来源待处理文件为 0。这条链路跟随 Git Guides 更新，与同日的 Reference 抓取分开。
