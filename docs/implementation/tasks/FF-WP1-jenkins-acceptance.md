@@ -20,7 +20,11 @@
 
 12 月 23 日（北京时间），[定时 Fetch](https://github.com/zilliztech/zdoc/actions/runs/51132797530)令 `dev` 在[上次 Guides 发布](https://github.com/zilliztech/zdoc/actions/runs/51078112630)之后前进 [15 个提交](https://github.com/zilliztech/zdoc/compare/4b4243bd32763875a7860cdad3716cb74b4217e2...5f37c7a54a817bd5ff0aa36594ed2b1ee7e35e14)。18 个文件都在 Reference 清单目录，Guides 状态文件字节相同。本地缺少新提交对象时核验中止。补齐只读对象后，用旧运行和空登记目录再次验证。`event` 与 `claim` 都以退出码 2 返回 `hold / dev-moved`，没有新增登记。[随后的定时同步](https://github.com/zilliztech/zdoc/actions/runs/51134489188)没有写入内容或生成新收据。
 
-联调时保留这个反例。缺少对象先补齐提交图并重新认证。确认过期则停止自动申请，等待下一次可认证的英文发布，或由发布负责人走人工流程重新确定候选。禁止仅把旧收据的提交号替换为最新 `dev`。若有走过登记的请求，先核查台账、实际队列和部署状态。
+[下一轮发布](https://github.com/zilliztech/zdoc/actions/runs/51219780045)提供了另一个反例。英文中间提交为 `47258e249f`，最终提交为 [d49e82cec5](https://github.com/zilliztech/zdoc/blob/d49e82cec5b20a083670754a06c37f01121eab1d/generated/guides-publish-state.json)。分别核对两份归档的身份和内容。两本手册中用于页面验收的四份文件与前一轮摘要一致。10:16（北京时间）核验时 `dev` 仍是收据所指版本，但 `master` 已从 `557e964e62` 前进到 `584b07ccb6`。`event` 与 `claim` 都返回 `hold / master-moved`，本地登记目录为空。即使页面内容没变，也必须重新确认部署身份。
+
+[12 月 23 日的同步修复](./TOC-WP4-single-push-router-and-incremental-publish.md#同步成功后如何确认-guides-也已处理)补充了第三个反例。同步候选的中英文站点构建均通过，工具也已合入 `dev`，但没有新的 Guides 发布收据。自动申请仍应暂停。
+
+联调时保留这两个反例。缺少对象先补齐提交图并重新认证。确认过期则停止自动申请，等待下一次可认证的英文发布，或由发布负责人走人工流程重新确定候选。禁止仅把旧收据的提交号替换为最新 `dev`。若有走过登记的请求，先核查台账、实际队列和部署状态。
 
 ### 登记、调度与审批的隔离演练
 
