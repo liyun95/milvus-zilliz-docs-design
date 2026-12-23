@@ -29,6 +29,8 @@ Milvus × Zilliz Cloud 文档协作体系的**维护指南、产品方案与技�
 
 ## 各工作线全景
 
+[第三、四阶段验收清单](docs/implementation/phase-3-4-acceptance-2026-12-23.md)按文档工程、负责人、部署平台和业务窗口分工。作者可继续走日常维护流程。
+
 | 工作线 | 当前状态 | 面向维护者 | 方案与技术设计 |
 | --- | --- | --- | --- |
 | **英文 Shared Guides（Phase 1）** | ✅ **工程结项，134 篇已上线**（与 Cloud-only 一起在 Phase 2 切换时共 428 篇英文指南） | [英文共享页日常维护指南](docs/guides/en-shared-guides.md) | [Phase 1 PRD](docs/prd/shared-guides.md) · [技术设计 01–09](docs/design/README.md) |

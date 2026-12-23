@@ -1,12 +1,12 @@
 # Phase 3 实施计划 · Git 目录、自动发布与飞书退役
 
-**2026-12-22**　Git 目录和 Git Guides 自动发布已运行。尚未完成的工作集中在回退、翻译、性能证据和历史依赖清理。作者可继续使用[目录指南](https://liyun95.github.io/zilliz-writers-toolkit/workflows/sidebar-navigation/)和[按特性发布指南](https://liyun95.github.io/zilliz-writers-toolkit/workflows/feature-based-releases/)。
+**2026-12-23**　Git 目录和 Git Guides 自动发布已运行。尚未完成的工作集中在回退、翻译、性能证据和历史依赖清理。作者可继续使用[目录指南](https://liyun95.github.io/zilliz-writers-toolkit/workflows/sidebar-navigation/)和[按特性发布指南](https://liyun95.github.io/zilliz-writers-toolkit/workflows/feature-based-releases/)。
 
 [产品需求](../prd/git-toc-and-feishu-retirement.md) · [设计 13](../design/13-git-toc-and-pure-git-fetch.md) · [总路线图](./phase-2-to-4-roadmap.md)
 
 ## 1. 核验基线与验收范围
 
-[12 月 23 日隔离核对](feature-rollout-rehearsal-2026-12-23.md)覆盖双站构建、链接报告、回退工作流和路由清单。Geometry 的两份英文输出仍有内部链接，旧抓取入口仍传递应用凭证。保留现有回退与权限配置。
+[12 月 23 日隔离核对](feature-rollout-rehearsal-2026-12-23.md)覆盖双站构建、链接报告、回退工作流和路由清单。[逐批耗时与依赖审计](phase-3-4-acceptance-2026-12-23.md#第三阶段)覆盖 15 批发布。Geometry 在英文、日文的两本手册中共四处引用同一内部链接，旧抓取入口仍传递应用凭证。保留现有回退与权限配置。
 
 12 月 22 日的[优化与回放记录](tasks/TOC-WP4-single-push-router-and-incremental-publish.md#12-月-22-日复核)补充了后来合入的复用和快速退出能力。下面保留 12 月 21 日的取证基线。
 

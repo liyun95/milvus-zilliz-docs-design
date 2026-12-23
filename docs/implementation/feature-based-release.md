@@ -4,6 +4,8 @@
 
 [12 月 23 日隔离验收](feature-rollout-rehearsal-2026-12-23.md)包含两个功能、部署登记、双视图检查、历史迁移和中文复用。登记、浏览器采集和急修提示的使用范围以 [zdoc 操作手册](https://github.com/zilliztech/zdoc/blob/master/runbook/feature-release.md)为准。已用现有权限[对照历史部署和站点版本](tasks/FF-WP1-jenkins-acceptance.md#用现有权限核对一次发布)，没有启动部署。
 
+[三轮走读与发布条件](phase-3-4-acceptance-2026-12-23.md#第四阶段)说明每本手册应出现的内容。测试先由文档负责人完成。真实转正需要业务批准与新候选的当前部署记录。
+
 ## 当前基线
 
 | 能力 | 证据 | 下一道验收 |
