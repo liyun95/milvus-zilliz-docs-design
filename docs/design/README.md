@@ -99,7 +99,7 @@ packages/docs-tooling/src/lark/                                # 认得 Docs 指
 | 12 | [Cloud-only 文档源码、共享资产收口与全量迁移](./12-cloud-only-guides.md) | `config/guides/{en,zh-CN}/` 前置收口、`cloud-docs/`、复用 `<include>/<exclude>` 双手册过滤、`localized-docs`（`cloud_page`/`zh_only` + OSS 上传）与存量导入切流 | [Phase 2 产品需求](../prd/cloud-only-guides.md) | [正文迁移已完成](../implementation/cloud-only-guides.md) |
 | 13 | [Git 目录（`toc/`）、飞书退役与纯 Git 发布](./13-git-toc-and-pure-git-fetch.md) | `toc/{en,zh-CN}/guides/` Schema、历史补丁收编、Shadow Mode 比对、纯 Git 增量自动发布与 `master→dev` 融合、异常矩阵与 6 类验收 | [Phase 3 产品需求](../prd/git-toc-and-feishu-retirement.md) | [Git 发布已运行，清理待验收](../implementation/git-toc-and-feishu-retirement.md) |
 | 14 | [按特性发布（Feature-based Release）](./14-feature-based-release.md) | 英文 Cloud 正文投影、中英文单页绑定、影响报告与部署证据 | [Phase 4 产品需求](../prd/feature-based-release.md) | [英文试点与实施计划](../implementation/feature-based-release.md) |
-| 14A | [英文 Cloud Guides 的 Jenkins 验收](./14a-english-guides-uat.md) | 受信登记、部署核验与双视图检查的对接提案 | [Phase 4 产品需求](../prd/feature-based-release.md) | [联调清单](../implementation/tasks/FF-WP1-jenkins-acceptance.md) |
+| 14A | [英文 Cloud Guides 的 Jenkins 验收](./14a-english-guides-uat.md) | 受信登记、部署核验与双视图检查的对接提案 | [Phase 4 产品需求](../prd/feature-based-release.md) | [自查与接入清单](../implementation/tasks/FF-WP1-jenkins-acceptance.md) |
 | 14B | [急修提醒和迁移清单](./14b-feature-lifecycle-audit.md) | 英文替换块比对、歧义处理、旧语法盘点 | [Phase 4 产品需求](../prd/feature-based-release.md) | [实施顺序](../implementation/tasks/FF-WP2-feature-lifecycle.md) |
 | 14C | [英文转正后的中文复用与审校](./14c-feature-localization.md) | 区分正文变更、通道变化和手册范围，保留中文审校 | [Phase 4 产品需求](../prd/feature-based-release.md) | [本地化工作包](../implementation/tasks/FF-WP3-feature-localization.md) |
 

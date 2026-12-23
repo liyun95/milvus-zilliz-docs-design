@@ -2,7 +2,7 @@
 
 [工程计划](feature-based-release.md) · [部署对接](tasks/FF-WP1-jenkins-acceptance.md) · [急修与迁移](tasks/FF-WP2-feature-lifecycle.md) · [中文审校](tasks/FF-WP3-feature-localization.md) · [历史依赖](tasks/TOC-WP5-lark-guides-cleanup-and-zero-credential-replay.md)
 
-**结论**　工程候选可供评审。A 可单独转正和撤回，B 可继续预览。仍需第二位作者走读、确认中文可见范围，并由内部发布方提供当前英文 UAT 身份。保留 Next Channel 的运行时和单页目录能力。暂不批量迁移、清理声明或删除旧发布依赖。
+**结论**　工程候选可供评审。A 可单独转正和撤回，B 可继续预览。本轮由文档负责人自行走读。已核对一次历史部署及站点版本，后续的英文候选尚未取得匹配的部署证明。中文审校属于单独工作包。保留 Next Channel 的运行时和单页目录能力。暂不批量迁移、清理声明或删除旧发布依赖。
 
 本次只在本地评估候选工具。以下发布记录来自已经结束的 GitHub 运行。此次没有触发 Jenkins、申请生产发布、创建凭证或发起付费翻译。
 
@@ -15,7 +15,7 @@
 | 页面 | 使用独立本地裸仓和固定提交，校验两篇英文指南、两本手册的四个文件摘要。完整构建来自上述干净的 dev 提交。候选源码、对照提交与登记目录分别隔离 |
 | 历史迁移 | [变更前](https://github.com/zilliztech/zdoc/tree/b376de9f1feac50b4e81d8659372cd0aa5db064b) 和[变更后](https://github.com/zilliztech/zdoc/tree/d72acf57d835780a962b6efb7223baa56c1905ea)的两份英文源稿。固定其他输入、编译器及导航，比较两种写法 |
 
-## 英文 UAT 与第二位作者验收
+## 英文 UAT 与负责人走读
 
 A 为 `external-collection-structarray-projection`，适用位置为 SaaS 限制页及两本手册的数据源页。BYOC 限制页必须不出现该段。B 为已有的 `knn-search` 单页。仅在本地将 B 的整页预览临时改为同义的功能绑定。KNN 没有在真实仓库转为 Feature。
 
@@ -32,7 +32,7 @@ A 为 `external-collection-structarray-projection`，适用位置为 SaaS 限制
 - 站点自带校验和新增观察工具分别完成两本手册的 8 个页面断言。转正后的 A 在正式和预览视图各命中 3 处。撤回后，正式视图的命中数恢复到 0，预览仍有 3 处。两轮均实测 KNN 在正式视图由客户端显示 404，只能在 SaaS 预览里通过目录打开。另核对 4 种环境配置生成的路由限制，正式、缺省和非法视图均限制 KNN 的两个路径写法。未在真实网关执行。
 - 观察交回原核验器。未提供可信部署记录时返回 `no-trusted-uat-evidence`。另用模拟记录验证 9 种情况，即使符合预期也只进入 `manual-confirmation-required`。旧预览 UAT、页面检查和模拟记录均不能证明这次发布已在 UAT 运行。
 
-第二位作者用[走读清单](tasks/FF-WP1-jenkins-acceptance.md)独立重做三轮。另请发布方在真实英文 UAT 证明当前提交、镜像和部署序号，确认两个视图指向同一候选，并测试回滚后旧证据失效。首个生产窗口另行授权。
+文档负责人按[走读清单](tasks/FF-WP1-jenkins-acceptance.md)记录三轮。真实验收时先对照现有记录，核实两个视图指向同一候选。若无法取得当前提交、镜像和部署序号，保留人工确认，自动流程在此暂停。首个生产窗口另行授权。
 
 ## 作者工具和中文边界
 
@@ -40,7 +40,7 @@ A 为 `external-collection-structarray-projection`，适用位置为 SaaS 限制
 - 历史两版各 294 页。旧版识别到 2 页 `NextChannel`，新版识别到对应的 2 页 Feature。4 份手册输出中 3 份字节相同，BYOC 限制页相差一个空行。8 份投影的非空正文、锚点、链接和 GFM/MDX 编译输出一致。按字节完全相同的验收要求，这个差异仍须记录。
 - 在隔离副本中模拟 A 转正后去掉包装和声明，5 份手册输出逐字节相同。没有在仓库清理任何声明。首次生产和恢复演练仍是清理前置条件。
 - 取已审英文基线 `e56783bb94` 和发布文件，实际中文引擎跳过两页，50 个块未变。两页的人为编辑样本均识别到偏离基线。KNN 初次翻译计划有 59 个新增块，中文站未生成入口。转正、撤回和等价清理均为离线比较，未产生候选译文。
-- 历史基线与撤回候选的 6 个已配置中文视图逐一复核一致。BYOC 数据源页未配置，两种视图都不计作正文隐藏。转正时仅核对相同的中文内容树。实测页面中，数据源页 SaaS 正式视图已有相关段落，限制页 BYOC 预览也有。公开站的[中文数据源页](https://docs.zilliz.com.cn/docs/use-collection-from-a-dedicated-cluster-as-data-source)和[英文对应页](https://docs.zilliz.com/docs/use-collection-from-a-dedicated-cluster-as-data-source)在核对时也存在正式视图差异。中文内容在[原有变更](https://github.com/zilliztech/zdoc/pull/2300)中已存在。请产品和中文负责人确认是否有意按站点分开，见[设计 14C](../design/14c-feature-localization.md)。
+- 历史基线与撤回候选的 6 个已配置中文视图逐一复核一致。BYOC 数据源页未配置，两种视图都不计作正文隐藏。转正时仅核对相同的中文内容树。实测页面中，数据源页 SaaS 正式视图已有相关段落，限制页 BYOC 预览也有。公开站的[中文数据源页](https://docs.zilliz.com.cn/docs/use-collection-from-a-dedicated-cluster-as-data-source)和[英文对应页](https://docs.zilliz.com/docs/use-collection-from-a-dedicated-cluster-as-data-source)在核对时也存在正式视图差异。中文内容在[原有变更](https://github.com/zilliztech/zdoc/pull/2300)中已存在。差异记入[设计 14C](../design/14c-feature-localization.md)，仅在另行安排中文工作时处理。本次英文走读不改变中文稿件或站点策略。
 
 ## 全量与增量的生成对照
 

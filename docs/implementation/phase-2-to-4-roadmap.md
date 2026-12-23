@@ -1,6 +1,6 @@
 # Phase 2–4 工程实施计划与工作包拆解
 
-**2026-12-23**　Phase 2 正文迁移完成。Phase 3 Git 目录和自动发布已落地，历史依赖尚待清理。Phase 4 英文预览试点已通过 UAT。最新[隔离验收](feature-rollout-rehearsal-2026-12-23.md)通过英文双功能对照，中文可见范围、第二位作者走读、真实联调和生产首发尚待确认。
+**2026-12-23**　Phase 2 正文迁移完成。Phase 3 Git 目录和自动发布已落地，历史依赖尚待清理。Phase 4 英文预览试点已通过 UAT。最新[隔离验收](feature-rollout-rehearsal-2026-12-23.md)通过英文双功能对照。文档负责人用现有权限自查，已核对一组历史部署。自动调度与首次生产转正另行评审，中文需求归入 FF-WP3。
 
 沿用 Phase 1 与中文 Guides 已验证的 **Controller（拆包、接口锁定与审阅）+ 并行 Worker + 一卡一 PR** 协作模式；每张 PR 须满足 `pnpm test:for-change` 零矩阵缺口、分支保护检查全绿与真实保留产物隔离回放验收。
 
@@ -68,6 +68,6 @@ CD-WP2 (PR 校验门禁 +         CD-WP3 (Fetch 混源路由 +        CD-WP4 (lo
 
 | 工作包 | 已具备 | 待验收 | 依赖 |
 | --- | --- | --- | --- |
-| [FF-WP1 核心与发布验证](tasks/FF-WP1-feature-release-pilot.md) | 英文正文、单页目录、英文预览 UAT、隔离组合与增量对照、只读审批核验 | 第二位作者走读、[Jenkins 联调](tasks/FF-WP1-jenkins-acceptance.md)、首次转正与恢复 | Git Guides 与目录 |
+| [FF-WP1 核心与发布验证](tasks/FF-WP1-feature-release-pilot.md) | 英文正文、单页目录、英文预览 UAT、隔离组合与增量对照、只读审批核验 | [负责人走读和环境核对](tasks/FF-WP1-jenkins-acceptance.md)、首次转正与恢复 | Git Guides 与目录 |
 | [FF-WP2 生命周期](tasks/FF-WP2-feature-lifecycle.md) | 旧页兼容、人工核对 | 急修提醒、分批迁移、等价清理 | WP1 组合样本，清理另需生产验收 |
 | [FF-WP3 中文](tasks/FF-WP3-feature-localization.md) | 中文单页绑定与现有翻译流程 | 译文复用、原生中文可行性 | WP1 已发布英文样本 |
