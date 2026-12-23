@@ -16,6 +16,12 @@
 
 步骤 1–3 不需要 Jenkins 写权限。步骤 4 取决于内部发布条件。任何阶段均保留人工通道，生产发布不在自动化授权范围内。
 
+### 真实分支前移后重新登记
+
+12 月 23 日（北京时间），[定时 Fetch](https://github.com/zilliztech/zdoc/actions/runs/51132797530)令 `dev` 在[上次 Guides 发布](https://github.com/zilliztech/zdoc/actions/runs/51078112630)之后前进 [15 个提交](https://github.com/zilliztech/zdoc/compare/4b4243bd32763875a7860cdad3716cb74b4217e2...5f37c7a54a817bd5ff0aa36594ed2b1ee7e35e14)。18 个文件都在 Reference 清单目录，Guides 状态文件字节相同。本地缺少新提交对象时核验中止。补齐只读对象后，用旧运行和空登记目录再次验证。`event` 与 `claim` 都以退出码 2 返回 `hold / dev-moved`，没有新增登记。[随后的定时同步](https://github.com/zilliztech/zdoc/actions/runs/51134489188)没有写入内容或生成新收据。
+
+联调时保留这个反例。缺少对象先补齐提交图并重新认证。确认过期则停止自动申请，等待下一次可认证的英文发布，或由发布负责人走人工流程重新确定候选。禁止仅把旧收据的提交号替换为最新 `dev`。若有走过登记的请求，先核查台账、实际队列和部署状态。
+
 ## 两个功能的验收记录
 
 以 StructArray 的两篇英文页面为 A。隔离演练允许加入独立样例 B，真实试点由作者另选已批准的功能。B 的可见范围按自身声明与产品条件核查。

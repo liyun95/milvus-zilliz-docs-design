@@ -27,7 +27,9 @@ A 为 `external-collection-structarray-projection`，适用位置为 SaaS 限制
 
 - 实际调用单功能补丁、比较工具、英文编译和目录工具。两次阶段变更各改一份声明，都要求负责人复核。24 个 A 的标记判断符合预期。429 页的导航映射一致，B 的产物不变，撤回后 5 份英文输出恢复原始字节。转正后两视图与原预览的 10 份 GFM/MDX 编译结果相同。
 - 实测拒绝依赖未满足时先发 B、B 已转正后先撤 A、循环依赖、缺少依赖以及在英文页引用仅声明中文的功能。涉及目录的自动变更要求人工评审。新旧页切换和同页多功能另有[自动化测试样例](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/scripts/docs-workflow/replay-pure-git-publish.test.js#L2146-L2268)，实际入口与网关重定向仍需联调。
-- 从真实收据申请**本地登记**。相同英文最终提交第一次登记成功，重复申请返回 `already-reserved`。用本地构建、两个独立入口和模拟的构建身份检查 **待发版本**，4 页 × 2 视图全部符合预期。错误页面和只剩标题的页面均报错，错误文案和历史构建保留暂停状态。转正、撤回只做编译级对照。
+- 从真实收据申请**本地登记**。相同英文最终提交第一次登记成功，重复申请返回 `already-reserved`。用本地构建、两个独立入口和模拟的构建身份检查 **待发版本**，4 页 × 2 视图全部符合预期。错误页面和只剩标题的页面均报错，错误文案和历史构建保留暂停状态。撤回阶段目前有编译和导航对照。
+- 从一次中断的本地发布回放中找回**转正候选**的完整校验树。在同一提交上独立运行英文 8 步和中文 6 步，逐一核对 5 份英文输出与预期摘要。英文与日文分别在独立进程运行同版本的 Docusaurus 构建函数，保留默认多语言路径和压缩选项。两站的链接和锚点报告逐项匹配原基线。
+- 站点自带校验和新增观察工具分别完成两本手册的 8 个页面断言。转正后的 A 在正式和预览视图各命中 3 处。KNN 的当前视图客户端显示 404，预览可读。另核对 4 种环境配置生成的路由限制，正式、缺省和非法视图均限制 KNN 的两个路径写法。未在真实网关执行。
 - 观察交回原核验器。未提供可信部署记录时返回 `no-trusted-uat-evidence`。另用模拟记录验证 9 种情况，即使符合预期也只进入 `manual-confirmation-required`。旧预览 UAT、页面检查和模拟记录均不能证明这次发布已在 UAT 运行。
 
 第二位作者用[走读清单](tasks/FF-WP1-jenkins-acceptance.md)独立重做三轮。另请发布方在真实英文 UAT 证明当前提交、镜像和部署序号，确认两个视图指向同一候选，并测试回滚后旧证据失效。首个生产窗口另行授权。
@@ -39,6 +41,22 @@ A 为 `external-collection-structarray-projection`，适用位置为 SaaS 限制
 - 在隔离副本中模拟 A 转正后去掉包装和声明，5 份手册输出逐字节相同。没有在仓库清理任何声明。首次生产和恢复演练仍是清理前置条件。
 - 取已审英文基线 `e56783bb94` 和发布文件，实际中文引擎跳过两页，50 个块未变。两页的人为编辑样本均识别到偏离基线。KNN 初次翻译计划有 59 个新增块，中文站未生成入口。转正、撤回和等价清理均为离线比较，未产生候选译文。
 - 本地中文 6 个视图中，数据源页 SaaS 正式视图已有相关段落，限制页 BYOC 预览也有。公开站的[中文数据源页](https://docs.zilliz.com.cn/docs/use-collection-from-a-dedicated-cluster-as-data-source)和[英文对应页](https://docs.zilliz.com/docs/use-collection-from-a-dedicated-cluster-as-data-source)在核对时也存在正式视图差异。中文内容在[原有变更](https://github.com/zilliztech/zdoc/pull/2300)中已存在。请产品和中文负责人确认是否有意按站点分开，见[设计 14C](../design/14c-feature-localization.md)。
+
+## 全量与增量的生成对照
+
+用同一份历史发布、上游版本和双功能样本，在两个独立本地裸仓依次执行预览、转正、撤回。两边使用实际发布器的试运行模式。逐轮核对最终提交、文件树、目录摘要和两站输出，三轮均一致。转正只改变 4 份英文手册正文，KNN、中文和日文正文保持不变。撤回后原文和目录摘要恢复。
+
+| 操作 | 全量生成 | 实验增量生成 | 本次差值 |
+| --- | --- | --- | --- |
+| 首次预览，缓存为空 | 10 分 59 秒 | 13 分 58 秒 | 多用约 180 秒 |
+| 只转正 A | 12 分 41 秒 | 12 分 28 秒 | 节省 13 秒 |
+| 撤回 A | 13 分 34 秒 | 12 分 41 秒 | 节省 53 秒 |
+
+两条路径各计一次完整运行，以毫秒计算差值后取整。一次因磁盘保护而中止的增量运行已排除。生成计时包含组装和构建前检查，不含独立整站验收、排队和部署。另测的中文复用时间按[对照脚本](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/scripts/docs-workflow/replay-feature-guides-compare.js)口径从增量总用时扣除。两次运行的本机负载和文件压缩开销不同，不能据此估计线上耗时。
+
+转正与撤回两轮各有 293/295 个 Cloud 页面命中缓存。Shared 的 134 个页面中，89 个可复用首轮渲染，其余 45 个因含图片被排除。后续组装和验证仍需执行。两轮都实际全量生成中文。独立试验中每轮 367 份中文输出可复用，但每份旧收据与本轮新收据的 `fetch_run_id`、`inputs.dev_commit` 和 `inputs.master_commit` 均不同。保留原始收据，禁止通过替换提交号来证明新发布成功。
+
+[现行规划器](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/packages/docs-tooling/src/toc/core/incremental-plan.ts#L285-L296)对功能声明变化执行双站全量。[实验复用入口](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/scripts/docs-workflow/pure-git-guides-publish.js#L1752-L1769)仅允许隔离的本地裸仓。下一轮按 [WP4](tasks/TOC-WP4-single-push-router-and-incremental-publish.md) 分别测量排队、生成和整站验收，再决定缓存能否用于生产。
 
 ## Phase 3 发布依赖
 

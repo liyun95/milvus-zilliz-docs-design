@@ -8,9 +8,9 @@
 
 [#2614](https://github.com/zilliztech/zdoc/pull/2614) 缩小了只改发布 CLI 的重建范围。[#2629](https://github.com/zilliztech/zdoc/pull/2629) 接入按证据复用 Shared 页面和队列内的提前退出。[同步 PR #2630](https://github.com/zilliztech/zdoc/pull/2630) 合入后，[运行 51078112630](https://github.com/zilliztech/zdoc/actions/runs/51078112630) 写入了[两站发布结果](https://github.com/zilliztech/zdoc/blob/4b4243bd32763875a7860cdad3716cb74b4217e2/generated/guides-publish-state.json)。从 master 合并至该任务结束为 41 分 56 秒。这次变更包含构建工具，首次按新收据全量生成，不能用于判断日常文档更新的 10 分钟目标。
 
-- **重复任务。** [工作流](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/.github/workflows/sync-master-tooling-to-dev.yml#L112-L121)仍与其他写入者共用队列。在锁内重新选定 master，确认已同步、dev 未移动且水位匹配后，才跳过依赖安装、发布和归档。历史高峰的 20 个重复任务在隔离回放中均可提前退出。接下来采集真实跳过记录和锁内耗时。
+- **重复任务。** [工作流](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/.github/workflows/sync-master-tooling-to-dev.yml#L112-L121)仍与其他写入者共用队列。在锁内重新选定 master，确认已同步、dev 未移动且水位匹配后，才跳过依赖安装、发布和归档。历史高峰的 20 个重复任务在隔离回放中均可提前退出。12 月 23 日（北京时间）的[定时同步](https://github.com/zilliztech/zdoc/actions/runs/51134489188)执行了提前退出，未生成归档。总计 20 分 07 秒，其中从任务创建到首个作业开始为 19 分 53 秒，作业运行 13 秒，结束上报 1 秒。观察到等待状态，作业在[定时 Fetch](https://github.com/zilliztech/zdoc/actions/runs/51132797530)结束 8 秒后开始。开始前的耗时含调度开销，不能全部算作持锁时间。提前退出节省作业执行时间，仍须排队。
 - **复用。** 下一次符合条件的发布须核对真实命中页数、生成和验证分别耗时、失败回退以及产物等价。分列纯文档、翻译、混合提交和工具变更。
-- **凭证选择。** [Shared 自动查找](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/packages/docs-tooling/src/shared-docs/adapters/updates/git-publisher.js#L9)的最近 20 次查询可能被无写入任务占满。覆盖有效发布落在第 21 次的情形。缺少可认证的发布时暂停，不能把无写入成功当作新凭证。
+- **凭证选择。** [Shared 自动查找](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/packages/docs-tooling/src/shared-docs/adapters/updates/git-publisher.js#L9)的最近 20 次查询可能被无写入任务占满。复核 45 个历史窗口，36 个含在途任务，9 个能选出候选，工具改动前后结果一致。峰值窗口中 20 次无写入任务将[较近的同步发布](https://github.com/zilliztech/zdoc/actions/runs/50948492321)挤至第 21 位，查找工具选出[更早的 Fetch](https://github.com/zilliztech/zdoc/actions/runs/50273260237)。这只反映候选选择。Shared 的核验仍需认证对应发布和部署记录。英文 Feature 显式传入运行编号，不采用该查找机制。缺少可认证的发布时暂停，不能把无写入成功当作新凭证。
 
 ## 两次可复核的发布
 
@@ -70,6 +70,8 @@
 | P1-11、13，P2-2 | 英文使用独立线性检查点。远端未知时本轮停止 | 用长历史、纯删除、收据上传失败、后续排队任务和恢复演练验证翻译容量、对账与停写边界。不得仅凭发布收据认定翻译完成 |
 
 ### 下一轮工程的验收顺序
+
+[双功能隔离对照](../feature-rollout-rehearsal-2026-12-23.md)已覆盖相同输入下的三轮产物比较。后续在不写入生产的 CI 作业中分别取英文段落转正、整页导航变化、仅译文变化三个样本。每个样本记录规划原因、缓存来源和拒绝原因，逐项核对内容、目录、收据归属及两站校验。仍按原规则验证生产候选。任何证据缺失或不匹配都不能用作放行依据。
 
 - [ ] 先记录输入版本、队列耗时、站点范围和上次已发布水位。对实际改动运行 `pnpm test:for-change -- --base origin/master --head HEAD`，执行选中命令的并集。
 - [ ] 在隔离环境运行 `pnpm test:replay:git-toc`、`pnpm test:replay:pure-git-publish` 和工作流策略测试。覆盖 Fetch、翻译或恢复时扩展至对应完整回放。真实保留产物先预检，使用独立裸仓，保留证据目录。
