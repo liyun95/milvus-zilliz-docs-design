@@ -20,6 +20,29 @@
 | [评论执行器](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/.github/workflows/cloud-only-upstream-adjudicate.yml#L4-L26) | 现有流程监听新建评论，已有身份与来源检查 | 普通作者编辑机器人评论的权限、实际操作人、连续勾选及刷新冲突 |
 | [REST 通道规则](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/CUSTOM_ATTRIBUTES.md#L425-L490)和 [camPolicy 样本](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/meta/openapi/31-storage-integration-v2.json#L1754-L1769) | 既有操作、参数和属性可以带通道标记 | 必填关系、示例与各语言最终页面必须同时核对，不能只搜生成文件中的字段名 |
 
+## 工程里程碑
+
+Cloud 第一阶段的交付目标是完成一次指南和 REST 文档的真实发版。M1 是团队第一次试用的范围，已确认只做盘点和已有特性识别。M2 至 M5 是后续讨论的建议划分。
+
+| 里程碑 | 团队可以做什么 | 对应 #2892 |
+| --- | --- | --- |
+| M1 只读清单 | 查看全部来源的两版差异，按已有特性或未归组内容核对清单 | P1 |
+| M2 特性管理与写作检查 | 创建或关联特性，借助 AI 分批整理存量，检查写作 PR | P2 及 P4、P5 的必要部分 |
+| M3 版本与多人确认 | 建立 Cloud 发布批次，由作者核对，负责人汇总。可以先用现有流程执行发布 | 新增批次协作 |
+| M4 草稿与页面预览 | 在隔离环境试算部分发布，调整草稿范围，核对页面及下载结果 | P3、P5、P9 的相关部分 |
+| M5 合入、跟踪与补发 | 通过 AI 发起合入，核验 `dev` 结果，处理补发和版本清理 | P3 及新增的发布记录与恢复规则 |
+
+### M1 只读清单验收
+
+作者从同一条 GitHub Issue 查看长期总览，展开特性或按手册查找未归组内容，再打开具体页面、段落或字段的差异。支持定期更新和手动刷新。已有归属、计划版本和实际差异分别展示，缺少其中一项仍能查看其余信息。
+
+| 核对场景 | 预期结果 |
+| --- | --- |
+| 已有特性 | 在固定基线下，[StructArray 声明](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/releases/features/external-collection-structarray-projection.yaml#L1-L4)关联[限制页](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/cloud-docs/guides/pages/external-collection-limits/source.md#L34)和[操作页](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/cloud-docs/guides/pages/use-collection-from-a-dedicated-cluster-as-data-source/source.md#L133)的英文正文。按同一特性展示两个绑定，保留产品范围。没有计划版本时显示未排期 |
+| 只有通道标记 | [Studio 目录](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/toc/en/guides/data-processing.yaml#L1-L11)的 8 个页面和[两个 REST 操作](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/meta/openapi/42-studio-access.json#L22-L402)均列入清单。没有明确绑定时列为未归组，不根据名称、路径或规划稿示例自动创建特性 |
+| 结果不确定 | 来源未同步、绑定冲突、缺少产物或暂不支持计算时，列出具体原因。只有能够证明两版可见内容一致时才标记为无可见变化 |
+| 刷新与只读边界 | 同一对 `master` 和 `dev` 提交重复扫描时，归属和差异一致。允许更新清单及差异报告。文档、特性定义、归属、通道及发布决定保持不变，不生成提升 PR |
+
 ## 实施顺序与验证记录
 
 首批试用跨越原稿的多个阶段。参见 [P0 到 P9 的范围对照](cloud-release-plan-comparison-2892.md#原稿各阶段如何衔接)。
@@ -28,7 +51,8 @@
 
 | 顺序 | 要走通的场景 | 通过条件及需保存的证据 |
 | --- | --- | --- |
-| 1 · 只读盘点 | 扫描全部来源，区分未排期、未分组、无可见变化和无法计算 | 保存输入提交、逐项差异和未知原因。作者可以认领一部分，拒绝错误归组。认领前后两版内容相同 |
+| 1a · 只读盘点 | 扫描全部来源，执行 [M1 只读清单验收](#m1-只读清单验收) | 保存输入提交、绑定依据、差异报告、未归组项和无法核实的原因 |
+| 1b · 存量归组（拟在 M2） | AI 提供归属建议和依据，作者分批核对 | 作者可以只认领一部分，也可拒绝错误归组。修改归属前后两版内容相同 |
 | 2 · 交互验证 | 两位普通作者分别通过 GitHub 和 AI 操作，执行[确认记录与通知验收](#确认记录与通知验收) | 两个入口读取同一份记录。核验实际身份、并发结果、重要变更通知、评论恢复及操作历史 |
 | 3a · 写作与多人确认 | 先按特性确认，再批量确认剩余内容。写作 PR 中补充两篇独立指南 | AI 汇总影响，作者也可手动填写。未合入时只提醒。作者明确确认且实际合入内容匹配后，已确认数从 4 增至 6，原提升 PR 仍为 4 篇 |
 | 3b · 确认范围变化 | 分别润色措辞、把待发新参数的默认值从 100 改为 200、在确认后追加提交改变适用产品 | 润色沿用原确认。后两项只需相关作者重新确认，AI 建议和已过期的确认均不能放行。含义不明时请责任人核实 |
