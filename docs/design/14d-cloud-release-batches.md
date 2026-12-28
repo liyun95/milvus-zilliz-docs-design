@@ -6,6 +6,8 @@
 
 ## 1. 本次扩展与原设计的关系
 
+六项复审决定与上游各阶段的对应关系见 [Cloud 分批发布与 #2892 规划对照](../implementation/cloud-release-plan-comparison-2892.md)。其中用 Studio 样例核对了分组能否满足实际发布选择。
+
 [上游 #2892](https://github.com/zilliztech/zdoc/pull/2892) 的[规划稿 b6711e53d](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md)给出了跨手册的扫描、分组、选择、补丁、验证和合入流程。建议在该稿基础上维护一份 zdoc 工程实施计划，本仓库保留产品决策、与现有实现的差异及验收证据。发生分歧时，当前操作以已合入的代码、测试和对应版本的操作手册为准。
 
 | 原稿中的设计 | Cloud 首批试用的取舍 |

@@ -22,6 +22,8 @@
 
 ## 实施顺序与验证记录
 
+首批试用跨越原稿的多个阶段。参见 [P0 到 P9 的范围对照](cloud-release-plan-comparison-2892.md#原稿各阶段如何衔接)。
+
 按[原稿工作包](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L641-L658)衔接。P1 可以独立开展。P2 定稿前统一特性与单元规则。P3 开放写入前验证确认权限、变更冲突、临时页面和[通过 AI 发起的合入检查](../design/14d-cloud-release-batches.md#合入前如何核对)。首次开放 REST 提升前还须验证下载文件按当前版过滤，其他手册仍按来源逐项接入。
 
 | 顺序 | 要走通的场景 | 通过条件及需保存的证据 |
