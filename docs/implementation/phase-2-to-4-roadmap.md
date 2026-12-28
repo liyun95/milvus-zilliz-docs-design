@@ -73,3 +73,5 @@ CD-WP2 (PR 校验门禁 +         CD-WP3 (Fetch 混源路由 +        CD-WP4 (lo
 | [FF-WP1 核心与发布验证](tasks/FF-WP1-feature-release-pilot.md) | 英文正文、单页目录、英文预览 UAT、隔离组合与增量对照、只读审批核验 | [负责人走读和环境核对](tasks/FF-WP1-jenkins-acceptance.md)、首次转正与恢复 | Git Guides 与目录 |
 | [FF-WP2 生命周期](tasks/FF-WP2-feature-lifecycle.md) | 旧页兼容、人工核对 | 急修提醒、分批迁移、等价清理 | WP1 组合样本，清理另需生产验收 |
 | [FF-WP3 中文](tasks/FF-WP3-feature-localization.md) | 中文单页绑定与现有翻译流程 | 译文复用、原生中文可行性 | WP1 已发布英文样本 |
+
+**后续提案（待评审）**　[按 Cloud 版本分批发布](../design/14d-cloud-release-batches.md)在现有三个工作包之外补充多人确认、部分提升和 REST 补发。先做只读盘点，再按[验收清单](cloud-release-batches.md)逐项验证。既有试点的完成记录不能作为新流程的发布证据。

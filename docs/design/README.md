@@ -102,6 +102,7 @@ packages/docs-tooling/src/lark/                                # 认得 Docs 指
 | 14A | [英文 Cloud Guides 的 Jenkins 验收](./14a-english-guides-uat.md) | 受信登记、部署核验与双视图检查的对接提案 | [Phase 4 产品需求](../prd/feature-based-release.md) | [自查与接入清单](../implementation/tasks/FF-WP1-jenkins-acceptance.md) |
 | 14B | [急修提醒和迁移清单](./14b-feature-lifecycle-audit.md) | 英文替换块比对、歧义处理、旧语法盘点 | [Phase 4 产品需求](../prd/feature-based-release.md) | [实施顺序](../implementation/tasks/FF-WP2-feature-lifecycle.md) |
 | 14C | [英文转正后的中文复用与审校](./14c-feature-localization.md) | 区分正文变更、通道变化和手册范围，保留中文审校 | [Phase 4 产品需求](../prd/feature-based-release.md) | [本地化工作包](../implementation/tasks/FF-WP3-feature-localization.md) |
+| 14D | [按 Cloud 版本分批发布指南和 REST 文档](./14d-cloud-release-batches.md) | 版本与归属、独立单元、批次确认、补发及验证（提案） | [需求](../prd/feature-based-release.md#按-cloud-版本分批发布) | [验收与手册衔接](../implementation/cloud-release-batches.md) |
 
 ## 每篇的结构
 
