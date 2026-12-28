@@ -2,7 +2,7 @@
 
 **设计提案 · 2026-12-28**　[产品需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [现有单特性设计](14-feature-based-release.md) · [实施与验收](../implementation/cloud-release-batches.md)
 
-作者按特性组织写作，发布负责人按 Cloud 版本组织发布。一个特性可以跨批次，一次发布可以选择多个特性。沿用 `current` 和 `next` 两个读者视图。本文中的发布单元例外、批次 Issue 和勾选流程尚未实现。现阶段作者仍按 [zdoc 操作手册](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/runbook/release-channel-gating.md#releasing-one-feature-in-git-managed-guides)操作。
+作者按特性组织写作，发布负责人按 Cloud 版本组织发布。一个特性可以跨批次，一次发布可以选择多个特性。沿用 `current` 和 `next` 两个读者视图。**第一阶段只按已有开关分批发布。共用一个开关的正文一起发布或一起保留在预览版。** 批次 Issue 和勾选流程仍待实现。现阶段作者仍按 [zdoc 操作手册](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/runbook/release-channel-gating.md#releasing-one-feature-in-git-managed-guides)操作。
 
 ## 1. 本次扩展与原设计的关系
 
@@ -10,7 +10,7 @@
 
 | 原稿中的设计 | Cloud 首批试用的取舍 |
 | --- | --- |
-| [§4 分组和发布单元](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L99-L166)把一个原生特性视为一个整体 | 保留默认整体切换。引入少量需要例外的正文时，必须同时修改声明、解析、投影和回执。仅增加分组无法拆开一个共用开关 |
+| [§4 分组和发布单元](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L99-L166)把一个原生特性视为一个整体 | 第一阶段沿用这个限制。清单列出所有联动内容。同一业务特性下已有独立开关的指南和 REST 内容可以分批发布 |
 | [§5 新页和写作检查](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L222-L238) | 独立页面优先沿用目录的预览通道，另记归属。只有确定同步发布的页面才共用特性开关。写作 PR 同时给出两版实际影响 |
 | [§6 定期清单和差异报告](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L347-L451) | 复用扫描及快照。总览按 Cloud 版本组织，批次 Issue 负责多人确认。未归属内容先核实，临时标识只用于定位 |
 | [§7 指令和提升 PR](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L453-L509) | 保留指令、鉴权和隔离写入。增补个人选择、勾选事件和批次权限。重复排除从当前选择扣减，不恢复之前的排除。已合入的相关改动由负责人手动刷新 |
@@ -34,8 +34,22 @@
 
 ## 3. 一个特性只暂缓一部分
 
+**第一阶段按已有开关确定发布单元。** 作者可以按特性查看所有内容，默认选中符合条件的单元。展开一个单元可以看到它影响的全部页面、段落、语言和产品。作者无需在 Markdown 里新增 `unit`，也无需修改现有声明格式。
+
+| 字典功能的写作方式 | 控制台延期时如何处理 |
+| --- | --- |
+| API 指南和控制台指南各有独立目录开关，REST 参数有独立标记 | 核对依赖后可先发 API 指南和 REST 参数，控制台指南继续保留在预览版 |
+| API 示例和控制台步骤共用同一个 `<Feature id="dictionary">` 开关 | 两段一起保留在预览版。REST 参数如已确认且不依赖这两段，仍可单独发布 |
+| 两篇指南分别由不同作者负责，但共用同一个特性开关 | 展示两篇的联动关系。等两位作者都确认且负责人选择整个单元后，才可一起发布 |
+
+如果指令或 AI 请求只发布共用开关的一部分，试算要列出会被一并发布的内容，保留开关原状。发布负责人可以排除整个单元，继续发布其他已确认且依赖满足的内容。保留各作者原有的确认结果，未确认项仍待确认，只有明确暂缓才停止提醒。
+
+### 后续备选方案
+
+同一开关下只发部分正文的需求较少，第一阶段不实现，也不作为试用前置条件。保留下方方案供后续评估，尚未排期。
+
 <details>
-<summary>示例：字典功能先发布 API 说明，稍后再发布控制台步骤</summary>
+<summary>以后如需拆分正文，如何只给例外段落加标识</summary>
 
 写作时两处都只写特性标识。发版前产品经理确认控制台延期，工具才为这段正文分配 `u001`。以下为拟议语法，现有编译器不接受，示例用中文简写英文指南正文。
 
@@ -63,14 +77,11 @@ units:
 
 提升后当前版只新增 API 说明，预览版保留两段。控制台就绪后只需重新确认该单元。若控制台先发，则只给提前发布的段落分配标识，顶层仍为 `next`。
 
-</details>
-
 没有 `unit` 时读取顶层 `stage`。指定单元后始终读取该单元的显式状态。未声明、重复或缺失状态必须报错。特性已为 `current` 时，后来新增的待发内容应显式指向 `next` 单元。单元标识在特性内唯一，移动正文时保留。不要给每段文字预先编号。
 
-先用原状态证明拆分前后两个视图各自等价，再在同一个候选中应用选定的变化。发现同一开关联动未选内容时，先拆分并验证，不能安全拆分则保留原状态。首批只处理同一处内容的一个待发版本。已有后继链保持原样。
+如果启用此方案，先用原状态证明拆分前后两个视图各自等价，再在同一个候选中应用选定的变化。不能安全拆分则保留原状态。已有后继链保持原样。
 
-<details>
-<summary>为什么需要改编译器</summary>
+**所需工程改动**
 
 [现有声明](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/features/schema.ts#L9-L18)只提供顶层阶段，[正文解析](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/features/parser.ts#L48-L64)只识别已有属性，[投影](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/features/project.ts#L17-L25)据特性阶段选择新旧正文。例如 [#2562](https://github.com/zilliztech/zdoc/pull/2562) 中的两个页面共用一个特性。只在清单里取消一处，无法阻止顶层变化同时影响两个页面。相反，已经有独立开关的页面或 REST 参数，无需再加正文标识。
 
@@ -86,7 +97,7 @@ units:
 
 ### GitHub 和 AI 如何共用决定
 
-机器人按批次和作者维护个人评论。GitHub 操作、评论指令和 AI 都要核验真实操作者、待确认范围和选择修订。AI 可辅助拆分、解释差异和代拟操作，不能扩大权限。提醒由发布负责人手动发起，仅汇总仍有待确认项的作者。
+机器人按批次和作者维护个人评论。GitHub 操作、评论指令和 AI 都要核验真实操作者、待确认范围和选择修订。AI 可按已有开关整理选择、解释差异和代拟操作，不能拆开共用开关或扩大权限。提醒由发布负责人手动发起，仅汇总仍有待确认项的作者。
 
 复选框是待验证的交互方案。拟将选项与提交动作分区，监听评论编辑，只接受登记过的个人评论及对应作者的操作。机器人刷新不能覆盖未提交的勾选。按事件标识过滤重投，再按操作与修订去重。同一评论可能多次编辑，不能仅按评论 ID 丢弃后续事件。冲突、越权、状态过期或回执丢失时停止相关写入，重新核实。无法可靠识别编辑者时保留只读清单与已鉴权的指令入口。
 

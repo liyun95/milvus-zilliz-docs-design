@@ -1,6 +1,6 @@
 # Cloud 分批发布工程设计评审
 
-**2026-12-28 · 评审建议，待决策**　[产品需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [实施与验收](cloud-release-batches.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md)
+**2026-12-28 · 正文拆分范围已确认，其余建议待核实**　[产品需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [实施与验收](cloud-release-batches.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md)
 
 **建议先做只读清单，暂缓开放自动写入。** 沿用 #2892 的扫描、试算、隔离生成补丁、人工合入和逐项核对 `dev` 的流程。14D 增加按 Cloud 版本组织批次、各作者独立确认和特性内例外。合入前要能证明两件事。
 
@@ -8,6 +8,8 @@
 2. 实际合入带来的当前版变化与选定的范围、最新预览完全一致，预览版保持原样。
 
 以下是对 14D 和 #2892 的修改建议。#2892 目前只包含规划文档。文中的试算针对现有代码，未验证新工作流，也不代表团队已通过评审。
+
+**已确认的范围**　第一阶段支持按已有开关分批发布。共用同一开关的正文只能整体处理。下文关于新增 `unit`、单元依赖与回执的分析留作后续设计参考，不列入首批交付。
 
 ## 一、开放写入前要验证什么
 
@@ -20,11 +22,14 @@
 **建议把“归属”和“能否单独切换”分开处理。**
 
 - 特性只有一个业务定义。原生声明存在时，分组只补充计划、负责人和外部绑定。已有独立开关的页面和 REST 参数沿用原开关。日常维护无需建特性。
-- 从真实开关反查全部受影响的段落、目录挂载、语言和产品。作者可以逐项表达意图。若一个开关同时控制选中项和未选项，先列明联动范围，禁止直接写入。能够等价拆分时只给例外分配稳定编号。普通段落无需预编号。拆分前定位有歧义时请作者核对。
+- 从真实开关反查全部受影响的段落、目录挂载、语言和产品。作者可以逐项表达意图。若一个开关同时控制选中项和未选项，先列明联动范围，禁止直接写入。负责人排除整个单元后，可继续发布无关内容。普通段落无需编号。
+
+**后续如需拆分正文，再评估以下改动。**
+
 - 顶层 `current`、控制台单元 `next` 时，依赖控制台的内容必须继续等待。反过来，顶层 `next`、API 单元 `current` 时，明确只依赖 API 的内容可以继续。建议对指向部分发布特性的旧依赖，无法确定具体目标时只阻止相关项，提示补充依赖。目录开关仍按原声明生效，不能随正文例外自动开放整个页面。
 - [依赖校验](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/features/schema.ts#L42-L56)、[正文投影](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/features/project.ts#L17-L25)、[生成回执](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/cloud-docs/core/compile.ts#L678-L699)、[缓存复用](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/cloud-docs/adapters/handoff/feature-cache.ts#L67-L84)和[发布核验](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/features/adapters/github.ts#L37-L54)都读取顶层状态。建议由同一处解析每个目标的实际可见性，向下游提供相同结果。保留[单特性试点限制](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/features/adapters/release.ts#L42-L52)。新路径遇到单元时禁用依赖顶层阶段的快捷判断，直至其结果与全量计算一致。
 
-**验收**　先证明拆分本身使两版分别保持原样，再证明提升只改变选中的当前版内容。覆盖两种发布顺序、同页两段、共用目录开关、缓存命中与重建。特性首次部分发布后再写待发内容，若意外继承 `current`，写作 PR 必须明确提示并阻止误发。
+**后续拆分验收**　先证明拆分本身使两版分别保持原样，再证明提升只改变选中的当前版内容。覆盖两种发布顺序、同页两段、共用目录开关、缓存命中与重建。特性首次部分发布后再写待发内容，若意外继承 `current`，写作 PR 必须明确提示并阻止误发。
 
 ### 2. 审批之后，实际合入的范围还会不会变
 
@@ -90,10 +95,10 @@
 | --- | --- | --- |
 | [P1 只读清单](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L358-L390) | 固定两个提交、分来源扫描、比较当前版与预览版、长期总览 | 按 Cloud 版本组织。分开展示归属、作者决定、本批选择、写入能力和 `dev` 证据。未知及受阻项可见，不阻塞无关内容。同步验证普通作者交互和受限页面预览 |
 | [P2 分组](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L141-L166) | 复用原生特性标识、独立目录开关和 OpenAPI 标记 | 确定每项的负责人、计划版本、共享开关、具体依赖和例外规则。一次认领不改通道。只能整体切换时显示原因，不能让用户以为已单独排除 |
-| [P3 首批写入](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L492-L509) | 隔离试算、路径限制、机器人草稿、人工合入和写入开关 | 先接通可独立验证的 Cloud 指南。REST 在下载过滤验证后接入。正文例外在第 1 项验收后接入。草稿提供受影响页面的受限预览，完整站点仍可留在 P9。常规批次与补发共用确认及占用记录 |
+| [P3 首批写入](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L492-L509) | 隔离试算、路径限制、机器人草稿、人工合入和写入开关 | 先接通可独立验证的 Cloud 指南。REST 在下载过滤验证后接入。共用开关只允许整体选择，验收时覆盖误选一部分的情况。草稿提供受影响页面的受限预览，完整站点仍可留在 P9。常规批次与补发共用确认及占用记录 |
 | [合入与跟踪](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L616-L637) | 保留已有强制审核及 `master` 到 `dev` 的发布路径 | 发布负责人可按仓库规则审批本人发起的机器人 PR。确认、预览、审批各有依据。以合入时的目标快照逐项追踪。失败先恢复原批次。正式上线由负责人另行确认，每个版本集中清理一次 |
 
-**先决策一件事。** 建议允许分阶段开放部分提升。首个可试用版本支持已有独立开关的内容，遇到共享开关就列出连带影响并保留原状。14D 的正文例外仍在本次工程范围内，单独验收后开放。如果首次真实发版必须拆开共用特性开关的两段正文，第 1 项就是那次试用的前置条件。
+**评审决定**　正文拆分场景较少，第一阶段沿用原稿 §4 的整体开关。保留 14D 关于独立单元分批发布的设计。用[验收用例 4a 和 4b](cloud-release-batches.md#实施顺序与验证记录)分别验证独立发布和共用开关保护。
 
 建议在 #2892 的原章节吸收核准的结论，保留原讨论。14D 记录产品决策和例外，[验收表](cloud-release-batches.md#实施顺序与验证记录)记录真实发版结果，维护手册在对应能力可用后更新。
 

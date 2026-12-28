@@ -12,9 +12,9 @@
 
 | 已有依据 | 可以复用的事实 | 仍需验证 |
 | --- | --- | --- |
-| [#2557](https://github.com/zilliztech/zdoc/pull/2557)、[#2562](https://github.com/zilliztech/zdoc/pull/2562) 和[试点记录](feature-release-pilot.md) | 同一特性可以控制两篇英文指南，正文仍受产品范围约束 | 同一个特性内部只发一段，另一段延期。旧声明和双手册结果不能回归 |
+| [#2557](https://github.com/zilliztech/zdoc/pull/2557)、[#2562](https://github.com/zilliztech/zdoc/pull/2562) 和[试点记录](feature-release-pilot.md) | 同一特性可以控制两篇英文指南，正文仍受产品范围约束 | 共用开关的两篇只能一起提升。验证单独选择时能够指出联动，保持两篇原状 |
 | [12 月 23 日隔离演练](feature-rollout-rehearsal-2026-12-23.md)和[验收边界](phase-3-4-acceptance-2026-12-23.md#第四阶段) | 已有转正、撤回与页面核对的样本 | 真实发布窗口、最新候选的预览和生产部署分别留证。隔离演练不能代替生产证据 |
-| [单功能工具](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/runbook/feature-release.md#L1-L42) | 只读试点限定单个英文声明及每页一个新增块，负责人审核绑定最新提交 | 扩展到多来源、替换、删除和单元例外时须重新核对权限和全部影响 |
+| [单功能工具](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/runbook/feature-release.md#L1-L42) | 只读试点限定单个英文声明及每页一个新增块，负责人审核绑定最新提交 | 扩展到多来源时须重新核对权限和全部影响 |
 | [评论执行器](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/.github/workflows/cloud-only-upstream-adjudicate.yml#L4-L26) | 现有流程监听新建评论，已有身份与来源检查 | 普通作者编辑机器人评论的权限、实际操作人、连续勾选及刷新冲突 |
 | [REST 通道规则](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/CUSTOM_ATTRIBUTES.md#L425-L490)和 [camPolicy 样本](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/meta/openapi/31-storage-integration-v2.json#L1754-L1769) | 既有操作、参数和属性可以带通道标记 | 必填关系、示例与各语言最终页面必须同时核对，不能只搜生成文件中的字段名 |
 
@@ -27,7 +27,8 @@
 | 1 · 只读盘点 | 扫描全部来源，区分未排期、未分组、无可见变化和无法计算 | 保存输入提交、逐项差异和未知原因。作者可以认领一部分，拒绝错误归组。认领前后两版内容相同 |
 | 2 · 交互验证 | 两位普通作者分别操作个人评论。取消 1 项后确认 4 项，再明确暂缓剩余项 | 首次结果为 4 已确认、1 待确认。暂缓无需理由，之后不再催办。越权编辑、旧选择、事件重投和机器人刷新都不能误记决定 |
 | 3 · 写作与多人确认 | 先按特性确认，再批量确认剩余内容。写作 PR 中补充两篇新文档 | 已确认 4 篇，新增 2 篇合入内容匹配后才变为 6 篇。措辞修改不撤销范围确认。未合入 PR 只提醒，相关撤回阻止旧候选合入 |
-| 4 · 部分提升 | 使用下方 Studio 和 REST 样本，独立验证正文例外、依赖和多语言 | 保存选中与排除的绑定、影响面和两版验证。需要扩大范围时取得相关作者确认。不能拆分时给出具体原因 |
+| 4a · 独立内容分批发布 | 使用下方 Studio 和 REST 样本，验证独立页面、接口和字段 | 只有已确认且选中的目标改变当前版。预览版保持不变。保留未选项、依赖及多语言核验结果 |
+| 4b · 共用开关保护 | 用指令尝试只选 #2562 的两篇指南中的一篇，同时选中一个无依赖且已确认的 REST 字段 | 清单列出两篇联动，试算不改特性声明或正文，不生成 `unit`。负责人排除两篇共用的单元后，字段可继续发布。两篇均确认并选中时再验证整体提升 |
 | 5 · 页面预览 | 在草稿评审时分别打开提升前后的一篇指南和一个 REST 页面，再合入两份相关写作 PR | 预览有访问限制并绑定候选。旧预览过期，负责人手动刷新一次，沿用同一份 PR。保存最新预览与审批，过期链接失效 |
 | 6 · 补发 | 对同一遗漏分别演练随版、单人独立补发和多人补发 | 单人只有 PR，多人使用补发 Issue。原批次不重复提升。关闭草稿释放占用，失败恢复关联原操作 |
 | 7 · 正式试用 | 一次真实的 Cloud 发版，包含指南与 REST。合入后追踪到 `dev` | 保存确认回执、提升 PR、合入提交、产物收据、可见结果和遗留项。一次失败不能被计作完成。线上状态另行记录 |
@@ -45,7 +46,7 @@
 
 | 手册入口 | 验收后补充的作者任务 | 发布说明之前应链接的证据 |
 | --- | --- | --- |
-| [按特性发布](https://liyun95.github.io/zilliz-writers-toolkit/workflows/feature-based-releases/) | 找到个人清单、按特性或个人确认、只暂缓部分内容、核对最新预览 | 已合入的实现 PR、普通作者走读和部分提升样本 |
+| [按特性发布](https://liyun95.github.io/zilliz-writers-toolkit/workflows/feature-based-releases/) | 找到个人清单、按特性或个人确认、识别共用开关、暂缓独立单元、核对最新预览 | 已合入的实现 PR、普通作者走读和部分提升样本 |
 | [页面发布与退役](https://liyun95.github.io/zilliz-writers-toolkit/workflows/release-channels/) | 判断是否沿用独立目录通道，如何认领旧内容 | 旧标记兼容测试、迁移前后两种视图对照和恢复记录 |
 | [REST 参考](https://liyun95.github.io/zilliz-writers-toolkit/workflows/rest-reference/) | 选择请求参数或响应字段，检查各语言页面与示例 | 权威片段、生成验证和真实页面结果 |
 | [发布状态](https://liyun95.github.io/zilliz-writers-toolkit/workflows/release-status/) | 区分等待同步、验证失败、已验证和已上线，查找补发结果 | 提升 PR、合入 SHA、对应的 `dev` 产物和部署核对入口 |
