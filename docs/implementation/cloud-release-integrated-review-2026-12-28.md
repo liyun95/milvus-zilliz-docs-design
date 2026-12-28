@@ -1,8 +1,8 @@
 # Cloud 分批发布整体复审
 
-**2026-12-28 · 第 4 至 6 项产品规则已确认，工程验证待完成**　[需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [验收用例](cloud-release-batches.md#实施顺序与验证记录) · [前一轮工程评审](cloud-release-design-review-2026-12-28.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L641-L658)
+**2026-12-28 · 第 1 项及第 4 至 6 项产品规则已确认，工程验证待完成**　[需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [验收用例](cloud-release-batches.md#实施顺序与验证记录) · [前一轮工程评审](cloud-release-design-review-2026-12-28.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L641-L658)
 
-**可以开始做只读清单。** 第 1 至 3 项仍需验证写作时如何防漏、撤回后如何拦截合入，以及如何避免无关改动阻塞发布。第 4 至 6 项记录补发、进度展示和合入后核验的产品决定。下文的补测场景均待执行。
+**可以开始做只读清单。** 写作检查、补发、进度展示和合入后核验的范围已确定。第 2、3 项仍需讨论撤回后如何拦截合入，以及如何避免无关改动阻塞发布。下文的补测场景均待执行。
 
 按[字典功能的例子](../prd/feature-based-release.md#按-cloud-版本分批发布)走一遍。控制台延期，指南作者和接口作者分别确认可发布的部分，负责人汇总。只要有独立开关，先发指南和 REST 参数就说得通。若两段指南共用开关，两段都留在预览版。第一阶段无需给正文逐段编号。真正需要补齐的是从写作到补发，系统凭什么认出同一项内容、沿用哪次决定。
 
@@ -14,9 +14,9 @@
 
 本地复用了[上游刷新测试的 `pageSize` 样例](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/upstreamDiff/applier.test.js#L741-L760)。[写入函数](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/upstreamDiff/applier.js#L498-L526)生成的参数没有 `x-next-channel`，在已开放的接口上，[页面判断函数](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-ui/src/shared/components/RestSpecs/utils.js#L316-L321)对两版都返回可见。这是测试数据复现的遗漏路径，不能据此认定线上已有误发。
 
-**建议**　在首批支持的来源开放写入前，写作 PR 先检查可识别的新增页面、接口和字段。人工修改、AI 修改和上游同步执行同样的检查。新增能力应有有效的预览限制，补录或纠错可以明确说明直接更新的理由。共享字段等[无法安全加标记的情况](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/refGen.js#L237-L265)交给作者处理。普通文字润色仍按原流程走，既有存量无需一次性补标。
+**评审决定**　第一阶段采用[部分强制检查](../design/14d-cloud-release-batches.md#写作-pr-的发布范围检查)。新增 Cloud 指南页面、REST 接口、参数或字段时，预览限制必须生效，或者作者明确确认是补录已上线的功能。否则写作 PR 不得合入。共享字段等[无法安全加标记的情况](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/refGen.js#L237-L265)交给作者处理。对已有指南的正文和代码示例只做风险提示，评审人仍需留意遗漏。既有存量无需一次性补标。
 
-**补测**　同一参数分别从手写和上游刷新进入。无标记且没有直接更新依据时，在写作 PR 指出具体位置。有预览标记时，当前版页面及下载均不出现该参数。补录已上线参数时保留直接更新依据。
+**补测**　在开放对应来源的提升写入前，执行[用例 3c 和 3d](cloud-release-batches.md#实施顺序与验证记录)。同一份 PR 同时遗漏参数和正文标记时，应能分别看到阻止合入的原因和正文提示。补好参数标记后，当前版页面的参数表和下载定义均不出现该参数。
 
 ### 2. 检查通过后撤回，仍缺少真正阻止合入的办法
 
