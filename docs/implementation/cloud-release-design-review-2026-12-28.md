@@ -1,6 +1,6 @@
 # Cloud 分批发布工程设计评审
 
-**2026-12-28 · 正文拆分范围和合入前复核规则已确认，工程实现待验证**　[产品需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [实施与验收](cloud-release-batches.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md)
+**2026-12-28 · 正文拆分范围、合入前复核和 REST 发布规则已确认，工程实现待验证**　[产品需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [实施与验收](cloud-release-batches.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md)
 
 **建议先做只读清单，暂缓开放自动写入。** 沿用 #2892 的扫描、试算、隔离生成补丁、人工合入和逐项核对 `dev` 的流程。14D 增加按 Cloud 版本组织批次、各作者独立确认和特性内例外。合入前要能证明两件事。
 
@@ -55,9 +55,11 @@
 | [响应字段 `camPolicy`](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/meta/openapi/31-storage-integration-v2.json#L1754-L1769) | `dev` 英、中、日三份 MDX 均保留 `include`。对字段调用[可见性函数](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-ui/src/shared/components/RestSpecs/utils.js#L310-L321)，当前版隐藏、预览版显示 |
 | [Studio 两个接口](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/meta/openapi/42-studio-access.json#L22-L27)和上述字段 | 用 [静态下载生成器](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/scripts/build/generate-openapi-static-assets.mjs#L29-L56)在内存中生成两个站点的 4 个输出路径，覆盖 3 种语言。每份 JSON 都有两个待发接口和该字段，字段的[通道标记已被移除](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/specBundle.js#L48-L80) |
 
-**建议**　把下载文件按当前版过滤的工作提前到首次 REST 写入之前。先按通道选出内容，再清理内部属性。页面、示例和下载文件共用一套可验证的通道规则。首轮只开放现有标记能安全表达的新增操作和字段。已有字段同名替换、描述暂存、上游刷新可继续按 P5 推进。
+**评审决定**　按[14D 的 REST 发布规则](../design/14d-cloud-release-batches.md#rest-发布规则)，首次开放 REST 提升前先完成当前版下载过滤。两个版本的页面均标明只下载当前版。请求和响应示例默认自动过滤，保留作者修改，复杂情况交给作者核实。各语言共同验证。已有参数纠错可以直接更新，同名参数的双版本替换推迟。
 
-**验收**　分别演练只发一个 Studio 接口、只发 `camPolicy`。核对各适用语言的渲染、示例、必填列表、引用与下载文件。未选项继续隐藏，预览版无变化。暂缓项和独立中文指南分别跟踪。同一接口定义的语言结果全部通过才计一次完成。本次只核验了本地生成及字段判断，未访问线上下载文件。
+新接口默认整体提升。少数参数延期时，只有已有独立标记且依赖、示例和多语言检查均通过，才允许部分提升。[原稿 §5.4](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L292-L298)对已暂存接口内部的变更不再嵌套标记，因此不能假定每个新参数都可独立切换。试算无法证明安全时，保留该接口原状并提示作者。
+
+**验收**　按 [REST 一致性用例](cloud-release-batches.md#rest-一致性验收)分别验证接口、字段、复杂示例和各语言下载文件。预览版页面的内容保持不变，下载文件跟随当前版更新。本次只核验了本地生成及字段判断，未访问线上下载文件。
 
 ### 4. 如何证明是哪位作者确认了哪几项
 
