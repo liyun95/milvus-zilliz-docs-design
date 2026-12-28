@@ -1,6 +1,6 @@
 # Cloud 分批发布工程划分复审
 
-**2026-12-28 · 第 1 项已确认，第 2、3 项待讨论**　[实施与验收](cloud-release-batches.md#工程里程碑) · [设计 14D](../design/14d-cloud-release-batches.md) · [与 #2892 的对照](cloud-release-plan-comparison-2892.md)
+**2026-12-28 · 第 1、2 项已确认，第 3 项待讨论**　[实施与验收](cloud-release-batches.md#工程里程碑) · [设计 14D](../design/14d-cloud-release-batches.md) · [与 #2892 的对照](cloud-release-plan-comparison-2892.md)
 
 **建议保留 M1 到 M5 的顺序，可以开始拆解 M1。** 团队先看清两版差异，再整理归属、协作确认、生成草稿，最后逐步接入合入和跟踪。需要调整的是部分能力首次被使用的时间，以及各阶段怎样独立验收。
 
@@ -23,11 +23,13 @@
 
 ### 2. 在 REST 写作检查通过前核对下载文件
 
-[现有方案](../design/14d-cloud-release-batches.md#rest-发布规则)已要求在首次 REST 提升前过滤下载文件。但 M2 就要判断新增参数是否只在预览版可见。仅看页面可能给出错误的通过结论。
+[REST 写作检查](../design/14d-cloud-release-batches.md#rest-发布规则)需要判断新增参数是否只在预览版可见。只看页面可能遗漏已进入公开下载文件的待发内容。
 
 本次用固定提交的[静态下载生成器](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/scripts/build/generate-openapi-static-assets.mjs#L29-L56)重新生成英文、中文和日文的四个本地输出。四份 JSON 都包含两个标记为 `include` 的 Studio 操作和响应字段 [`camPolicy`](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/meta/openapi/31-storage-integration-v2.json#L1754-L1769)。[生成逻辑](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/specBundle.js#L48-L80)清除了通道标记，仍保留这些内容。这个结果与[前次工程评审](cloud-release-design-review-2026-12-28.md#3-页面上仍待发的-rest-内容下载文件里是否也待发)一致。
 
-**建议**　M2 的 REST 检查可以先提示，同时验证过滤和引用完整性。下载仍含待发内容时，清单明确标出不一致，不能把该项判为“仅预览可见”。M3 仍核对整个版本的指南和 REST 候选。无法安全发布的项单列，其他独立内容继续。M4 再验证本批实际选中范围在各语言页面、示例和下载中一致。
+**已确认**　现有下载缺陷单独修复和发布。[M2](cloud-release-batches.md#m2-写作检查验收)核对写作改动后的页面和下载。M3 将不一致的项单列，其他独立内容继续。M4 验证本批实际选中范围在各语言页面、示例和下载中一致。
+
+**12 月 28 日生产核对。** [英文](https://docs.zilliz.com/openapi/zilliz-v2.json)、[中文](https://docs.zilliz.com.cn/openapi/zilliz-v2.json)、[日文](https://docs.zilliz.com/ja-JP/openapi/zilliz-v2-ja-JP.json)和[日文备用路径](https://docs.zilliz.com/openapi/zilliz-v2-ja-JP.json)均包含上述三项。三种语言的两个 Studio 页面均返回 404，授权材料页未展示 `camPolicy`。用 [`e42bf8cbc`](https://github.com/zilliztech/zdoc/tree/e42bf8cbc5a89bf6f913e0322506efc1ecb8bf69) 的输入和生成器可逐字节复现四份下载。独立修复在相同输入下仅移除这两项操作、它们独占的分类和该字段。上线后仍需复查四个地址。
 
 ### 3. 首份可合入的自动草稿就要处理撤回
 
@@ -51,7 +53,7 @@
 
 ## 核对范围
 
-评审基于设计仓库 `382072b` 和 zdoc [`7e2958c6e`](https://github.com/zilliztech/zdoc/tree/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99)。本次只读核对和离线样例未触发真实发布，未访问生产下载地址，也未验证 GitHub 实际分支保护。
+评审基于设计仓库 `382072b` 和 zdoc [`7e2958c6e`](https://github.com/zilliztech/zdoc/tree/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99)。第 2 项另附生产只读核对记录。评审未触发真实发布，也未验证 GitHub 实际分支保护。
 
 - 清点 [Cloud SDK](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/cloud-sdk/meta/fragment-inventory.json#L1-L12) 和 [Terraform](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/terraform/meta/fragment-inventory.json#L1-L12) 清单所引用的片段，分别有 512 和 52 个带 `nextChannel: include`。另有 40 份共享指南版本锁的两版提交不同。这些数量用于检查覆盖面，不能直接计为本次待发布项。
 - 两参数示例只调用了[页面可见性函数](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-ui/src/shared/components/RestSpecs/utils.js#L316-L321)，验证当前版从零个变为一个，预览版始终有两个。完整渲染和下载仍须单独验收。

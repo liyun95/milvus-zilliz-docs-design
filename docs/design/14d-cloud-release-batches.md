@@ -14,7 +14,7 @@
 | --- | --- |
 | [§4 分组和发布单元](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L99-L166)把一个原生特性视为一个整体 | 第一阶段沿用这个限制。清单列出所有联动内容。同一业务特性下已有独立开关的指南和 REST 内容可以分批发布 |
 | [§5 新页和写作检查](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L222-L238) | 独立页面优先沿用目录的预览通道，另记归属。只有确定同步发布的页面才共用特性开关。写作 PR 同时给出两版实际影响 |
-| [§5.4 REST 暂存](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L249-L309)和[§10 实施阶段](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L646-L651) | 把下载文件的当前版过滤从 P5 提前到首次 REST 提升之前。第一阶段沿用现有通道标记，推迟已有参数的双版本替换。详见[REST 发布规则](#rest-发布规则) |
+| [§5.4 REST 暂存](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L249-L309)和[§10 实施阶段](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L646-L651) | 单独修复下载文件混入预览内容的问题，M2 开始核对写作改动对下载文件的影响。第一阶段沿用现有通道标记，推迟已有参数的双版本替换。详见[REST 发布规则](#rest-发布规则) |
 | [§6 定期清单和差异报告](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L347-L451) | 总览按 Cloud 版本组织，批次 Issue 负责多人确认。未归属内容先核实，临时标识只用于定位。按目标和依赖判断等待同步的范围，避免暂停整个分组 |
 | [§7 指令和提升 PR](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L453-L509) | 保留指令、鉴权和隔离写入。增补个人选择、勾选事件和批次权限。重复排除从当前选择扣减，不恢复之前的排除。已合入的相关改动由负责人手动刷新 |
 | [§7.7 链接保护](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L517-L536) | 先核对实际渲染和已用语法。不能安全隐藏时指出缺失目标，不能自动扩大发布或隐藏原本有效的正文 |
@@ -127,7 +127,9 @@ units:
 
 **页面与下载。** 当前版和预览版页面各自展示对应版本的接口、字段和示例。两个版本的下载入口均标注“下载当前已发布版本的 OpenAPI 文件”，只提供 `current` 定义。第一阶段不生成 `next` 下载包。
 
-生成下载文件时先按 `current` 过滤操作、参数、字段和示例，核对必填列表及引用，再清理内部标记。页面仍需保留运行时判断通道所需的信息。验证时检查实际渲染和下载 JSON，不能只搜索 MDX 中是否存在字段名。首次开放 REST 提升前须通过[下载与页面一致性验收](../implementation/cloud-release-batches.md#rest-一致性验收)。
+静态下载生成器先按 `current` 过滤操作、参数、字段和示例，更新必填列表，再清理内部标记、移除无用组件并验证引用。页面保留运行时判断通道所需的信息。
+
+[M2 写作检查](../implementation/cloud-release-batches.md#m2-写作检查验收)须同时核对页面和下载文件，才能判定某项仅在预览版可见。首次开放 REST 提升前，再按本批选择通过[下载与页面一致性验收](../implementation/cloud-release-batches.md#rest-一致性验收)。
 
 **合入后逐项跟踪至 `dev`。** 同一绑定的所有适用语言、示例和下载输出都通过核验才算完成。若下载文件只在构建时生成，使用对应 `dev` 提交的构建结果核对。保留各项验证依据，缺少结果时显示待核实。正式上线继续单独确认。
 
