@@ -4,6 +4,8 @@
 
 首批目标是让多个作者共同完成一次 Cloud 指南和 REST 文档发布，逐项说明谁确认了什么、哪些内容仍在预览、哪些已在 `dev` 验证。以下用例尚未在新流程上执行。原有单特性试点的证据只覆盖各自的验证范围。
 
+参见 [12 月 28 日工程设计评审](cloud-release-design-review-2026-12-28.md)，其中记录了共享开关和 REST 下载的试算结果，以及合入前范围检查和作者确认的验收建议。
+
 ## 现有证据能说明什么
 
 核对基线为 [zdoc 7e2958c6e](https://github.com/zilliztech/zdoc/tree/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99)。[规划稿 b6711e53d](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md)只描述拟议工作流，不能用它证明脚本、命令或页面已经可用。
