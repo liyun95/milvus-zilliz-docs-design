@@ -66,7 +66,7 @@
 | P0 前置处理 | 单独核实 | [中文 StructArray 段落](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/localized-docs/zh-CN/guides/pages/use-collection-from-a-dedicated-cluster-as-data-source/source.md#L121)按实际产品范围单查。原稿提到的 `current-promotion` 工作树另行核实，不将本地改动纳入批次 |
 | P1 只读清单 | 保留，扩展展示 | 扫描所有来源，区分未分组、未排期、未同步、无可见变化、证据不足及暂不支持写入。按 Cloud 版本汇总，保留详细差异 |
 | P2 分组 | 扩展 | 统一特性定义、已有开关、绑定和依赖。增加批次、作者、选择、确认与记录。存量可分批认领 |
-| P3 执行与审批 | 调整 | 仅开放可独立验证的 Cloud 指南及 REST 接口、参数和字段。保留隔离试算、草稿和写入开关。先跟踪人工合入后的结果，再按 [M5 分步验收](cloud-release-batches.md#m5-分步验收)开放通过 AI 发起合入 |
+| P3 执行与审批 | 调整 | M3 在作者确认前提供[只读试算和依赖检查](../design/14d-cloud-release-batches.md#m3-勾选后如何试算发布范围)。M4 复用试算规则生成草稿，写入仅限可独立验证的 Cloud 指南和 REST 内容。先跟踪人工合入后的结果，再按 [M5 分步验收](cloud-release-batches.md#m5-分步验收)开放通过 AI 发起合入 |
 | P4 写作默认值 | 提前必需部分 | 沿用先提醒再强制的顺序。Cloud 指南和 REST 分别在真实 PR 中试运行，通过[写作检查验收](cloud-release-batches.md#m2-写作检查验收)后独立启用强制检查，再开放对应来源的提升写入。正文提示，普通维护不增加审批 |
 | P5 REST 暂存 | 分两部分 | 首次 REST 提升前验证已有标记、必填关系、各语言页面、示例和当前版下载。复杂替换及描述分段后续评估 |
 | P6 CLI、Terraform、Cloud SDK | 先盘点 | 原稿 P3 里的 CLI 代码指令写入也后置。按来源分别验证生成器和分段处理 |
