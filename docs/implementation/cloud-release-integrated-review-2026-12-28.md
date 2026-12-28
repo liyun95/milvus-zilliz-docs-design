@@ -1,8 +1,8 @@
 # Cloud 分批发布整体复审
 
-**2026-12-28 · 第 3 项待讨论，工程验证待完成**　[需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [验收用例](cloud-release-batches.md#实施顺序与验证记录) · [前一轮工程评审](cloud-release-design-review-2026-12-28.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L641-L658)
+**2026-12-28 · 六项产品规则已确认，工程验证待完成**　[需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [验收用例](cloud-release-batches.md#实施顺序与验证记录) · [前一轮工程评审](cloud-release-design-review-2026-12-28.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L641-L658)
 
-**可以开始做只读清单。** 写作检查、通过 AI 发起合入、补发、进度展示和合入后核验的产品规则已确定。第 3 项仍需讨论如何避免无关改动阻塞发布。下文的补测场景均待执行。
+**本轮设计复审已完成，可以开始拆分工程任务。** 写作检查、通过 AI 发起合入、独立内容的影响判断、补发、进度展示和合入后核验均已有明确规则。下文的局部试算只验证现有代码的部分行为，新流程的验收场景仍待执行。
 
 按[字典功能的例子](../prd/feature-based-release.md#按-cloud-版本分批发布)走一遍。控制台延期，指南作者和接口作者分别确认可发布的部分，负责人汇总。只要有独立开关，先发指南和 REST 参数就说得通。若两段指南共用开关，两段都留在预览版。第一阶段无需给正文逐段编号。真正需要补齐的是从写作到补发，系统凭什么认出同一项内容、沿用哪次决定。
 
@@ -32,9 +32,11 @@
 
 [用例 5a 和 5b](cloud-release-batches.md#实施顺序与验证记录)允许原批发四篇，也允许手动刷新为六篇。[原稿扫描](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L358-L367)遇到源文件不同步会暂停整个分组，[刷新规则](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L494-L500)遇到分组所涉文件变化会停止。即使两篇完全独立，写入同一分组文件就可能让两条路径都走不通。反过来，[只核对目录条目](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L449-L451)也会漏掉条目没变、正文却变了的情形。
 
-**建议**　特性用于汇总。复核范围由选中的开关、受它控制的全部内容和实际依赖决定。用[同一对最新的 `master` 和 `dev`](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/README.md#L229-L233)分别生成提升前后的结果，比较页面、导航、示例及下载影响。基线变化触发重算。能证明原四篇不受影响时保留原评审，新增两篇单列。手动刷新时以最新基线重新试算，遇到人工修改或冲突就停下说明。
+**评审决定**　[先定位内容，再核对实际发布结果](../design/14d-cloud-release-batches.md#如何判断改动是否影响本批)。从已选目标展开共用开关和依赖。用[同一对最新的 `master` 和 `dev`](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/README.md#L229-L233)分别生成提升前后的结果，比较页面、导航、示例及下载影响。能证明原四篇不受影响时保留原评审，新增两篇单列。若会带出新内容或改变已评审的结果，刷新预览并重新审批。证据不足时先暂停合入，说明需要核实的内容。
 
-**补测**　把两篇独立指南加到同一分组，其中一篇尚未同步。原四篇仍可发布，只有满足条件的新项可选。再把其中一篇改为与原四篇共用开关，旧预览必须失效。最后只改原文、保持目录不变，确认预览能识别实际页面变化。
+**局部试算**　在同一篇指南中新增排序说明。使用独立开关时，提升分页开关后，当前版只出现分页说明。让两段共用分页开关后，两段同时出现。在同一接口新增独立的 `sortBy` 后，只解除 `pageSize` 的预览限制，当前版参数列表仍只有 `pageSize`。三组指南和两组参数样例中，每组的预览版在提升前后均一致。
+
+**补测**　执行[用例 5h 至 5j](cloud-release-batches.md#实施顺序与验证记录)，覆盖同一文件里的独立改动、共用开关、仅示例或下载变化，以及同组独立内容尚未同步。另测只改正文、目录条目不变时，系统能否识别实际页面变化。
 
 ### 4. 两篇没赶上本批，补发时还要不要再确认
 
@@ -86,6 +88,7 @@
 ## 四、本轮核查范围
 
 - 设计仓库基线 `ac5fd80`，上游[规划稿 b6711e53d](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L141-L149)，代码 [master 7e2958c6e](https://github.com/zilliztech/zdoc/tree/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99)。原稿 P1 只指只读清单，Cloud 首次试用还包含写作、确认、受限页面预览、负责人通过 AI 发起合入和 `dev` 验证。
+- 第 3 项试算读取固定代码 `7e2958c6e`，复用本地依赖，在内存中构造样例。通过 [`projectFeatures`](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/features/project.ts#L69-L107) 比较只有分页、分页和排序分别受控、两段共用开关三种正文。用 [`validateNextChannelUsage`](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/packages/docs-tooling/src/reference/rest/refGen.js#L248-L294) 和 `isVisibleInChannel` 核对排序参数加入前后的参数列表。未验证完整渲染、下载、合入或审批复用。[现有单特性试点](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/runbook/feature-release.md#L1-L9)仍有每页一个新增块等限制。
 - 对比 [dev 359083a37](https://github.com/zilliztech/zdoc/tree/359083a3756cf604f45dd425759b72169231d233) 与 [dev 517bb12d8](https://github.com/zilliztech/zdoc/tree/517bb12d81b35763860b1e37080118195fc21398)，19 个变化文件都在产物清单目录。英、中、日三份 `rest-derivation.json` 各自去掉 [`generatedAt`](https://github.com/zilliztech/zdoc/blob/517bb12d81b35763860b1e37080118195fc21398/generated/en/manifests/rest-derivation.json#L46) 后前后相同。仅凭分支提交或生成时间变化不能判定页面变化。
 - 在独立检出的代码中复用本机 zdoc 主工作区已安装的依赖。除第 1 项的样例外，在内存构造一个只用于 Zilliz 的接口和十个可选查询参数。使用 `RefGen.prototype.validateSpec` 校验定义，按接口和参数两层调用 `isVisibleInChannel`。依次解除接口和两个参数的标记，当前版与预览版的可见参数数量分别为 `0/10`、`8/10`、`10/10`。这里只验证标记能表达三种状态，未运行新清单或渲染页面。
 - 以下六份现有测试共 73 项通过。未在 GitHub 上执行真实的撤回拦截、多人确认或补发，未运行完整站点构建、部署或生产发版。前一轮发现的[下载过滤与评论权限问题](cloud-release-design-review-2026-12-28.md)仍需在试用前验证。
