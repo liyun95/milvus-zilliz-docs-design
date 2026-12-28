@@ -11,4 +11,5 @@
 | **Cloud-only Guides（Phase 2）** | [Cloud-only Guides 上 Git](./cloud-only-guides.md) | 零图片入库（PR Bot 自动上云剥离）、Cloud-only 中英文迁入 Git、既有 `<include>` 双手册过滤与分波次切流 | [正文迁移已完成](../implementation/cloud-only-guides.md) |
 | **Git 目录与退役飞书（Phase 3）** | [Git 目录（`toc/`）、飞书多维表格退役与纯 Git 自动发布](./git-toc-and-feishu-retirement.md) | EN/ZH 独立 `toc/` 目录树、Shadow Mode 零停机退役 Bitable、合入自动触发纯 Git 增量发布 | [Git 发布已运行，清理待验收](../implementation/git-toc-and-feishu-retirement.md) |
 | **按特性发布（Phase 4）** | [按特性发布（Feature-based Release）](./feature-based-release.md) | 功能归属、发布通道、独立转正与撤回、兼容条件 | 英文 UAT 试点（2026-12-21） |
+| **Cloud 分批发布（Phase 4 扩展）** | [按 Cloud 版本分批发布](./feature-based-release.md#按-cloud-版本分批发布) | 按版本汇总、多人确认、部分发布和存量补发 | 提案（2026-12-28） |
 | **SDK Reference** | [SDK Reference 产品需求](./sdk-reference.md) | 从 `web-content` 生成 Cloud SDK Reference（Rust 试点）的产品需求 | 草稿 / 演进中 |

@@ -146,6 +146,8 @@ pnpm docs-tooling features report --promote external-collection-structarray-proj
 
 ## 6. 演进约束
 
+[设计 14D](14d-cloud-release-batches.md)讨论多个作者按 Cloud 版本汇总、同一特性分批发布及 REST 联动。它需要扩展当前单阶段声明。提案中的 `unit` 属性尚不可用于生产源稿。
+
 [原始完整设计](https://github.com/liyun95/milvus-zilliz-docs-design/blob/54f3964fbd6b302eca6bfe432c8b3048ba497ae1/docs/design/14-feature-based-release.md)保留早期算法设想。[单功能工具](https://github.com/zilliztech/zdoc/blob/34f171baac54e6662afed7cddb8c27211685a9f5/runbook/feature-release.md)现已支持拟定阶段变更、差异比较、检查负责人批准、模拟 UAT 请求和核对部署及页面记录。它不触发部署。[设计 14A](14a-english-guides-uat.md)说明后续内部任务如何接入。以下能力按[实施计划](../implementation/feature-based-release.md)分别交付。
 
 - 转正和撤回已完成[隔离 CI 对照](https://github.com/liyun95/zdoc/actions/runs/50974001481)。生产中的声明变更仍保守处理两站，Shared 页面按收据单独判定能否复用。自动验收限已授权环境。
