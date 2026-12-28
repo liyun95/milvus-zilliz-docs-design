@@ -1,6 +1,6 @@
 # Cloud 分批发布工程设计评审
 
-**2026-12-28 · 正文拆分范围、合入前复核和 REST 发布规则已确认，工程实现待验证**　[产品需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [实施与验收](cloud-release-batches.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md)
+**2026-12-28 · 四项设计决定已记录，工程实现待验证**　[产品需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [实施与验收](cloud-release-batches.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md)
 
 **建议先做只读清单，暂缓开放自动写入。** 沿用 #2892 的扫描、试算、隔离生成补丁、人工合入和逐项核对 `dev` 的流程。14D 增加按 Cloud 版本组织批次、各作者独立确认和特性内例外。合入前要能证明两件事。
 
@@ -65,11 +65,11 @@
 
 **风险**　[原稿 §7.1–7.2](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L453-L479)按新建评论执行指令，重复操作会替换同一分组的范围。14D 要求多人分别勾选、重复排除累积生效。[现有执行器](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/.github/workflows/cloud-only-upstream-adjudicate.yml#L77-L83)读取评论作者，[身份检查](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/scripts/docs-workflow/shared-docs-adjudicate-proposals.js#L181-L201)拒绝机器人。编辑机器人评论时，创建人和实际编辑者可能不同。只读取最后一次编辑后的文本，也无法判断先前的选择是否得到授权。
 
-**建议**　分开保存作者决定与发布负责人的本批选择。每笔确认记录批次、实际操作者、本人负责的目标、确认依据、操作前的修订号、动作、时间和事件标识。由受信任的流程保存可追溯记录，用它重建 Issue、PR 和 AI 所见的状态。评论只展示结果或发起请求。并发更新必须检查前一修订，拒绝过期覆盖。单人直接补发也使用同样的记录。
+**评审决定**　第一阶段使用[独立 Git 分支](../design/14d-cloud-release-batches.md#发布记录存在哪里)保存正式记录，拟命名为 `promotion-state`，无需新增数据库。作者默认在 AI 对话中明确确认，也能直接在 GitHub 操作。两个入口和单人补发共用同一份记录。机器人分开保存作者决定和负责人选定的发布范围，个人评论只显示最新状态并链接历史。
 
-首轮建议试验由机器人在受保护的 Git 分支追加确认记录。每位作者的选择独立修订，候选引用确定的记录提交。另一位作者先提交时，重读后只重放未冲突的个人操作。若分支权限、并发写入或历史恢复无法验证，暂停依赖这些记录的写入。记录只含标识和摘要，预览正文另行限制访问。
+**并发和通知**　按作者当时看到的范围逐项复核。独立且未冲突的项先确认，受影响项单独复核，新增项保持待确认。日常操作更新原评论。已确认特性延期、已纳入提升 PR 的内容撤回或已确认的依赖失效时，另发评论提醒负责人。日常催办仍由负责人手动发起。
 
-**验收**　两位普通作者同时操作。甲选 4/5，乙不能替甲勾回第 5 项。甲提交后该项仍待确认，明确暂缓才停止提醒。连续两次排除不能把前一项选回来。重投同一事件只生效一次。机器人刷新、其他人先改选项再由本人提交、旧修订迟到均不得扩大确认范围。若不能证明编辑身份或还原修改过程，保留 GitHub 清单和本人新建评论确认，暂不开启勾选提交。
+**待验证**　按[确认记录与通知用例](cloud-release-batches.md#确认记录与通知验收)实测作者身份、权限、并发写入和恢复。若不能证明编辑身份或还原修改过程，保留 GitHub 清单和本人新建评论确认，暂不开启勾选提交。若无法核实状态分支的记录，暂停依赖这些记录的写入和合入。
 
 ## 二、真实发版清单应当显示什么
 
