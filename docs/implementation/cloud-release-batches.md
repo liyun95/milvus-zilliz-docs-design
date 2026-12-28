@@ -6,6 +6,8 @@
 
 参见 [12 月 28 日工程设计评审](cloud-release-design-review-2026-12-28.md)，其中记录了共享开关和 REST 下载的试算结果，以及合入前范围检查和作者确认的验收建议。
 
+另见 [12 月 28 日整体复审](cloud-release-integrated-review-2026-12-28.md)。其中列出跨批次确认、部分发布后的进度和合入前后复核等建议，尚待确认。
+
 ## 现有证据能说明什么
 
 核对基线为 [zdoc 7e2958c6e](https://github.com/zilliztech/zdoc/tree/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99)。[规划稿 b6711e53d](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md)只描述拟议工作流，不能用它证明脚本、命令或页面已经可用。
