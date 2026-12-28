@@ -1,6 +1,6 @@
 # Cloud 分批发布工程设计评审
 
-**2026-12-28 · 正文拆分范围已确认，其余建议待核实**　[产品需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [实施与验收](cloud-release-batches.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md)
+**2026-12-28 · 正文拆分范围和合入前复核规则已确认，工程实现待验证**　[产品需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [实施与验收](cloud-release-batches.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md)
 
 **建议先做只读清单，暂缓开放自动写入。** 沿用 #2892 的扫描、试算、隔离生成补丁、人工合入和逐项核对 `dev` 的流程。14D 增加按 Cloud 版本组织批次、各作者独立确认和特性内例外。合入前要能证明两件事。
 
@@ -40,7 +40,9 @@
 
 现有[审批工作流](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/.github/workflows/write-review-approval.yml#L25-L44)不使用传入的基线做审批判断。[补派脚本](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/scripts/docs-workflow/dispatch-pr-validation.js#L97-L145)按 PR 提交查找已有运行。模拟只换基线、相同提交已有三项运行，默认三项均返回 `run-exists`。原稿已计划扩展分支识别与审批规则，仍需增加范围失效检查。
 
-**建议**　将批次修订、作者确认记录、最新基线、PR 提交、展开后的全部受影响目标及两版输出摘要绑定到同一份候选记录。按当前基线试算实际合入结果。批次撤回、相关写作合入、选择调整时，使旧结果失效并重跑必需检查。无关提交只重算影响，结果未变时保留原确认。文案润色可保留范围确认，页面结果有变化时刷新预览。新增目标、产品含义改变或无法判断时只找受影响的作者。
+**评审决定**　按[14D 的刷新规则](../design/14d-cloud-release-batches.md#什么时候需要刷新提升-pr)区分清单更新与本次 PR 的实际变化。AI 在写作 PR 中分析影响，相关作者确认新增范围和产品含义变化。独立新增项符合条件后在手动刷新时默认选中，保留此前排除和暂缓决定。原发布结果不变时，负责人可以直接合入，新增项留待补发或下批。文案润色沿用作者确认，但页面结果变化后仍需刷新并重新审批。
+
+**工程要求**　保存候选对应的基线、PR 提交、批次修订、有效确认、全部受影响目标和两版输出摘要。最终检查按最新基线试算，核对范围、依赖、确认和页面。仅用 PR 提交判断会漏掉共用开关联动和撤回，仅用批次修订号判断则会阻塞无关变更。
 
 **验收**　最终检查通过之后再注入上述两种变化，旧候选必须无法合入。负责人可在原 PR 上手动刷新，复核新预览并重新审批，不覆盖人工提交。需要实际验证仓库的强制检查能拦住失效到重新检查之间的合入窗口。仅给 Issue 加“已过期”提示不能通过验收。
 
