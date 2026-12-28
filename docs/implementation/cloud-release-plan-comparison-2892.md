@@ -66,7 +66,7 @@
 | P0 前置处理 | 单独核实 | [中文 StructArray 段落](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/localized-docs/zh-CN/guides/pages/use-collection-from-a-dedicated-cluster-as-data-source/source.md#L121)按实际产品范围单查。原稿提到的 `current-promotion` 工作树另行核实，不将本地改动纳入批次 |
 | P1 只读清单 | 保留，扩展展示 | 扫描所有来源，区分未分组、未排期、未同步、无可见变化、证据不足及暂不支持写入。按 Cloud 版本汇总，保留详细差异 |
 | P2 分组 | 扩展 | 统一特性定义、已有开关、绑定和依赖。增加批次、作者、选择、确认与记录。存量可分批认领 |
-| P3 执行与审批 | 调整 | 仅开放可独立验证的 Cloud 指南及 REST 接口、参数和字段。保留隔离试算、草稿、写入开关和逐项核验。补入 AI 发起合入及撤回检查 |
+| P3 执行与审批 | 调整 | 仅开放可独立验证的 Cloud 指南及 REST 接口、参数和字段。保留隔离试算、草稿和写入开关。先跟踪人工合入后的结果，再按 [M5 分步验收](cloud-release-batches.md#m5-分步验收)开放通过 AI 发起合入 |
 | P4 写作默认值 | 提前必需部分 | 沿用先提醒再强制的顺序。Cloud 指南和 REST 分别在真实 PR 中试运行，通过[写作检查验收](cloud-release-batches.md#m2-写作检查验收)后独立启用强制检查，再开放对应来源的提升写入。正文提示，普通维护不增加审批 |
 | P5 REST 暂存 | 分两部分 | 首次 REST 提升前验证已有标记、必填关系、各语言页面、示例和当前版下载。复杂替换及描述分段后续评估 |
 | P6 CLI、Terraform、Cloud SDK | 先盘点 | 原稿 P3 里的 CLI 代码指令写入也后置。按来源分别验证生成器和分段处理 |
@@ -76,7 +76,7 @@
 
 ## 回写原稿时要同步修改的地方
 
-**先改 [§1](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L7-L28) 和 [§3 流程图](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L77-L97)。** 保留发现差异、依赖检查、生成补丁和 `master` 到 `dev` 的同步路径。在总览与草稿之间加上“建批次 → 作者逐项确认 → 负责人选定本批范围”。把“审批后人工合入”改为“审批后由负责人明确请 AI 合入，机器人复核后执行”。仍不自动部署，不直接修改 `dev` 产物。
+**先改 [§1](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L7-L28) 和 [§3 流程图](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L77-L97)。** 保留发现差异、依赖检查、生成补丁和 `master` 到 `dev` 的同步路径。在总览与草稿之间加上“建批次 → 作者逐项确认 → 负责人选定本批范围”。M5.1 沿用审批后人工合入，M5.2 通过验收后改为“审批后由负责人明确请 AI 合入，机器人复核后执行”。仍不自动部署，不直接修改 `dev` 产物。
 
 **再改 [§10.1 验收场景](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L660-L671)。** 保留八个场景的业务意图。将链接用例的通过条件改为验证当前版没有失效链接、没有误删有效内容，无法安全处理时能明确阻止。更新选择后，同时复查报告和受限页面预览。补入[现有验收表](cloud-release-batches.md#实施顺序与验证记录)里的多人确认、误选保护、撤回、同文件独立改动、补发与失败恢复场景。
 
