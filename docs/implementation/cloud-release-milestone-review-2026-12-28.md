@@ -2,7 +2,7 @@
 
 **2026-12-28 · 三项设计决定已确认，待工程验证**　[实施与验收](cloud-release-batches.md#工程里程碑) · [设计 14D](../design/14d-cloud-release-batches.md) · [与 #2892 的对照](cloud-release-plan-comparison-2892.md)
 
-**保留 M1 到 M5 的顺序，可以开始拆解 M1。** M3 在作者确认前提供只读试算。现有下载缺陷单独修复，M2 开始检查 REST 下载。M4 首次允许人工合入系统生成的 PR 前，先验证撤回能阻止旧 PR 合入。
+**保留 M1 到 M5 的顺序，详见[按 PR 拆分的任务](tasks/cloud-release-batches.md)。** M3 在作者确认前提供只读试算。现有下载缺陷由 [zdoc #2914](https://github.com/zilliztech/zdoc/pull/2914) 单独修复，M2 开始检查 REST 下载。M4 首次允许人工合入系统生成的 PR 前，先验证撤回能阻止旧 PR 合入。
 
 ## 三处需要提前的工作
 
