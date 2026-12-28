@@ -1,8 +1,8 @@
 # Cloud 分批发布整体复审
 
-**2026-12-28 · 第 1 项及第 4 至 6 项产品规则已确认，工程验证待完成**　[需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [验收用例](cloud-release-batches.md#实施顺序与验证记录) · [前一轮工程评审](cloud-release-design-review-2026-12-28.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L641-L658)
+**2026-12-28 · 第 3 项待讨论，工程验证待完成**　[需求](../prd/feature-based-release.md#按-cloud-版本分批发布) · [设计 14D](../design/14d-cloud-release-batches.md) · [验收用例](cloud-release-batches.md#实施顺序与验证记录) · [前一轮工程评审](cloud-release-design-review-2026-12-28.md) · [上游规划 #2892](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L641-L658)
 
-**可以开始做只读清单。** 写作检查、补发、进度展示和合入后核验的范围已确定。第 2、3 项仍需讨论撤回后如何拦截合入，以及如何避免无关改动阻塞发布。下文的补测场景均待执行。
+**可以开始做只读清单。** 写作检查、通过 AI 发起合入、补发、进度展示和合入后核验的产品规则已确定。第 3 项仍需讨论如何避免无关改动阻塞发布。下文的补测场景均待执行。
 
 按[字典功能的例子](../prd/feature-based-release.md#按-cloud-版本分批发布)走一遍。控制台延期，指南作者和接口作者分别确认可发布的部分，负责人汇总。只要有独立开关，先发指南和 REST 参数就说得通。若两段指南共用开关，两段都留在预览版。第一阶段无需给正文逐段编号。真正需要补齐的是从写作到补发，系统凭什么认出同一项内容、沿用哪次决定。
 
@@ -18,13 +18,13 @@
 
 **补测**　在开放对应来源的提升写入前，执行[用例 3c 和 3d](cloud-release-batches.md#实施顺序与验证记录)。同一份 PR 同时遗漏参数和正文标记时，应能分别看到阻止合入的原因和正文提示。补好参数标记后，当前版页面的参数表和下载定义均不出现该参数。
 
-### 2. 检查通过后撤回，仍缺少真正阻止合入的办法
+### 2. 审批通过后作者撤回，如何拦截合入
 
 [14D 已要求合入前复核](../design/14d-cloud-release-batches.md#合入前如何核对)。设提升 PR 已通过检查，作者随后在 AI 里撤回一个参数。撤回只更新 `promotion-state`，提升 PR 的提交和 `master` 都没变。[现有审批工作流](https://github.com/zilliztech/zdoc/blob/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99/.github/workflows/write-review-approval.yml#L25-L44)监听 PR、评审和手动派发。[原稿的审批规则](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L616-L626)也没有说明怎样让这次撤回及时阻止人工合入。通知负责人和刷新 Issue 都不能提供这个保证。
 
-**建议**　保留负责人手动发起合入及仓库的强制审核。让最终核对与合入使用一个受控入口，按顺序处理影响同一发布目标的撤回和合入。先保存的撤回必须拦住旧候选。若合入先完成，告知作者实际结果，转入更正流程。结果不明时先查实际合入记录，不能对作者显示“已撤回”。只在最后一步协调操作，无需提前截稿。
+**评审决定**　发布负责人完成审批后，通过 AI 明确发起合入。机器人核实负责人权限、最新决定、候选和仓库强制审核后执行。GitHub 继续用于作者确认和 PR 审批。审批本身不会触发合入，负责人无需另点合入按钮。撤回先保存时拦截旧候选，合入先完成时转入更正流程，结果不明时先查证。
 
-**补测**　在隔离仓库执行[用例 5d](cloud-release-batches.md#实施顺序与验证记录)。保持 PR 提交不变，分别通过 GitHub 和 AI 撤回，故意延迟通知，并尝试从普通合入入口绕过检查。若仍可合入，先保留只读模式。这个能力尚未验证。
+**补测**　在隔离仓库执行[用例 5d 至 5g](cloud-release-batches.md#实施顺序与验证记录)。验证撤回与合入的先后顺序、请求重投及其他合入路径。若仍能绕过复核，先保留只读模式。这个能力尚未验证。
 
 ## 二、清单和确认记录定稿前要统一的规则
 
@@ -85,7 +85,7 @@
 
 ## 四、本轮核查范围
 
-- 设计仓库基线 `ac5fd80`，上游[规划稿 b6711e53d](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L141-L149)，代码 [master 7e2958c6e](https://github.com/zilliztech/zdoc/tree/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99)。原稿 P1 只指只读清单，Cloud 首次试用还包含写作、确认、受限页面预览、人工合入和 `dev` 验证。
+- 设计仓库基线 `ac5fd80`，上游[规划稿 b6711e53d](https://github.com/zilliztech/zdoc/blob/b6711e53d23c286f08fd3b403105bee2f555e019/.claude/plans/2026-12-28-channel-promotion-workflow.md#L141-L149)，代码 [master 7e2958c6e](https://github.com/zilliztech/zdoc/tree/7e2958c6ef5c560b01e2cf9287d79ad55ce08a99)。原稿 P1 只指只读清单，Cloud 首次试用还包含写作、确认、受限页面预览、负责人通过 AI 发起合入和 `dev` 验证。
 - 对比 [dev 359083a37](https://github.com/zilliztech/zdoc/tree/359083a3756cf604f45dd425759b72169231d233) 与 [dev 517bb12d8](https://github.com/zilliztech/zdoc/tree/517bb12d81b35763860b1e37080118195fc21398)，19 个变化文件都在产物清单目录。英、中、日三份 `rest-derivation.json` 各自去掉 [`generatedAt`](https://github.com/zilliztech/zdoc/blob/517bb12d81b35763860b1e37080118195fc21398/generated/en/manifests/rest-derivation.json#L46) 后前后相同。仅凭分支提交或生成时间变化不能判定页面变化。
 - 在独立检出的代码中复用本机 zdoc 主工作区已安装的依赖。除第 1 项的样例外，在内存构造一个只用于 Zilliz 的接口和十个可选查询参数。使用 `RefGen.prototype.validateSpec` 校验定义，按接口和参数两层调用 `isVisibleInChannel`。依次解除接口和两个参数的标记，当前版与预览版的可见参数数量分别为 `0/10`、`8/10`、`10/10`。这里只验证标记能表达三种状态，未运行新清单或渲染页面。
 - 以下六份现有测试共 73 项通过。未在 GitHub 上执行真实的撤回拦截、多人确认或补发，未运行完整站点构建、部署或生产发版。前一轮发现的[下载过滤与评论权限问题](cloud-release-design-review-2026-12-28.md)仍需在试用前验证。
